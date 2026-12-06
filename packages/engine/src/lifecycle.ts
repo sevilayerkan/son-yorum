@@ -1,6 +1,7 @@
 import { discardCards, reshuffleDiscardIntoDrawPile } from './deck.js';
 import type { GameEvent } from './events.js';
 import { INITIAL_COMMENTS, INITIAL_SPECIALS, MAX_PLAYERS } from './limits.js';
+import { participantIds } from './players.js';
 import type { AwaitKind, GameState } from './types.js';
 
 export interface AwaitedAction {
@@ -16,7 +17,9 @@ export function awaitedActions(state: GameState): AwaitedAction[] {
     case 'SPECIAL_TURNS':
       return state.pendingAttack
         ? single(state.pendingAttack.targetId, 'attack')
-        : single(state.turn.currentPlayerId, 'specialTurn');
+        : participantIds(state)
+            .filter((id) => !state.turn.actedPlayerIds.includes(id))
+            .map((playerId) => ({ playerId, kind: 'specialTurn' as const }));
     case 'COMMENT_SELECTION':
       return Object.entries(state.selections)
         .filter(([, selection]) => !selection.locked && !selection.passed)
@@ -58,7 +61,8 @@ export function autoActionFor(state: GameState, playerId: string): AwaitKind | n
 export function refreshAwait(state: GameState, now: number): void {
   const awaited = awaitedActions(state);
   const key =
-    state.phase === 'COMMENT_SELECTION'
+    state.phase === 'COMMENT_SELECTION' ||
+    (state.phase === 'SPECIAL_TURNS' && state.pendingAttack === null)
       ? `${state.phase}:${String(state.phaseSeq)}`
       : JSON.stringify([
           state.phaseSeq,

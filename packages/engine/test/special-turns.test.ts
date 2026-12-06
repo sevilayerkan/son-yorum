@@ -10,21 +10,21 @@ import {
 } from './helpers.js';
 
 describe('special turns', () => {
-  it('goes around once in seat order and then opens comment selection', () => {
+  it('lets anyone pass, and opens comments once everyone has', () => {
     let state = startGame(3);
-    expect(state.turn.currentPlayerId).toBe('p1');
-    state = apply(state, { type: 'passSpecial', actorId: 'p1' });
-    expect(state.turn.currentPlayerId).toBe('p2');
+    expect(state.turn.currentPlayerId).toBeNull();
     state = apply(state, { type: 'passSpecial', actorId: 'p2' });
-    expect(state.turn.currentPlayerId).toBe('p3');
+    expect(state.phase).toBe('SPECIAL_TURNS');
+    state = apply(state, { type: 'passSpecial', actorId: 'p1' });
     state = apply(state, { type: 'passSpecial', actorId: 'p3' });
     expect(state.phase).toBe('COMMENT_SELECTION');
     expect(Object.keys(state.selections).sort()).toEqual(['p1', 'p2', 'p3']);
   });
 
-  it('rejects out-of-turn passes and unknown players without changing state', () => {
+  it('rejects a second pass and unknown players without changing state', () => {
     const state = startGame(3);
-    expectRejected(state, { type: 'passSpecial', actorId: 'p2' }, 'NOT_YOUR_TURN');
+    const once = apply(state, { type: 'passSpecial', actorId: 'p2' });
+    expectRejected(once, { type: 'passSpecial', actorId: 'p2' }, 'INVALID_PHASE');
     expectRejected(state, { type: 'passSpecial', actorId: 'ghost' }, 'UNKNOWN_PLAYER');
     expectRejected(state, { type: 'passSpecial', actorId: 'constructor' }, 'UNKNOWN_PLAYER');
   });
@@ -40,7 +40,8 @@ describe('voluntary draw', () => {
     const state = startGame(3);
     const { state: next, events } = applyWithEvents(state, { type: 'drawCard', actorId: 'p1' });
     expect(handSize(next, 'p1')).toBe(7);
-    expect(next.turn.currentPlayerId).toBe('p1');
+    expect(next.phase).toBe('SPECIAL_TURNS');
+    expect(next.turn.currentPlayerId).toBeNull();
     expect(events).toContainEqual({
       type: 'cardsDrawn',
       playerId: 'p1',
@@ -58,8 +59,10 @@ describe('voluntary draw', () => {
     expect(handSize(state, 'p2')).toBe(7);
   });
 
-  it('rejects drawing on another player’s turn', () => {
-    expectRejected(startGame(3), { type: 'drawCard', actorId: 'p2' }, 'NOT_YOUR_TURN');
+  it('lets another player draw during the same hand', () => {
+    const state = apply(startGame(3), { type: 'drawCard', actorId: 'p2' });
+    expect(handSize(state, 'p2')).toBe(7);
+    expect(state.phase).toBe('SPECIAL_TURNS');
   });
 
   it('T07: a card drawn during selection can be played the same round', () => {

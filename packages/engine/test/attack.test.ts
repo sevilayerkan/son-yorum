@@ -54,7 +54,7 @@ describe('attack chain', () => {
     expect(events).toContainEqual({ type: 'attackAccepted', playerId: 'p1', total: 8 });
     expect(after.pendingAttack).toBeNull();
     expect(after.discardPile).toEqual(expect.arrayContaining([card, viral.id, lynch.id]));
-    expect(after.turn.currentPlayerId).toBe('p2');
+    expect(after.turn.currentPlayerId).toBeNull();
   });
 
   it('T10: Linç Savar cancels the whole chain; a separate attack is still possible', () => {
@@ -84,7 +84,7 @@ describe('attack chain', () => {
       (sizes[1] ?? 0) - 1,
       sizes[2],
     ]);
-    expect(after.turn.currentPlayerId).toBe('p2');
+    expect(after.turn.currentPlayerId).toBeNull();
 
     const second = apply(after, {
       type: 'playSpecial',
@@ -204,7 +204,7 @@ describe('attack chain', () => {
       'INVALID_TARGET',
     );
     state = apply(state, { type: 'respondAttack', actorId: 'p2', action: 'accept' });
-    expect(state.turn.currentPlayerId).toBe('p2');
+    expect(state.turn.currentPlayerId).toBeNull();
   });
 
   it('ends a two-player game when the attacker finishes, discarding the chain', () => {
@@ -261,7 +261,7 @@ describe('attack chain', () => {
       targetId: 'p3',
     });
     state = apply(state, { type: 'respondAttack', actorId: 'p3', action: 'accept' });
-    expect(state.turn.currentPlayerId).toBe('p2');
+    expect(state.turn.currentPlayerId).toBeNull();
     state = apply(state, {
       type: 'playSpecial',
       actorId: 'p2',

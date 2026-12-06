@@ -4,11 +4,11 @@ Kullanıcı tarafından 6 Aralık 2026'da onaylanmıştır. Bu dosya OPEN_DECISI
 ## Tur akışı ve limitler
 | Konu | Karar |
 |---|---|
-| Özel hamle fazı sonu | Her aktif oyuncu bir kez oynayınca ya da pas geçince biter (U dönüşü istisnası aşağıda). |
+| Özel hamle fazı sonu | Masa dönmez. Herkes elinden bir mor kart oynar ya da pas geçer; hepsi bitince pencere kapanır. |
 | Aktif özel kart limiti | Oyuncu başına turda 1 aktif özel kart. Saldırı zincirine yanıt (Linç, Viral oldu ile yönlendirme) ve Linç Savar limit dışıdır. Başa sabitle her zaman limit dışıdır; başka bir aktif kartla (örn. Flood) birlikte oynanabilir. Seçim ve geç faz kartları aynı limiti kullanır. |
-| Kart zamanlaması | Gündem değişti ve diğer aktif kartlar özel hamle fazında. Klavye delikanlısı, Flood ve Başa sabitle yorum seçiminde, seçimle birlikte gizli. Topluluk notu açıklamadan sonra. |
+| Kart zamanlaması | Mor özel kart ve yeşil yorum ilk elden, aynı anda, elin içinden atılır. Sıra beklenmez. Yorum gizlidir. Klavye delikanlısı, Flood ve Başa sabitle yorumla birlikte gizlidir. Herkes mor kartını oynayınca veya pas geçince, yorumunu kilitlemiş herkes varsa doğrudan açıklanır; kilitlemeyenler kalan seçimde tamamlar. Topluluk notu açıklamadan sonra, o pencerede sıra vardır. Seçime yazılmış kart Edit, Takipten çık, DM ve Hesap çalındı ile elden çıkmaz. |
 | Geç faz penceresi | Açıklamadan sonra Topluluk notu için ayrı oyna/geç penceresi; normal sıra yönüyle her aktif oyuncu bir kez sıra alır; aktif kart limiti geçerlidir. Pencere yalnızca açıklanmış en az bir yorum varsa ve engellenmemiş bir oyuncunun elinde Topluluk notu varsa açılır; aksi halde atlanır. Açıldığında herkes elle oynar veya pas geçer (otomatik pas yok). |
-| Gönüllü çekim / takas | Hem özel hamle fazında (kendi sırasında) hem yorum seçiminde yapılabilir; tur başına toplam 1 hak (çekim veya takas). |
+| Gönüllü çekim / takas | Özel kart penceresinde herkes kendi hakkını kullanır; sıra gerekmez. Yorum seçiminde de yapılabilir. Tur başına toplam 1 hak (çekim veya takas). |
 | Takas doğrulaması | Oyuncu istediği özel kartı takas edebilir; motor kartın kullanılabilirliğini kontrol etmez. |
 | Yorum fazında pas | Serbest. Pas geçen yarışmaz, kart çekmez. |
 | Elinde yorum olmayan oyuncu | Gönüllü çekim hakkını kullanabilir; yorum gelirse oynayabilir, gelmezse pas geçer. Ek ceza yok. |
@@ -20,20 +20,17 @@ Kullanıcı tarafından 6 Aralık 2026'da onaylanmıştır. Bu dosya OPEN_DECISI
 ## U dönüşü
 | Konu | Karar |
 |---|---|
-| Yön | Özel hamle yönünü tersine çevirir. Yön kalıcıdır; sonraki turlarda da geçerlidir ve sonraki turun başlatıcısı bu yöne göre seçilir. |
-| Yeniden sıra | UNO'daki gibi: yön değişince bu fazda daha önce hamle etmiş oyuncular yeniden sıra alır. |
-| Kart hakkı | U dönüşü sonrasında alınan her yeni sıra yeni bir aktif kart hakkı verir. |
-| Faz sonu | Son U dönüşünden sonra her aktif oyuncu birer kez sıra alınca faz biter. |
-| İki aktif oyuncu | U dönüşünü oynayan hemen tekrar sıra alır. |
+| Yön | Yönü tersine çevirir. Yön kalıcıdır; sonraki turun başlatıcısı ve Topluluk notu sırası bu yöne göredir. |
+| Yeniden sıra | Özel kartlar elden atıldığı için U dönüşü yeni bir tur açmaz ve kart hakkını yenilemez. |
 
 ## Özel kartlar
 | Kart | Karar |
 |---|---|
-| Saldırı zinciri | Yalnızca o anki hedef yanıt verir: kabul, +2/+4 ile yönlendirme veya Linç Savar. Kendine, derece almış oyuncuya veya Mavi tik korumasındaki oyuncuya yönlendiremez. Zincir önceki hedefe dönebilir. Zincir çözülünce zinciri başlatan oyuncunun hamlesi tamamlanmış sayılır; sıra ondan sonraki oyuncuya geçer. |
+| Saldırı zinciri | Yalnızca o anki hedef yanıt verir: kabul, +2/+4 ile yönlendirme veya Linç Savar. Kendine, derece almış oyuncuya veya Mavi tik korumasındaki oyuncuya yönlendiremez. Zincir önceki hedefe dönebilir. Zincir bitince masa dönmez; elden atmaya devam edilir. |
 | Mavi tik | Yalnızca oynayan oyuncuyu korur. Sonraki turda tüm hedefli olumsuz etkileri engeller: saldırı, Engelle, Gölge ban, DM kutusu, Hesap çalındı, Takipten çık, Topluluk notu. Korunan oyuncu hedef seçilemez; komut reddedilir, kart elde kalır. |
 | Gölge ban | Hedef sonraki turda Linç Savar ve zincirde +2/+4 yönlendirme dışında hiçbir özel kart oynayamaz (Klavye delikanlısı, Flood, Başa sabitle ve Topluluk notu dahil). Takas ve gönüllü çekim serbesttir. |
 | Engelle | Hedef sonraki turda özel hamle sırasını, yorum seçimini ve Topluluk notu penceresini atlar; yorum çekme cezası almaz. Saldırıya hedef olabilir ve savunma yapabilir. |
-| Retweet | Aynı turdaki son geçerli özel kart etkisini kopyalar; hedefi Retweet'i oynayan seçer. Viral oldu, Retweet ve Linç Savar kopyalanamaz. Faz ve hedef doğrulaması kopyalanan etkiye göre yapılır. Retweet, kopyaladığı etki olarak kayda geçer; sonraki Retweet o etkiyi kopyalayabilir. Yalnızca kendi sırasında oynanır, saldırı zincirine yanıt olamaz. |
+| Retweet | Aynı turdaki son geçerli özel kart etkisini kopyalar; hedefi Retweet'i oynayan seçer. Viral oldu, Retweet ve Linç Savar kopyalanamaz. Faz ve hedef doğrulaması kopyalanan etkiye göre yapılır. Retweet, kopyaladığı etki olarak kayda geçer; sonraki Retweet o etkiyi kopyalayabilir. Elden atılır, saldırı zincirine yanıt olamaz. |
 | Topluluk notu | Hedef, kendisi dışında açıklanmış yorumu olan bir oyuncudur; Klavye delikanlısı yorumu da hedeflenebilir (hedef yerine elinden gerçek bir yorum seçer). Hedefin seçilmiş yorumu atığa gider; hedef yeni yorumu gizlice seçer, sonra yeniden açıklanır. Alternatif yorum yoksa gönüllü çekim hakkı (kullanılmamışsa) otomatik kullanılır; yine yoksa eski yorumuyla devam eder. Flood oynamış hedefte hangi yorumun değişeceğini Topluluk notunu oynayan seçer. |
 | Klavye delikanlısı | Özel kart tüketilir, sanal yorum oluşturulur. Metin en fazla 200 karakter, düz metin. Kaybederse 1 kart çekilir; kazanırsa ek fiziksel yorum eksilmez. |
 | Başa sabitle | Tur kazanılırsa sonuç aşamasında elden herhangi bir kart (yorum veya özel) ek olarak atılır. Kazanılamazsa (veya kazanan yoksa) kart yine tüketilir; yerine kart çekilmez. |
@@ -75,11 +72,11 @@ Kullanıcı tarafından 6 Aralık 2026'da onaylanmıştır. Bu dosya OPEN_DECISI
 |---|---|
 | Retweet'in "son etkisi" | Yalnızca sırayla açık oynanan kartlar (özel hamle kartları, zincir yanıtları, Topluluk notu) kayda geçer; seçimde gizli oynanan Klavye/Flood/Başa sabitle geçmez. Retweet yorum seçiminde oynanamaz. |
 | Klavye yorumuna Topluluk notu | Giriş normal yoruma dönüşür: kazanırsa yorum kartı da atılır, kaybederse 1 kart çekilir. |
-| İki oyunculu U dönüşü | "İki oyuncu", o tur sıraya giren (engellenmemiş) aktif oyuncu sayısıdır. |
+| İki oyunculu U dönüşü | Ayrı bir tekrar hakkı yok. U dönüşü yalnızca yönü çevirir; iki kişide de masa dönmez. |
 | İhbar hakkı | Engellenmiş oyuncular da Son Yorum ihbarı yapabilir. |
 
 ## Geliştirme
 | Konu | Karar |
 |---|---|
 | Veritabanı testleri | Yerelde Docker Compose ile gerçek PostgreSQL; CI'da PostgreSQL servisi. |
-| Yer tutucu içerik | Faz 7'ye kadar açıkça "TEST" işaretli yer tutucu tweet/yorumlar kullanılır; adetler katalogla aynıdır (100/240/66). |
+| Yer tutucu içerik | Özgün 100 tweet ve 240 yorum destededir; metinler kullanıcı incelemesi bekler. Özel kart adetleri katalogla aynıdır (66). |

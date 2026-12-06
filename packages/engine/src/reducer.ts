@@ -14,13 +14,16 @@ import type { GameEvent } from './events.js';
 import { settle } from './finish.js';
 import { autoActionFor, canQueueJoin, removeLeavingPlayer } from './lifecycle.js';
 import { removeFromHand, setPhase } from './phase.js';
-import { isActive, isShadowBanned } from './players.js';
+import { isActive, isParticipant, isShadowBanned } from './players.js';
 import { randomInt } from './rng.js';
 import {
   completePinDiscard,
   completeTurn,
+  ensureCommentSlot,
   resolveRound,
+  maybeCloseSpecials,
   revealIfSelectionComplete,
+  settleSpecial,
   startNextRound,
 } from './round.js';
 import type { CommandContext, GameState, Selection } from './types.js';
@@ -76,7 +79,10 @@ function requirePhase(state: GameState, phase: GameState['phase']): EngineError 
 
 function requireOpenSelection(state: GameState, playerId: string): EngineError | undefined {
   const selection = state.selections[playerId];
-  if (selection === undefined) return engineError('PLAYER_NOT_ACTIVE', 'Player is not selecting');
+  if (selection === undefined) {
+    if (state.phase === 'SPECIAL_TURNS' && isParticipant(state, playerId)) return undefined;
+    return engineError('PLAYER_NOT_ACTIVE', 'Player is not selecting');
+  }
   if (selection.locked || selection.passed) {
     return engineError('SELECTION_LOCKED', 'Selection is already final');
   }
@@ -103,11 +109,12 @@ function requireTurn(
 }
 
 function requireSelecting(state: GameState, playerId: string): EngineError | undefined {
-  return (
-    requireActivePlayer(state, playerId) ??
-    requirePhase(state, 'COMMENT_SELECTION') ??
-    requireOpenSelection(state, playerId)
-  );
+  const active = requireActivePlayer(state, playerId);
+  if (active) return active;
+  if (state.phase === 'SPECIAL_TURNS' || state.phase === 'COMMENT_SELECTION') {
+    return requireOpenSelection(state, playerId);
+  }
+  return engineError('INVALID_PHASE', 'Comments cannot be chosen now');
 }
 
 /** Voluntary draw and exchange share one right per round, on own turn or while selecting. */
@@ -115,8 +122,10 @@ function requireDrawRight(state: GameState, playerId: string): EngineError | und
   const error = requireActivePlayer(state, playerId);
   if (error) return error;
   if (state.phase === 'SPECIAL_TURNS') {
-    const turnError = requireTurn(state, playerId, 'SPECIAL_TURNS');
-    if (turnError) return turnError;
+    if (state.pendingAttack) return engineError('ATTACK_PENDING', 'An attack must be answered');
+    if (!isParticipant(state, playerId)) {
+      return engineError('PLAYER_NOT_ACTIVE', 'Player is not taking part');
+    }
   } else if (state.phase === 'COMMENT_SELECTION') {
     const selectionError = requireOpenSelection(state, playerId);
     if (selectionError) return selectionError;
@@ -207,10 +216,21 @@ function validateSelection(
 
 const specs: CommandSpecs = {
   passSpecial: {
-    validate: (state, { actorId }) => requireTurn(state, actorId, 'SPECIAL_TURNS'),
+    validate: (state, { actorId }) => {
+      const error = requireActivePlayer(state, actorId) ?? requirePhase(state, 'SPECIAL_TURNS');
+      if (error) return error;
+      if (!isParticipant(state, actorId)) {
+        return engineError('PLAYER_NOT_ACTIVE', 'Player is not taking part');
+      }
+      if (state.pendingAttack) return engineError('ATTACK_PENDING', 'An attack must be answered');
+      if (state.turn.actedPlayerIds.includes(actorId)) {
+        return engineError('INVALID_PHASE', 'Special already settled');
+      }
+      return undefined;
+    },
     execute: (state, { actorId }, context, events) => {
       events.push({ type: 'specialPassed', playerId: actorId });
-      completeTurn(state, context, events);
+      settleSpecial(state, actorId, context, events);
     },
   },
 
@@ -264,8 +284,7 @@ const specs: CommandSpecs = {
   selectComment: {
     validate: validateSelection,
     execute: (state, command) => {
-      const selection = state.selections[command.actorId];
-      if (selection === undefined) return;
+      const selection = ensureCommentSlot(state, command.actorId);
       selection.commentIds = [...command.instanceIds];
       selection.keyboard = command.keyboard
         ? { instanceId: command.keyboard.instanceId, text: command.keyboard.text.trim() }
@@ -298,16 +317,14 @@ const specs: CommandSpecs = {
   passComment: {
     validate: (state, { actorId }) => requireSelecting(state, actorId),
     execute: (state, { actorId }, context, events) => {
-      const selection = state.selections[actorId];
-      if (selection) {
-        Object.assign(selection, {
-          commentIds: [],
-          keyboard: null,
-          floodId: null,
-          pinId: null,
-          passed: true,
-        });
-      }
+      const selection = state.selections[actorId] ?? ensureCommentSlot(state, actorId);
+      Object.assign(selection, {
+        commentIds: [],
+        keyboard: null,
+        floodId: null,
+        pinId: null,
+        passed: true,
+      });
       events.push({ type: 'commentPassed', playerId: actorId });
       revealIfSelectionComplete(state, context, events);
     },
@@ -478,7 +495,7 @@ const specs: CommandSpecs = {
       if (attack?.targetId === actorId) {
         discardCards(state, attack.cardIds);
         state.pendingAttack = null;
-        completeTurn(state, context, events);
+        settleSpecial(state, attack.initiatorId, context, events);
       }
       if (wasNoteTarget) {
         state.noteReselect = null;
@@ -488,6 +505,7 @@ const specs: CommandSpecs = {
         state.pendingPinPlayerId = null;
         setPhase(state, 'ROUND_END', context, events);
       }
+      if (state.phase === 'SPECIAL_TURNS') maybeCloseSpecials(state, context, events);
       if (state.phase === 'COMMENT_SELECTION') revealIfSelectionComplete(state, context, events);
     },
   },

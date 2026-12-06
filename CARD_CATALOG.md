@@ -24,4 +24,4 @@
 Örnek tweet: “Evden çalışıyorum diye ailem bütün kargoları bana yönlendirmiş.”
 Örnek yorumlar: “Bunun için ayrı bir departman kurulmalı.” / “Sizin hiç mi normal bir derdiniz yok?” / “Kaynak: aile WhatsApp grubu.”
 
-İçerik şeması: `{id, type, text, tags, effectId?, copyCount?}`. Kart örneği kimliği (instanceId) içerik kimliğinden ayrıdır. Tam 100+240 özgün metin geliştirme aşamasında üretilip kullanıcı tarafından gözden geçirilecektir.
+İçerik şeması: `{id, type, text, tags, effectId?, copyCount?}`. Kart örneği kimliği (instanceId) içerik kimliğinden ayrıdır. 100 tweet ve 240 yorum `packages/content` içindedir. Metinler kullanıcı incelemesi bekler; beğenilmeyen satır değiştirilir, adetler katalogla aynı kalır.

@@ -158,9 +158,18 @@ export function deepFreeze<T>(value: T): T {
 
 export function passAllSpecials(state: GameState): GameState {
   let current = state;
-  while (current.phase === 'SPECIAL_TURNS') {
-    const actorId = current.turn.currentPlayerId;
-    if (actorId === null) throw new Error('No current player');
+  const guard = current.seatOrder.length + 1;
+  for (let step = 0; current.phase === 'SPECIAL_TURNS' && step < guard; step++) {
+    const actorId = current.seatOrder.find((id) => {
+      if (current.players[id]?.status !== 'active' || current.turn.actedPlayerIds.includes(id)) {
+        return false;
+      }
+      return !current.statuses.some(
+        (status) =>
+          status.type === 'blocked' && status.playerId === id && status.round === current.round,
+      );
+    });
+    if (actorId === undefined) throw new Error('No player left to pass');
     current = apply(current, { type: 'passSpecial', actorId });
   }
   return current;

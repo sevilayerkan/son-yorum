@@ -3,17 +3,9 @@ import { availableDrawCount, discardCards, drawCards, openNextTweet } from './de
 import { engineError, type EngineError } from './errors.js';
 import type { GameEvent } from './events.js';
 import { removeFromHand } from './phase.js';
-import {
-  isActive,
-  isParticipant,
-  isProtected,
-  isShadowBanned,
-  nextPlayerAfter,
-  ownedCardCount,
-  participantIds,
-} from './players.js';
+import { isActive, isProtected, isShadowBanned, ownedCardCount } from './players.js';
 import { randomInt } from './rng.js';
-import { completeTurn, revealedEntry } from './round.js';
+import { completeTurn, revealedEntry, settleSpecial } from './round.js';
 import type { CardInstance, CommandContext, GameState, SpecialEffectId } from './types.js';
 
 const SPECIAL_TURN_EFFECTS: ReadonlySet<SpecialEffectId> = new Set([
@@ -102,7 +94,7 @@ export function resolvePlayContext(
   } else {
     return engineError('INVALID_PHASE', 'Special cards cannot be played now');
   }
-  if (state.turn.currentPlayerId !== actorId) {
+  if (state.phase === 'NOTE_WINDOW' && state.turn.currentPlayerId !== actorId) {
     return engineError('NOT_YOUR_TURN', 'It is not your turn');
   }
 
@@ -126,6 +118,16 @@ export function resolvePlayContext(
   return { card, effect, viaRetweet };
 }
 
+function reservedIds(state: GameState, playerId: string): Set<string> {
+  const selection = state.selections[playerId];
+  if (selection === undefined || selection.passed) return new Set();
+  return new Set(
+    [selection.keyboard?.instanceId, selection.floodId, selection.pinId, ...selection.commentIds].filter(
+      (id): id is string => typeof id === 'string',
+    ),
+  );
+}
+
 function requireOwnCards(
   state: GameState,
   command: PlaySpecialCommand,
@@ -135,12 +137,21 @@ function requireOwnCards(
   if (!Array.isArray(ids) || ids.length !== count || new Set(ids).size !== count) {
     return engineError('INVALID_SELECTION', `Choose exactly ${count} card(s)`);
   }
+  const reserved = reservedIds(state, command.actorId);
   for (const id of ids) {
     if (id === command.instanceId || cardInHand(state, command.actorId, id) === undefined) {
       return engineError('CARD_NOT_IN_HAND', 'Card is not in your hand');
     }
+    if (reserved.has(id)) {
+      return engineError('INVALID_SELECTION', 'That card is part of your comment');
+    }
   }
   return undefined;
+}
+
+function freeCards(state: GameState, playerId: string): string[] {
+  const reserved = reservedIds(state, playerId);
+  return (state.hands[playerId] ?? []).filter((id) => !reserved.has(id));
 }
 
 export function validatePlayPayload(
@@ -159,9 +170,16 @@ export function validatePlayPayload(
       return requireOwnCards(state, command, 2);
     case 'unfollow':
       return requireOwnCards(state, command, 1);
-    case 'dm':
-      if ((state.hands[actorId]?.length ?? 0) < 2 || (state.hands[target]?.length ?? 0) < 1) {
-        return engineError('NOT_ENOUGH_CARDS', 'Both players need at least one card');
+    case 'dm': {
+      const ownFree = freeCards(state, actorId).filter((id) => id !== command.instanceId);
+      if (ownFree.length < 1 || freeCards(state, target).length < 1) {
+        return engineError('NOT_ENOUGH_CARDS', 'Both players need a card that is not a chosen comment');
+      }
+      return undefined;
+    }
+    case 'hacked':
+      if (reservedIds(state, actorId).size > 0 || reservedIds(state, target).size > 0) {
+        return engineError('INVALID_SELECTION', 'A chosen comment cannot leave the hand');
       }
       return undefined;
     case 'note': {
@@ -226,17 +244,9 @@ export function completeNoteReselect(
   completeTurn(state, context, events);
 }
 
-function applyReverse(state: GameState, actorId: string, events: GameEvent[]): void {
+function applyReverse(state: GameState, events: GameEvent[]): void {
   state.direction = state.direction === 1 ? -1 : 1;
   events.push({ type: 'directionChanged', direction: state.direction });
-  state.turn.actedPlayerIds = [];
-  state.activeCardUsedBy = [];
-  const next =
-    participantIds(state).length <= 2
-      ? actorId
-      : (nextPlayerAfter(state, actorId, (id) => isParticipant(state, id)) ?? actorId);
-  state.turn.currentPlayerId = next;
-  events.push({ type: 'turnChanged', playerId: next });
 }
 
 export function executePlay(
@@ -266,11 +276,13 @@ export function executePlay(
       const total = ATTACK_VALUE[play.effect] ?? 0;
       state.pendingAttack = { initiatorId: actorId, targetId: target, total, cardIds: [cardId] };
       events.push({ type: 'attackChanged', initiatorId: actorId, targetId: target, total });
+      settleSpecial(state, actorId, context, events);
       return;
     }
     case 'reverse':
       discardCards(state, [cardId]);
-      applyReverse(state, actorId, events);
+      applyReverse(state, events);
+      settleSpecial(state, actorId, context, events);
       return;
     case 'note': {
       discardCards(state, [cardId]);
@@ -311,15 +323,17 @@ export function executePlay(
       break;
     }
     case 'dm': {
-      const mine = state.hands[actorId] ?? [];
-      const theirs = state.hands[target] ?? [];
-      const i = randomInt(state, mine.length);
-      const j = randomInt(state, theirs.length);
-      const given = mine[i];
-      const taken = theirs[j];
-      if (given !== undefined && taken !== undefined) {
-        mine[i] = taken;
-        theirs[j] = given;
+      const mine = freeCards(state, actorId);
+      const theirs = freeCards(state, target);
+      const given = mine[randomInt(state, mine.length)];
+      const taken = theirs[randomInt(state, theirs.length)];
+      const mineHand = state.hands[actorId] ?? [];
+      const theirHand = state.hands[target] ?? [];
+      const i = given === undefined ? -1 : mineHand.indexOf(given);
+      const j = taken === undefined ? -1 : theirHand.indexOf(taken);
+      if (given !== undefined && taken !== undefined && i >= 0 && j >= 0) {
+        mineHand[i] = taken;
+        theirHand[j] = given;
       }
       events.push({ type: 'randomCardsSwapped', playerId: actorId, targetId: target });
       break;
@@ -350,7 +364,8 @@ export function executePlay(
       break;
   }
   discardCards(state, [cardId]);
-  completeTurn(state, context, events);
+  if (state.phase === 'SPECIAL_TURNS') settleSpecial(state, actorId, context, events);
+  else completeTurn(state, context, events);
 }
 
 export function validateAttackResponse(
@@ -432,5 +447,5 @@ export function executeAttackResponse(
   }
   discardCards(state, attack.cardIds);
   state.pendingAttack = null;
-  completeTurn(state, context, events);
+  settleSpecial(state, attack.initiatorId, context, events);
 }

@@ -32,7 +32,8 @@ describe('3-player basic game', () => {
     expect(state.hands.p1).toHaveLength(4);
     expect(state.hands.p2).toHaveLength(4);
     expect(state.hands.p3).toHaveLength(5);
-    expect(state.turn.currentPlayerId).toBe('p3');
+    expect(state.roundStarterId).toBe('p3');
+    expect(state.turn.currentPlayerId).toBeNull();
   });
 });
 
@@ -57,9 +58,10 @@ describe('ranking and game end', () => {
     let state = playToDiscussion(withSingleComment(startGame(3), 'p2'));
     state = apply(state, { type: 'chooseWinner', actorId: 'p1', winnerId: 'p2' });
     state = apply(state, { type: 'nextRound', actorId: 'p1' });
-    expect(state.turn.currentPlayerId).toBe('p3');
+    expect(state.roundStarterId).toBe('p3');
+    expect(state.turn.currentPlayerId).toBeNull();
     state = apply(state, { type: 'passSpecial', actorId: 'p3' });
-    expect(state.turn.currentPlayerId).toBe('p1');
+    expect(state.phase).toBe('SPECIAL_TURNS');
     expectRejected(state, { type: 'passSpecial', actorId: 'p2' }, 'PLAYER_NOT_ACTIVE');
   });
 

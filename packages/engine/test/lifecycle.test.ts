@@ -77,7 +77,7 @@ describe('leaving', () => {
     state = apply(state, { type: 'leaveGame', actorId: 'p2' });
     expect(state.players.p2?.status).toBe('left');
     expect(state.discardPile).toEqual(expect.arrayContaining(hand));
-    expect(state.turn.currentPlayerId).toBe('p3');
+    expect(state.turn.currentPlayerId).toBeNull();
 
     state = apply(state, { type: 'leaveGame', actorId: 'p3' });
     expect(state.phase).toBe('FINISHED');
@@ -100,7 +100,7 @@ describe('leaving', () => {
     state = apply(state, { type: 'leaveGame', actorId: 'p2' });
     expect(state.pendingAttack).toBeNull();
     expect(state.discardPile).toContain(lynch.id);
-    expect(state.turn.currentPlayerId).toBe('p3');
+    expect(state.turn.currentPlayerId).toBeNull();
   });
 
   it('the last selecting player leaving triggers the reveal', () => {
@@ -131,7 +131,8 @@ describe('automatic actions', () => {
   it('passes a special turn and accepts an attack', () => {
     let state = setup();
     state = apply(state, { type: 'autoAct', actorId: 'p1' });
-    expect(state.turn.currentPlayerId).toBe('p2');
+    expect(state.turn.actedPlayerIds).toContain('p1');
+    expect(state.turn.currentPlayerId).toBeNull();
     const lynch = give(state, 'p2', 'attack_two');
     state = apply(lynch.state, {
       type: 'playSpecial',
@@ -142,7 +143,7 @@ describe('automatic actions', () => {
     const before = handSize(state, 'p3');
     state = apply(state, { type: 'autoAct', actorId: 'p3' });
     expect(handSize(state, 'p3')).toBe(before + 2);
-    expect(state.turn.currentPlayerId).toBe('p3');
+    expect(state.turn.currentPlayerId).toBeNull();
   });
 
   it('passes a pending selection and refuses players who are not awaited', () => {
@@ -195,16 +196,16 @@ describe('automatic actions', () => {
 });
 
 describe('wait clock', () => {
-  it('restarts when the turn moves but not when someone locks a comment', () => {
+  it('keeps one clock while the hand is open and does not restart when someone passes', () => {
     const state = setup();
-    expect(awaitedActions(state)).toEqual([{ playerId: 'p1', kind: 'specialTurn' }]);
+    expect(awaitedActions(state).map((action) => action.playerId).sort()).toEqual(['p1', 'p2', 'p3']);
     const later = reduce(
       state,
       { type: 'passSpecial', actorId: 'p1' },
       { now: state.awaitStartedAt + 5000 },
     );
     if (!later.ok) throw new Error('pass failed');
-    expect(later.state.awaitStartedAt).toBe(state.awaitStartedAt + 5000);
+    expect(later.state.awaitStartedAt).toBe(state.awaitStartedAt);
 
     let selecting = passAllSpecials(state);
     const started = selecting.awaitStartedAt;

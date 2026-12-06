@@ -7,11 +7,10 @@
 ## Tur
 Kesin kurallar ve limitler `DECISIONS.md` dosyasındadır.
 1. Ortak tweet açılır.
-2. Özel kart hamleleri UNO gibi sırayla; oyuncu oynar veya pas geçer. Gündem değişti burada oynanır. Saldırı zinciri çözülmeden normal sıra ilerlemez. U dönüşü yönü değiştirir; daha önce hamle etmiş oyuncular yeniden sıra alır. Faz, her aktif oyuncu (U dönüşü varsa son U dönüşünden sonra) bir kez sıra alınca biter. İlk hamle her tur bir sonraki aktif oyuncuya geçer. Oyuncu başına turda 1 aktif özel kart.
-3. Yorum seçimi gizli ve eşzamanlı; pas serbest. Klavye delikanlısı, Flood ve Başa sabitle seçimle birlikte gizli oynanır. Oyuncu tur başına bir kez gönüllü kart çekebilir veya takas yapabilir (özel hamle sırasında veya seçimde); yeni kart uygunsa aynı turda oynanabilir, aksi halde saklanır.
-4. Yorumlar isimleriyle birlikte açıklanır. Topluluk notu için ayrı oyna/geç penceresi açılır. Oyuncular sesli/yüz yüze tartışır. Oda sahibi grup kararına göre kazananı işaretler veya kazanan yok seçer.
-5. Kazananın yorum kartı atılır, yerine kart verilmez. Kaybedenlerin oynadığı yorumlar atılır ve aynı sayıda rastgele kart çekilir. Kazanan yoksa bütün oynanan yorumlar yenilenir. Flood iki yorumla tek yarışma girdisi oluşturur.
-6. Son Yorum ihlalleri, bekleyen etkiler, sıralama ve yeni katılımcılar çözülür; yeni tur başlar.
+2. Mor özel kart ve yeşil yorum ilk elden, aynı anda, elin içinden atılır. Sıra beklenmez. Yorum gizlidir. Gündem değişti burada oynanır. Saldırı zinciri bitmeden başka özel kart oynanmaz. U dönüşü yalnız yönü değiştirir. Pencere, herkes bir mor kart oynayınca ya da pas geçince biter. Oyuncu başına turda 1 aktif özel kart. Klavye delikanlısı, Flood ve Başa sabitle yorumla birlikte gizli oynanır. Yorumunu bu pencerede kilitlemeyenler, pencere bitince seçer. Oyuncu tur başına bir kez gönüllü kart çekebilir veya takas yapabilir; yeni kart uygunsa aynı turda oynanabilir, aksi halde saklanır.
+3. Yorumlar isimleriyle birlikte açıklanır. Topluluk notu için ayrı oyna/geç penceresi açılır. Oyuncular sesli/yüz yüze tartışır. Oda sahibi grup kararına göre kazananı işaretler veya kazanan yok seçer.
+4. Kazananın yorum kartı atılır, yerine kart verilmez. Kaybedenlerin oynadığı yorumlar atılır ve aynı sayıda rastgele kart çekilir. Kazanan yoksa bütün oynanan yorumlar yenilenir. Flood iki yorumla tek yarışma girdisi oluşturur.
+5. Son Yorum ihlalleri, bekleyen etkiler, sıralama ve yeni katılımcılar çözülür; yeni tur başlar.
 ## Takas ve saldırılar
 Herhangi bir özel kart atılıp yerine rastgele kart çekilebilir; tur başına bir kez, gönüllü çekme hakkını tüketir, el sayısı değişmez. Yeni kart koşulları uygunsa oynanabilir.
 Linç +2 ve Viral oldu +4 birlikte zincirlenebilir. Hedef başka bir oyuncuya yönlendirebilir; zincir önceki hedefe dönebilir. Linç Savar bütün mevcut zinciri iptal eder; aksi halde son hedef toplamı çeker. Aynı oyuncuya ayrı saldırılar yapılabilir. Mavi tik süresince koruma sağlar.

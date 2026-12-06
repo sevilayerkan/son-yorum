@@ -33,14 +33,14 @@ describe('Engelle (block)', () => {
     const { state: given, id } = give(setup(), 'p1', 'block');
     let state = playOn(given, 'p1', id, 'p2');
     expect(state.statuses).toContainEqual({ type: 'blocked', playerId: 'p2', round: 2 });
-    expect(state.turn.currentPlayerId).toBe('p2');
+    expect(state.turn.currentPlayerId).toBeNull();
 
     state = skipToNextRound(state);
     expect(state.round).toBe(2);
-    expect(state.turn.currentPlayerId).toBe('p3');
+    expect(state.turn.currentPlayerId).toBeNull();
     state = apply(state, { type: 'passSpecial', actorId: 'p3' });
-    expect(state.turn.currentPlayerId).toBe('p1');
-    expectRejected(state, { type: 'passSpecial', actorId: 'p2' }, 'NOT_YOUR_TURN');
+    expect(state.phase).toBe('SPECIAL_TURNS');
+    expectRejected(state, { type: 'passSpecial', actorId: 'p2' }, 'PLAYER_NOT_ACTIVE');
     state = passAllSpecials(state);
     expect(Object.keys(state.selections).sort()).toEqual(['p1', 'p3']);
     expectRejected(state, { type: 'drawCard', actorId: 'p2' }, 'PLAYER_NOT_ACTIVE');
@@ -234,7 +234,7 @@ describe('Takipten çık (unfollow)', () => {
       cardIds: [card],
     });
     expect(state.players.p1).toMatchObject({ status: 'finished', rank: 1 });
-    expect(state.turn.currentPlayerId).toBe('p2');
+    expect(state.turn.currentPlayerId).toBeNull();
     expectRejected(state, { type: 'drawCard', actorId: 'p1' }, 'PLAYER_NOT_ACTIVE');
   });
 });
@@ -260,7 +260,7 @@ describe('Hesap çalındı (hacked)', () => {
     const state = playOn(keepOnly(hacked.state, 'p1', [hacked.id]), 'p1', hacked.id, 'p2');
     expect(state.players.p2).toMatchObject({ status: 'finished', rank: 1 });
     expect(state.players.p1?.status).toBe('active');
-    expect(state.turn.currentPlayerId).toBe('p3');
+    expect(state.turn.currentPlayerId).toBeNull();
   });
 });
 
@@ -309,40 +309,34 @@ describe('Retweet', () => {
 });
 
 describe('U dönüşü (reverse)', () => {
-  it('reverses direction and gives everyone a new turn and card right', () => {
+  it('flips direction and does not grant another special', () => {
     const reverse = give(setup(), 'p1', 'reverse');
     const block = give(reverse.state, 'p1', 'block');
-    let state = playOn(block.state, 'p1', reverse.id);
+    const state = playOn(block.state, 'p1', reverse.id);
     expect(state.direction).toBe(-1);
-    expect(state.turn.currentPlayerId).toBe('p3');
-    state = apply(state, { type: 'passSpecial', actorId: 'p3' });
-    expect(state.turn.currentPlayerId).toBe('p2');
-    state = apply(state, { type: 'passSpecial', actorId: 'p2' });
-    expect(state.turn.currentPlayerId).toBe('p1');
-    state = playOn(state, 'p1', block.id, 'p2');
-    expect(state.phase).toBe('COMMENT_SELECTION');
+    expect(state.phase).toBe('SPECIAL_TURNS');
+    expect(state.turn.currentPlayerId).toBeNull();
+    expectRejected(
+      state,
+      { type: 'playSpecial', actorId: 'p1', instanceId: block.id, targetId: 'p2' },
+      'ACTIVE_LIMIT_REACHED',
+    );
   });
 
-  it('lets players who already acted take another turn', () => {
+  it('does not reopen a player who already passed', () => {
     let state = setup();
     state = apply(state, { type: 'passSpecial', actorId: 'p1' });
     const reverse = give(state, 'p2', 'reverse');
     state = playOn(reverse.state, 'p2', reverse.id);
-    expect(state.turn.currentPlayerId).toBe('p1');
-    state = apply(state, { type: 'passSpecial', actorId: 'p1' });
-    expect(state.turn.currentPlayerId).toBe('p3');
-    state = apply(state, { type: 'passSpecial', actorId: 'p3' });
-    expect(state.turn.currentPlayerId).toBe('p2');
-    state = apply(state, { type: 'passSpecial', actorId: 'p2' });
+    expectRejected(state, { type: 'passSpecial', actorId: 'p1' }, 'INVALID_PHASE');
+    state = passAllSpecials(state);
     expect(state.phase).toBe('COMMENT_SELECTION');
   });
 
-  it('with two players the one who reversed plays again at once', () => {
+  it('with two players still ends when both have settled', () => {
     const reverse = give(setup(2), 'p1', 'reverse');
     let state = playOn(reverse.state, 'p1', reverse.id);
-    expect(state.turn.currentPlayerId).toBe('p1');
-    state = apply(state, { type: 'passSpecial', actorId: 'p1' });
-    expect(state.turn.currentPlayerId).toBe('p2');
+    expect(state.phase).toBe('SPECIAL_TURNS');
     state = apply(state, { type: 'passSpecial', actorId: 'p2' });
     expect(state.phase).toBe('COMMENT_SELECTION');
   });
@@ -353,9 +347,9 @@ describe('U dönüşü (reverse)', () => {
     state = skipToNextRound(state);
     expect(state.direction).toBe(-1);
     expect(state.roundStarterId).toBe('p3');
-    expect(state.turn.currentPlayerId).toBe('p3');
-    state = apply(state, { type: 'passSpecial', actorId: 'p3' });
-    expect(state.turn.currentPlayerId).toBe('p2');
+    expect(state.turn.currentPlayerId).toBeNull();
+    state = apply(state, { type: 'passSpecial', actorId: 'p2' });
+    expect(state.phase).toBe('SPECIAL_TURNS');
   });
 });
 
@@ -400,7 +394,7 @@ describe('exchange (takas)', () => {
     expect(state.hands.p1).not.toContain(block.id);
     expect(state.discardPile).toContain(block.id);
     expect(events).toContainEqual({ type: 'specialExchanged', playerId: 'p1' });
-    expect(state.turn.currentPlayerId).toBe('p1');
+    expect(state.turn.currentPlayerId).toBeNull();
     expectRejected(state, { type: 'drawCard', actorId: 'p1' }, 'DRAW_ALREADY_USED');
   });
 
@@ -413,11 +407,12 @@ describe('exchange (takas)', () => {
       'INVALID_CARD',
     );
     const p2Special = give(state, 'p2', 'block');
-    expectRejected(
-      p2Special.state,
-      { type: 'exchangeSpecial', actorId: 'p2', instanceId: p2Special.id },
-      'NOT_YOUR_TURN',
-    );
+    const exchanged = apply(p2Special.state, {
+      type: 'exchangeSpecial',
+      actorId: 'p2',
+      instanceId: p2Special.id,
+    });
+    expect(exchanged.hands.p2).not.toContain(p2Special.id);
     const pin = give(state, 'p1', 'pin');
     state = passAllSpecials(pin.state);
     state = apply(state, {

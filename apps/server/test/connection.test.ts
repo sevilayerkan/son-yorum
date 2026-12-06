@@ -75,11 +75,17 @@ describe('disconnections', () => {
     const clients = await startedGame(ctx.url, 3);
     const [owner, second, third] = clients;
     if (!owner?.session || !second || !third) throw new Error('setup');
-    expect(second.publicState?.currentPlayerId).toBe(owner.id);
+    expect(second.publicState?.currentPlayerId).toBeNull();
+    expect(second.publicState?.phase).toBe('SPECIAL_TURNS');
     owner.close();
 
     await second.until(() => second.room?.ownerId === second.id, 3000);
-    await second.until(() => second.publicState?.currentPlayerId === second.id, 3000);
+    await second.until(
+      () => second.events.some((event) => event.type === 'autoActed' && event.playerId === owner.id),
+      3000,
+    );
+    expect(second.publicState?.phase).toBe('SPECIAL_TURNS');
+    expect(second.publicState?.currentPlayerId).toBeNull();
     expect(second.events).toContainEqual({
       type: 'autoActed',
       playerId: owner.id,
@@ -157,10 +163,15 @@ describe('timers', () => {
       local.clock.offset = 11_000;
       const nudge = await TestClient.connect(local.url);
       await nudge.resume(second.session.roomCode, second.session.token);
-      await owner.until(() => owner.publicState?.currentPlayerId === second.id);
+      await owner.until(() => owner.publicState?.phase === 'COMMENT_SELECTION');
       expect(owner.events).toContainEqual({
         type: 'autoActed',
         playerId: owner.id,
+        kind: 'specialTurn',
+      });
+      expect(owner.events).toContainEqual({
+        type: 'autoActed',
+        playerId: second.id,
         kind: 'specialTurn',
       });
       closeAll([...clients, nudge]);

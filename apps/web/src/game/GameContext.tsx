@@ -134,8 +134,12 @@ async function send<E extends MutationEvent>(event: E, payload: MutationPayload<
     expectedVersion: version,
     payload,
   } as never);
-  if (!ack.ok) bridge?.setNotice(failMessage(ack));
-  return ack.ok;
+  if (!ack.ok) {
+    bridge?.setNotice(failMessage(ack));
+    return false;
+  }
+  version = ack.version;
+  return true;
 }
 
 function clearNotice(): void {

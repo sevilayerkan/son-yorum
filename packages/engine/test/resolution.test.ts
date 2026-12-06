@@ -117,11 +117,13 @@ describe('next round', () => {
     state = apply(state, { type: 'nextRound', actorId: 'p1' });
     expect(state.round).toBe(2);
     expect(state.phase).toBe('SPECIAL_TURNS');
-    expect(state.turn.currentPlayerId).toBe('p2');
+    expect(state.roundStarterId).toBe('p2');
+    expect(state.turn.currentPlayerId).toBeNull();
     expect(state.currentTweetId).not.toBe(previousTweet);
     expect(state.usedTweets).toContain(previousTweet);
     expect(state.voluntaryDrawUsedBy).toEqual([]);
-    expect(state.selections).toEqual({});
+    expect(Object.keys(state.selections).sort()).toEqual(['p1', 'p2', 'p3']);
+    expect(state.selections.p1).toMatchObject({ commentIds: [], locked: false, passed: false });
   });
 
   it('T32: reshuffles used tweets when the tweet deck runs out without repeating at once', () => {

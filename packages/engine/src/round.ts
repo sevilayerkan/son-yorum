@@ -57,6 +57,7 @@ export function startRound(
   state.pendingPinPlayerId = null;
   state.lastRoundResult = null;
   state.roundStarterId = starterId;
+  ensureSelections(state);
   const tweetId = openNextTweet(state, events);
   events.push({
     type: 'roundStarted',
@@ -65,7 +66,41 @@ export function startRound(
     starterId,
   });
   setPhase(state, 'SPECIAL_TURNS', context, events);
-  if (!beginWindow(state, events)) enterCommentSelection(state, context, events);
+  state.turn = { currentPlayerId: null, actedPlayerIds: [] };
+  if (participantIds(state).length === 0) enterCommentSelection(state, context, events);
+}
+
+/** Drops an unfinished comment for anyone who has left the round, so the window can close. */
+function retireAbsentSelections(state: GameState): void {
+  for (const [playerId, selection] of Object.entries(state.selections)) {
+    if (!isParticipant(state, playerId) && !selection.locked && !selection.passed) {
+      selection.passed = true;
+    }
+  }
+}
+
+/** Marks a special as played or passed. The hand does not rotate; the window ends when everyone has done one. */
+export function settleSpecial(
+  state: GameState,
+  actorId: string,
+  context: CommandContext,
+  events: GameEvent[],
+): void {
+  if (state.phase !== 'SPECIAL_TURNS') return;
+  if (!state.turn.actedPlayerIds.includes(actorId)) state.turn.actedPlayerIds.push(actorId);
+  maybeCloseSpecials(state, context, events);
+}
+
+/** Closes the special window once nobody still in the round is waiting, including after a player leaves. */
+export function maybeCloseSpecials(
+  state: GameState,
+  context: CommandContext,
+  events: GameEvent[],
+): void {
+  if (state.phase !== 'SPECIAL_TURNS' || state.pendingAttack !== null) return;
+  retireAbsentSelections(state);
+  const waiting = participantIds(state).some((id) => !state.turn.actedPlayerIds.includes(id));
+  if (!waiting) enterCommentSelection(state, context, events);
 }
 
 function moveToNextTurn(
@@ -104,12 +139,37 @@ export function skipFinishedCurrentPlayer(
   context: CommandContext,
   events: GameEvent[],
 ): void {
-  const waitingOnTurn =
-    (state.phase === 'SPECIAL_TURNS' && state.pendingAttack === null) ||
-    (state.phase === 'NOTE_WINDOW' && state.noteReselect === null);
+  const waitingOnTurn = state.phase === 'NOTE_WINDOW' && state.noteReselect === null;
   const current = state.turn.currentPlayerId;
   if (!waitingOnTurn || current === null || isParticipant(state, current)) return;
   moveToNextTurn(state, current, context, events);
+}
+
+/** Creates the secret comment slot for a player who joined this window before the slot existed. */
+export function ensureCommentSlot(state: GameState, playerId: string): GameState['selections'][string] {
+  const existing = state.selections[playerId];
+  if (existing) return existing;
+  const created = blankSelection();
+  state.selections[playerId] = created;
+  return created;
+}
+
+function blankSelection(): GameState['selections'][string] {
+  return {
+    commentIds: [],
+    keyboard: null,
+    floodId: null,
+    pinId: null,
+    locked: false,
+    passed: false,
+  };
+}
+
+/** Opens a secret comment slot for everyone still in the round, without wiping a choice already made. */
+function ensureSelections(state: GameState): void {
+  for (const playerId of participantIds(state)) {
+    state.selections[playerId] ??= blankSelection();
+  }
 }
 
 function enterCommentSelection(
@@ -118,19 +178,17 @@ function enterCommentSelection(
   events: GameEvent[],
 ): void {
   state.turn = { currentPlayerId: null, actedPlayerIds: [] };
-  state.selections = {};
-  for (const playerId of participantIds(state)) {
-    state.selections[playerId] = {
-      commentIds: [],
-      keyboard: null,
-      floodId: null,
-      pinId: null,
-      locked: false,
-      passed: false,
-    };
+  ensureSelections(state);
+  retireAbsentSelections(state);
+  const pending = Object.values(state.selections).some(
+    (selection) => !selection.locked && !selection.passed,
+  );
+  if (!pending) {
+    revealSelections(state, context, events);
+    return;
   }
   setPhase(state, 'COMMENT_SELECTION', context, events);
-  revealIfSelectionComplete(state, context, events);
+  revealSelections(state, context, events);
 }
 
 function noteWindowNeeded(state: GameState): boolean {
@@ -140,12 +198,22 @@ function noteWindowNeeded(state: GameState): boolean {
   );
 }
 
-/** Reveals all locked entries once every participant has locked or passed. */
+/** Reveals locked comments once the special-card window is over and every comment is settled. */
 export function revealIfSelectionComplete(
   state: GameState,
   context: CommandContext,
   events: GameEvent[],
 ): void {
+  if (state.phase !== 'COMMENT_SELECTION') return;
+  revealSelections(state, context, events);
+}
+
+function revealSelections(
+  state: GameState,
+  context: CommandContext,
+  events: GameEvent[],
+): void {
+  retireAbsentSelections(state);
   if (!Object.values(state.selections).every((s) => s.locked || s.passed)) return;
 
   const entries: RevealedEntry[] = [];

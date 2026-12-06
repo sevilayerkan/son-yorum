@@ -7,7 +7,7 @@ const QUESTIONS: { q: string; a: string }[] = [
   { q: 'Başkası elimi görür mü?', a: 'Hayır. Diğerleri yalnız kart sayını görür. Blöf serbesttir.' },
   { q: 'Geç katılabilir miyim?', a: 'Oda sahibi onaylarsa sonraki turda katılırsın. İlk derece verilince geç katılım kapanır.' },
   { q: 'Önerdiğim tweet desteye girer mi?', a: 'Hayır. İletişim formundaki içerik önerisi kendiliğinden desteye eklenmez.' },
-  { q: 'Tweetler neden [TEST] yazıyor?', a: 'Gerçek 100 tweet ve 240 yorum henüz yazılmadı. Özel kart adları gerçektir.' },
+  { q: 'Tweet ve yorumlar kesin mi?', a: '100 tweet ve 240 yorum taslak destedir. Beğenmediğin metni iletişim formundan yazabilirsin; kendiliğinden değişmez.' },
 ];
 
 export function FaqPage() {

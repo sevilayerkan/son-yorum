@@ -54,13 +54,21 @@ describe('comment selection', () => {
     );
   });
 
-  it('rejects selection outside the selection phase', () => {
-    const state = startGame(3);
-    expectRejected(
-      state,
-      { type: 'selectComment', actorId: 'p1', instanceIds: [firstComment(state, 'p1')] },
-      'INVALID_PHASE',
+  it('lets a player lock a comment on the opening turn, before any special card', () => {
+    let state = startGame(3);
+    const chosen = firstComment(state, 'p1');
+    state = apply(state, { type: 'selectComment', actorId: 'p2', instanceIds: [firstComment(state, 'p2')] });
+    state = apply(state, { type: 'lockComment', actorId: 'p2' });
+    state = apply(state, { type: 'selectComment', actorId: 'p1', instanceIds: [chosen] });
+    state = apply(state, { type: 'lockComment', actorId: 'p1' });
+    expect(state.phase).toBe('SPECIAL_TURNS');
+    expect(state.turn.currentPlayerId).toBeNull();
+    expect(state.selections.p1).toMatchObject({ commentIds: [chosen], locked: true });
+    expect(state.hands.p1).toContain(chosen);
+    expect(toPublicView(state).players.find((player) => player.id === 'p1')?.selectionStatus).toBe(
+      'locked',
     );
+    expect(toPublicView(state).revealedEntries).toEqual([]);
   });
 
   it('allows changing the selection until it is locked', () => {
@@ -166,9 +174,18 @@ describe('privacy projections', () => {
     expect(toPrivateView(state, 'p1').allowedActions).toEqual([
       'passSpecial',
       'drawCard',
+      'passComment',
       'exchangeSpecial',
+      'selectComment',
       'reportLast',
     ]);
-    expect(toPrivateView(state, 'p2').allowedActions).toEqual(['reportLast']);
+    expect(toPrivateView(state, 'p2').allowedActions).toEqual([
+      'passSpecial',
+      'drawCard',
+      'passComment',
+      'exchangeSpecial',
+      'selectComment',
+      'reportLast',
+    ]);
   });
 });

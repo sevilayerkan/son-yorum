@@ -27,8 +27,8 @@ export function effectName(effect: SpecialEffectId): string {
 }
 
 const PHASES: Record<Phase, string> = {
-  SPECIAL_TURNS: 'Özel kartlar',
-  COMMENT_SELECTION: 'Yorum seçimi',
+  SPECIAL_TURNS: 'Tur',
+  COMMENT_SELECTION: 'Kalan yorumlar',
   NOTE_WINDOW: 'Topluluk notu',
   DISCUSSION: 'Tartışma',
   RESOLUTION: 'Başa sabitle',
@@ -65,6 +65,7 @@ const ERRORS: Partial<Record<ErrorCode, string>> = {
   TARGET_PROTECTED: 'Hedef mavi tik ile korunuyor.',
   NOTHING_TO_COPY: 'Bu tur kopyalanacak bir kart yok.',
   INVALID_SELECTION: 'Seçim bu karta uymuyor.',
+  NO_SELECTION: 'Önce bir yorum kartı seç.',
   INVALID_TEXT: 'Yorum 1 ile 200 karakter arasında olmalı.',
   SELECTION_LOCKED: 'Seçimini kilitledin.',
   NOT_ENOUGH_CARDS: 'Bu kart için elde yeterli kart yok.',

@@ -27,12 +27,12 @@ describe('createGame', () => {
     expect(new Set(dealt).size).toBe(count * 6);
   });
 
-  it('starts round 1 in SPECIAL_TURNS with a tweet open and the first player to act', () => {
+  it('starts round 1 in the hand window with a tweet open and no turn', () => {
     const state = startGame(3);
     expect(state.phase).toBe('SPECIAL_TURNS');
     expect(state.round).toBe(1);
     expect(state.currentTweetId).not.toBeNull();
-    expect(state.turn.currentPlayerId).toBe('p1');
+    expect(state.turn.currentPlayerId).toBeNull();
     expect(state.version).toBe(1);
   });
 

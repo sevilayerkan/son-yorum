@@ -48,9 +48,20 @@ describe('content catalog', () => {
     expect(viral?.copyCount).toBeLessThanOrEqual(2);
   });
 
-  it('marks every placeholder text as TEST', () => {
-    for (const card of [...catalog.tweets, ...catalog.comments]) {
-      expect(card.text.startsWith('[TEST]'), card.id).toBe(true);
+  it('gives every tweet and comment a unique id and original text', () => {
+    const playable = [...catalog.tweets, ...catalog.comments];
+    const ids = [...playable, ...catalog.specials].map((card) => card.id);
+    const texts = playable.map((card) => card.text);
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(new Set(texts).size).toBe(texts.length);
+    expect(catalog.tweets.map((card) => card.id)).toEqual(
+      Array.from({ length: 100 }, (_, index) => `tweet_${String(index + 1).padStart(3, '0')}`),
+    );
+    expect(catalog.comments.map((card) => card.id)).toEqual(
+      Array.from({ length: 240 }, (_, index) => `comment_${String(index + 1).padStart(3, '0')}`),
+    );
+    for (const text of texts) {
+      expect(text.includes('[TEST]'), text).toBe(false);
     }
   });
 });

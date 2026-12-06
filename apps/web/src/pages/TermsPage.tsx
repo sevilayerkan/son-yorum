@@ -10,7 +10,7 @@ export function TermsPage() {
         />
         <p>Oyun arkadaş grubu içindir. Oda sahibi kimi alacağına, sürelere ve kazananın kim olduğuna karar verir.</p>
         <p>Takma adın odada görünür. Başkasının elini uygulama göstermez.</p>
-        <p>Tweet ve yorum metinlerinin bir kısmı yer tutucudur. Özel kart adları oynanıştaki kartlardır.</p>
+        <p>Tweet ve yorumlar oynanabilir taslak destedir. Özel kart adları katalogdaki kartlardır.</p>
         <p>İletişim formuna yazdığın öneri kendiliğinden desteye eklenmez.</p>
       </main>
     </SiteLayout>

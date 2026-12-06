@@ -2,7 +2,7 @@ import type { GameCommand } from './commands.js';
 import { resolvePlayContext } from './effects.js';
 import type { RevealedEntry } from './events.js';
 import { awaitedActions, type AwaitedAction } from './lifecycle.js';
-import { isActive } from './players.js';
+import { isActive, isParticipant } from './players.js';
 import { validateCommand } from './reducer.js';
 import { revealedEntry } from './round.js';
 import type {
@@ -96,15 +96,17 @@ export interface PrivateGameView {
 }
 
 function selectionStatus(state: GameState, playerId: string): SelectionStatus | null {
-  if (state.phase !== 'COMMENT_SELECTION') return null;
+  if (state.phase !== 'SPECIAL_TURNS' && state.phase !== 'COMMENT_SELECTION') return null;
   const selection = state.selections[playerId];
-  if (selection === undefined) return null;
+  if (selection === undefined) {
+    return state.phase === 'SPECIAL_TURNS' && isParticipant(state, playerId) ? 'pending' : null;
+  }
   if (selection.passed) return 'passed';
   return selection.locked ? 'locked' : 'pending';
 }
 
 const REVEALED_PHASES: ReadonlySet<Phase> = new Set(['NOTE_WINDOW', 'DISCUSSION']);
-const TURN_PHASES: ReadonlySet<Phase> = new Set(['SPECIAL_TURNS', 'NOTE_WINDOW']);
+const TURN_PHASES: ReadonlySet<Phase> = new Set(['NOTE_WINDOW']);
 
 /** Everything every client may see. Never contains hand contents or unrevealed selections. */
 export function toPublicView(state: GameState): PublicGameView {
@@ -197,7 +199,7 @@ function allowedActions(
   }
   const selection = state.selections[playerId];
   if (
-    state.phase === 'COMMENT_SELECTION' &&
+    (state.phase === 'SPECIAL_TURNS' || state.phase === 'COMMENT_SELECTION') &&
     isActive(state, playerId) &&
     selection !== undefined &&
     !selection.locked &&

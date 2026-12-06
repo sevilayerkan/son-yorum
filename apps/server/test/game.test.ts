@@ -27,11 +27,9 @@ function byId(clients: TestClient[], id: string | null | undefined): TestClient 
 }
 
 async function passAllSpecials(clients: TestClient[]): Promise<void> {
-  const owner = clients[0];
-  if (owner === undefined) return;
-  while (owner.publicState?.phase === 'SPECIAL_TURNS') {
-    const current = byId(clients, owner.publicState.currentPlayerId);
-    await sync(clients, await current.must('game:passSpecial', {}));
+  for (const client of clients) {
+    if (clients[0]?.publicState?.phase !== 'SPECIAL_TURNS') return;
+    await sync(clients, await client.must('game:passSpecial', {}));
   }
 }
 
@@ -146,7 +144,7 @@ describe('game over sockets', () => {
     await second.until(() => second.privateState?.hand.length === 5);
     await owner.must('game:nextRound', {});
     await owner.until(() => owner.publicState?.round === 2);
-    expect(owner.publicState?.currentPlayerId).toBe(second.id);
+    expect(owner.publicState?.currentPlayerId).toBeNull();
     expect(owner.events.some((e) => e.type === 'winnerChosen')).toBe(true);
     closeAll(clients);
   });

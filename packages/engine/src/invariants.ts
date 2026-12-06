@@ -38,7 +38,7 @@ export function checkInvariants(state: GameState): string[] {
     violations.push(`Tweet conservation broken: ${tweetZones.length}/${totalTweets}`);
   }
 
-  if (state.phase === 'COMMENT_SELECTION') {
+  if (state.phase === 'SPECIAL_TURNS' || state.phase === 'COMMENT_SELECTION') {
     for (const [playerId, selection] of Object.entries(state.selections)) {
       const hand = state.hands[playerId] ?? [];
       const ids = [
@@ -68,9 +68,7 @@ export function checkInvariants(state: GameState): string[] {
   }
 
   const current = state.turn.currentPlayerId;
-  const waitingOnTurn =
-    (state.phase === 'SPECIAL_TURNS' && state.pendingAttack === null) ||
-    (state.phase === 'NOTE_WINDOW' && state.noteReselect === null);
+  const waitingOnTurn = state.phase === 'NOTE_WINDOW' && state.noteReselect === null;
   if (waitingOnTurn && (current === null || !isActive(state, current))) {
     violations.push(`Current turn player is not active in ${state.phase}`);
   }

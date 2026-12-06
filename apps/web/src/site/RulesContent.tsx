@@ -10,8 +10,8 @@ const SECTIONS: { title: string; points: string[] }[] = [
   {
     title: 'Tur',
     points: [
-      'Tweet açılır. Özel kartlar UNO gibi sırayla oynanır; istemezsen pas geçersin. Turda bir aktif özel kart hakkın vardır.',
-      'Sonra herkes gizlice bir yorum seçer ya da pas geçer. Klavye delikanlısı, Flood ve Başa sabitle bu seçimle birlikte gizlice oynanır.',
+      'Tweet açılır. Mor özel kart ve yeşil yorum elden, aynı anda atılır. Sıra yok. Yorum gizli kalır. Mor kart oynamayacaksan pas geçersin. Turda bir aktif özel kart hakkın vardır.',
+      'Herkes özel kartını oynayınca veya pas geçince, yorumunu atmamış olanlar seçer. Klavye delikanlısı, Flood ve Başa sabitle yorumla birlikte gizlice oynanır.',
       'Yorumlar isimleriyle açılır. Elinde Topluluk notu olan varsa, o kart için ayrı bir oyna/geç sırası gelir.',
       'Grup sesli tartışır. Oda sahibi kazananı seçer veya kazanan yok der.',
       'Kazananın yorumu atılır, yerine kart gelmez. Kaybedenler oynadıkları yorum kadar kart çeker. Kazanan yoksa oynanan yorumların hepsi yenilenir.',
