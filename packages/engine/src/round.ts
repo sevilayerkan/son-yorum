@@ -146,7 +146,10 @@ export function skipFinishedCurrentPlayer(
 }
 
 /** Creates the secret comment slot for a player who joined this window before the slot existed. */
-export function ensureCommentSlot(state: GameState, playerId: string): GameState['selections'][string] {
+export function ensureCommentSlot(
+  state: GameState,
+  playerId: string,
+): GameState['selections'][string] {
   const existing = state.selections[playerId];
   if (existing) return existing;
   const created = blankSelection();
@@ -163,6 +166,24 @@ function blankSelection(): GameState['selections'][string] {
     locked: false,
     passed: false,
   };
+}
+
+/**
+ * Invalidates one hidden submission without touching the player's hand or per-round allowances.
+ * Returns false when the player has no submitted/reserved comment to invalidate.
+ */
+export function invalidateSelection(state: GameState, playerId: string): boolean {
+  const selection = state.selections[playerId];
+  if (selection === undefined) return false;
+  const hasSubmission =
+    selection.locked ||
+    selection.commentIds.length > 0 ||
+    selection.keyboard !== null ||
+    selection.floodId !== null ||
+    selection.pinId !== null;
+  if (!hasSubmission) return false;
+  state.selections[playerId] = blankSelection();
+  return true;
 }
 
 /** Opens a secret comment slot for everyone still in the round, without wiping a choice already made. */
@@ -208,11 +229,7 @@ export function revealIfSelectionComplete(
   revealSelections(state, context, events);
 }
 
-function revealSelections(
-  state: GameState,
-  context: CommandContext,
-  events: GameEvent[],
-): void {
+function revealSelections(state: GameState, context: CommandContext, events: GameEvent[]): void {
   retireAbsentSelections(state);
   if (!Object.values(state.selections).every((s) => s.locked || s.passed)) return;
 

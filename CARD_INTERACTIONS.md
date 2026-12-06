@@ -1,5 +1,5 @@
 # Kart etkileşimleri
-Kesin kurallar `DECISIONS.md`, açık konular `OPEN_DECISIONS.md` dosyasındadır.
+Kesin kurallar `DECISIONS.md` dosyasındadır.
 
 | Durum | Sonuç |
 |---|---|
@@ -19,8 +19,8 @@ Kesin kurallar `DECISIONS.md`, açık konular `OPEN_DECISIONS.md` dosyasındadı
 | Retweet ve Retweet | İkinci Retweet, ilkinin kopyaladığı etkiyi kopyalar |
 | Son kartla saldırı | Saldıran o an derece alır; zincir başka hedeflerle sürer |
 | Engelle ve ceza | Atlanan tur için yorum çekme cezası yok; saldırıya hedef olabilir ve savunabilir |
-| Hesap çalındı / DM / Takipten çık | Atomik el değişimi; Son Yorum ve bitiş yeniden kontrol edilir. Başkasının etkisiyle eli 1'e inen bildirmiş sayılır |
-| U dönüşü | Yön değişir; hamle etmiş oyuncular yeniden sıra alır ve yeni aktif kart hakkı kazanır; iki oyuncuda oynayan tekrar sıra alır |
+| Hesap çalındı / DM / Takipten çık | Seçime ayrılmış kart dahil olabilir. Etkilenen gizli seçimin tamamı atomik iptal edilir; kart/yorum açılmaz, yeniden seçim yapılabilir, aktif kart hakkı ve cezalar korunur. Son Yorum ve bitiş yeniden kontrol edilir. Başkasının etkisiyle eli 1'e inen bildirmiş sayılır |
+| U dönüşü | Yalnız yön değişir ve kalıcıdır; masa yeniden dönmez, aktif kart hakkı yenilenmez. İki oyuncuda da ek sıra doğmaz |
 | Takas ve boş deste | Atık dahil kullanılabilir kart yoksa işlem reddedilir; kart kaybolmaz |
 
 Saldırı örneği: A, B'ye +2; B, C'ye +4; C, A'ya +2. A kabul ederse 8 çeker. A Linç Savar oynarsa hiç kimse ceza kartı çekmez. Zincir çözülünce sıra zinciri başlatan A'dan sonraki oyuncuya geçer.

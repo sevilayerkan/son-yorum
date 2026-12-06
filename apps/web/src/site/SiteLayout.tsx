@@ -35,7 +35,9 @@ export function SiteLayout({ children }: { children: ReactNode }) {
               <NavLink
                 key={item.to}
                 to={item.to}
-                className={({ isActive }) => (isActive ? 'text-white' : 'text-neutral-400 hover:text-white')}
+                className={({ isActive }) =>
+                  isActive ? 'text-white' : 'text-neutral-400 hover:text-white'
+                }
               >
                 {item.label}
               </NavLink>
@@ -47,7 +49,10 @@ export function SiteLayout({ children }: { children: ReactNode }) {
         {children}
       </div>
       <footer className="border-t border-neutral-800">
-        <nav className="mx-auto flex max-w-3xl flex-wrap gap-x-4 gap-y-2 px-6 py-6 text-sm text-neutral-400" aria-label="Alt">
+        <nav
+          className="mx-auto flex max-w-3xl flex-wrap gap-x-4 gap-y-2 px-6 py-6 text-sm text-neutral-400"
+          aria-label="Alt"
+        >
           {FOOTER.map((item) => (
             <Link key={item.to} to={item.to} className="hover:text-white">
               {item.label}

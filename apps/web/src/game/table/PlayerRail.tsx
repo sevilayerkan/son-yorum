@@ -31,7 +31,8 @@ function chips(seat: SeatCard, socketDown: boolean): string[] {
   if (seat.selectionStatus === 'locked') labels.push('Kilitli');
   if (seat.selectionStatus === 'passed') labels.push('Pas');
   if (seat.lastCall === 'called') labels.push('Son Yorum');
-  if (seat.disconnected || (seat.self && socketDown)) labels.push(seat.disconnected ? 'Kopuk' : 'Bağlantı yok');
+  if (seat.disconnected || (seat.self && socketDown))
+    labels.push(seat.disconnected ? 'Kopuk' : 'Bağlantı yok');
   if (seat.status === 'left') labels.push('Ayrıldı');
   if (seat.status === 'finished' && seat.rank !== null) labels.push(`${String(seat.rank)}.`);
   if (seat.effect) labels.push(EFFECT_LABEL[seat.effect]);
@@ -64,7 +65,10 @@ export function PlayerRail({ seats, connected }: { seats: SeatCard[]; connected:
               {labels.length > 0 ? (
                 <span className="mt-1 flex flex-wrap gap-1">
                   {labels.map((label) => (
-                    <span key={label} className="rounded-full bg-table px-1.5 py-0.5 text-[10px] text-muted">
+                    <span
+                      key={label}
+                      className="rounded-full bg-table px-1.5 py-0.5 text-[10px] text-muted"
+                    >
                       {label}
                     </span>
                   ))}

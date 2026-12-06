@@ -32,7 +32,14 @@ describe('feelCues', () => {
       winnerId: 'p1',
       lastEffect: 'trend',
     });
-    expect(feelCues(prev, next)).toEqual(['tweet', 'direction', 'attack', 'reveal', 'winner', 'play']);
+    expect(feelCues(prev, next)).toEqual([
+      'tweet',
+      'direction',
+      'attack',
+      'reveal',
+      'winner',
+      'play',
+    ]);
     expect(feelCues(next, next)).toEqual([]);
   });
 });

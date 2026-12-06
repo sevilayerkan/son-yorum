@@ -47,7 +47,10 @@ export function interpretCardClick(click: CardClick): CardAction {
   if (click.exchangeOn && click.kind === 'special') return { kind: 'exchange' };
   if (click.pinDiscard) return { kind: 'pin-discard' };
   if (click.reselectComment && click.kind === 'comment') return { kind: 'reselect' };
-  if (click.respondAttack && (click.effectId === 'attack_two' || click.effectId === 'attack_four')) {
+  if (
+    click.respondAttack &&
+    (click.effectId === 'attack_two' || click.effectId === 'attack_four')
+  ) {
     return { kind: 'redirect' };
   }
   if (click.respondAttack && click.effectId === 'shield') return { kind: 'shield' };

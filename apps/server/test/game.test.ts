@@ -197,13 +197,24 @@ describe('game over sockets', () => {
     await sync([owner, second], left.version);
     expect(await second.send('room:leave', {})).toMatchObject({ ok: true });
     await owner.until(() => owner.room?.status === 'finished');
+    const completedRankings = owner.publicState?.rankings;
+    const timers = {
+      specialTurnMs: 30_000,
+      selectionMs: null,
+      attackResponseMs: 20_000,
+      discussionMs: null,
+    };
+    await owner.must('room:updateSettings', { timers });
     const newcomer = await TestClient.connect(ctx.url);
     expect(await newcomer.join(owner.session?.roomCode ?? '', 'Yeni')).toMatchObject({ ok: true });
     await owner.until(() => owner.room?.members.length === 2);
     await owner.must('room:approve', { playerId: newcomer.id });
+    expect(owner.publicState?.rankings).toEqual(completedRankings);
+    expect(owner.room).toMatchObject({ status: 'finished', settings: { timers } });
     await owner.must('game:rematch', {});
     await newcomer.until(() => newcomer.privateState?.hand.length === 6);
     expect(owner.publicState).toMatchObject({ phase: 'SPECIAL_TURNS', round: 1, rankings: [] });
+    expect(owner.room?.settings.timers).toEqual(timers);
     expect(owner.privateState?.hand).toHaveLength(6);
     closeAll([...clients, newcomer]);
   });

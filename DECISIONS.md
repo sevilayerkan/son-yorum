@@ -6,7 +6,7 @@ Kullanıcı tarafından 6 Aralık 2026'da onaylanmıştır. Bu dosya OPEN_DECISI
 |---|---|
 | Özel hamle fazı sonu | Masa dönmez. Herkes elinden bir mor kart oynar ya da pas geçer; hepsi bitince pencere kapanır. |
 | Aktif özel kart limiti | Oyuncu başına turda 1 aktif özel kart. Saldırı zincirine yanıt (Linç, Viral oldu ile yönlendirme) ve Linç Savar limit dışıdır. Başa sabitle her zaman limit dışıdır; başka bir aktif kartla (örn. Flood) birlikte oynanabilir. Seçim ve geç faz kartları aynı limiti kullanır. |
-| Kart zamanlaması | Mor özel kart ve yeşil yorum ilk elden, aynı anda, elin içinden atılır. Sıra beklenmez. Yorum gizlidir. Klavye delikanlısı, Flood ve Başa sabitle yorumla birlikte gizlidir. Herkes mor kartını oynayınca veya pas geçince, yorumunu kilitlemiş herkes varsa doğrudan açıklanır; kilitlemeyenler kalan seçimde tamamlar. Topluluk notu açıklamadan sonra, o pencerede sıra vardır. Seçime yazılmış kart Edit, Takipten çık, DM ve Hesap çalındı ile elden çıkmaz. |
+| Kart zamanlaması | Mor özel kart ve yeşil yorum ilk elden, aynı anda, elin içinden atılır. Sıra beklenmez. Yorum gizlidir. Klavye delikanlısı, Flood ve Başa sabitle yorumla birlikte gizlidir. Herkes mor kartını oynayınca veya pas geçince, yorumunu kilitlemiş herkes varsa doğrudan açıklanır; kilitlemeyenler kalan seçimde tamamlar. Topluluk notu açıklamadan sonra, o pencerede sıra vardır. Edit seçime ayrılmış kartı kullanamaz. Takipten çık, DM veya Hesap çalındı seçime ayrılmış kartı elden çıkarırsa etkilenen oyuncunun tüm gizli seçimi atomik olarak iptal edilir ve yeniden seçim yapmasına izin verilir; kart ya da yorum içeriği açığa çıkmaz. Aktif kart hakkı ve cezalar sıfırlanmaz. |
 | Geç faz penceresi | Açıklamadan sonra Topluluk notu için ayrı oyna/geç penceresi; normal sıra yönüyle her aktif oyuncu bir kez sıra alır; aktif kart limiti geçerlidir. Pencere yalnızca açıklanmış en az bir yorum varsa ve engellenmemiş bir oyuncunun elinde Topluluk notu varsa açılır; aksi halde atlanır. Açıldığında herkes elle oynar veya pas geçer (otomatik pas yok). |
 | Gönüllü çekim / takas | Özel kart penceresinde herkes kendi hakkını kullanır; sıra gerekmez. Yorum seçiminde de yapılabilir. Tur başına toplam 1 hak (çekim veya takas). |
 | Takas doğrulaması | Oyuncu istediği özel kartı takas edebilir; motor kartın kullanılabilirliğini kontrol etmez. |
@@ -35,9 +35,9 @@ Kullanıcı tarafından 6 Aralık 2026'da onaylanmıştır. Bu dosya OPEN_DECISI
 | Klavye delikanlısı | Özel kart tüketilir, sanal yorum oluşturulur. Metin en fazla 200 karakter, düz metin. Kaybederse 1 kart çekilir; kazanırsa ek fiziksel yorum eksilmez. |
 | Başa sabitle | Tur kazanılırsa sonuç aşamasında elden herhangi bir kart (yorum veya özel) ek olarak atılır. Kazanılamazsa (veya kazanan yoksa) kart yine tüketilir; yerine kart çekilmez. |
 | Edit | Edit dışında tam 2 kart gerekir; seçilen 2 kart atılır, 2 kart çekilir. |
-| DM kutusu | Her iki elde en az 1 kart gerekir; birer rastgele kart takas edilir. |
-| Takipten çık | Herhangi bir kart verilebilir. El sıfırlanırsa bekleyen etkiler çözüldükten sonra derece alınır. |
-| Hesap çalındı | Atomik el değişimi; Son Yorum ve bitiş yeniden kontrol edilir. |
+| DM kutusu | DM kartı tüketildikten sonra her iki elde en az 1 kart gerekir; seçime ayrılmış kartlar dahil birer rastgele kart takas edilir. Ayrılmış kart seçilirse ilgili gizli seçim atomik olarak iptal edilir. |
+| Takipten çık | Seçime ayrılmış kart dahil eldeki herhangi bir kart verilebilir. Ayrılmış kart verilirse oyuncunun gizli seçimi atomik olarak iptal edilir. El sıfırlanırsa bekleyen etkiler çözüldükten sonra derece alınır. |
+| Hesap çalındı | Kart tüketildikten sonra kalan eller atomik olarak değişir. Her iki oyuncunun mevcut gizli seçimi iptal edilir; aktif kart hakkı ve cezaları korunur. Son Yorum ve bitiş yeniden kontrol edilir. |
 
 ## Son Yorum ve bitiş
 | Konu | Karar |
@@ -61,12 +61,12 @@ Kullanıcı tarafından 6 Aralık 2026'da onaylanmıştır. Bu dosya OPEN_DECISI
 | Geç katılım kartları | 5 yorum + 1 özel çekme destesinden verilir; yetmezse atık karıştırılıp dahil edilir. İkisinde birlikte yeterli kart yoksa istek bekletilir. Yeni oyuncu oturma sırasının sonuna eklenir. |
 | Takma ad | 2–16 karakter, baş/son boşluk kırpılır, aynı odada büyük/küçük harf duyarsız benzersiz. |
 | Oda kodu | 6 karakter, büyük harf ve rakam; karışan karakterler (0/O, 1/I/L) hariç. Güvenli rastgele üretilir. |
-| Tüm oyuncular kopuk | Oda duraklar (PAUSED). |
+| Tüm oyuncular kopuk | Oda duraklar (PAUSED). Son oyuncunun koptuğu anda süreli bekleyişlerin kalan süresi korunur; tekrar bağlantı ve desteklenen sunucu yeniden başlatmalarında kesinti süresi deadline'a eklenir. Sınırsız süre değişmez. |
 | Bilinçli ayrılma | DNF olarak işaretlenir, sıralamada en alta yazılır, eli atığa gider. |
 | Oda ömrü (TTL) | Herkes koptuğunda oda 2 saat saklanır. |
 | Zaman aşımı | Özel hamlede pas, seçimde pas, saldırıda kabul. Topluluk notu sırası özel hamle süresini kullanır ve otomatik pas geçer. Topluluk notu hedefinin yeniden seçimi ve Başa sabitle ek atımı seçim süresini kullanır; süre dolunca sırasıyla eski yorum kalır / rastgele kart atılır. Tartışma süresi dolunca yalnızca uyarı; kararı oda sahibi verir. |
 | Seyirci | Yalnızca elini bitirip derece alan oyuncular; dışarıdan seyirci katılımı yok. Oyun komutu veremez; sahip yetkisi ayrıdır. |
-| Rövanş | Aynı oda ve ayarlar, sıfırlanmış oyun, karıştırılmış deste; sahip başlatır. |
+| Rövanş | Oyun bittikten sonra yeni oyuncular yeniden katılım isteği gönderebilir; sahip 16 kişilik kapasite içinde onaylayabilir. Tamamlanmış oyunun sıralaması rövanş başlayana kadar değişmez. Rövanş aynı oda ve ayarlarla, sıfırlanmış oyun ve karıştırılmış desteyle başlar; sahip başlatır. |
 
 ## İletişim
 | Konu | Karar |

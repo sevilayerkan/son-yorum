@@ -1,102 +1,602 @@
 [
-  { "id": "tweet_001", "type": "tweet", "text": "Evden çalışıyorum diye ailem bütün kargoları bana yönlendirmiş.", "tags": ["family"] },
-  { "id": "tweet_002", "type": "tweet", "text": "Annem görüntülü aramada arka plandaki bulaşığı da azarladı.", "tags": ["family"] },
-  { "id": "tweet_003", "type": "tweet", "text": "Babam televizyonu kumandayla değil, kaderle değiştiriyor.", "tags": ["family"] },
-  { "id": "tweet_004", "type": "tweet", "text": "Kardeşim buzdolabına not bırakmış: bu yoğurt toplumundur.", "tags": ["family"] },
-  { "id": "tweet_005", "type": "tweet", "text": "Evde tek sessiz yer bulaşık makinesinin içi.", "tags": ["family"] },
-  { "id": "tweet_006", "type": "tweet", "text": "Annem beş dakikaya iniyorum dedi, bu üçüncü dizi sezonu.", "tags": ["family"] },
-  { "id": "tweet_007", "type": "tweet", "text": "Babam şifreyi doğum tarihi yaptı, sonra herkesin bildiğine şaşırdı.", "tags": ["family"] },
-  { "id": "tweet_008", "type": "tweet", "text": "Misafir gelecek diye evdeki bütün kişiliklerimizi dolaba kaldırdık.", "tags": ["family"] },
-  { "id": "tweet_009", "type": "tweet", "text": "Kardeşim kumandanın pilini ödünç aldı, iade tarihi yok.", "tags": ["family"] },
-  { "id": "tweet_010", "type": "tweet", "text": "Annem gruba günaydın atınca herkes işe geç kaldığını hatırladı.", "tags": ["family"] },
-  { "id": "tweet_011", "type": "tweet", "text": "Babam ben hallederim deyince evde ikinci bir arıza başlıyor.", "tags": ["family"] },
-  { "id": "tweet_012", "type": "tweet", "text": "Yengem tatile çıkınca çiçekleri bana emanet etti, biri çoktan istifa etti.", "tags": ["family"] },
-  { "id": "tweet_013", "type": "tweet", "text": "Evde internet kesilince aile birbirine bakıp konuşmayı denedi, olmadı.", "tags": ["family"] },
-  { "id": "tweet_014", "type": "tweet", "text": "Annem azıcık bir şey yaptım deyince masada üç tür dolma var.", "tags": ["family"] },
-  { "id": "tweet_015", "type": "tweet", "text": "Babam market listesine akıl yazmış, reyonunu bulamadık.", "tags": ["family"] },
-  { "id": "tweet_016", "type": "tweet", "text": "Toplantı kısa tutalım diye açıldı, öğle yemeği teorik kaldı.", "tags": ["work"] },
-  { "id": "tweet_017", "type": "tweet", "text": "Müdür acil dedi, dosyanın tarihi geçen mart.", "tags": ["work"] },
-  { "id": "tweet_018", "type": "tweet", "text": "Stajyer yazıcıya selam verdi, yazıcı kağıt sıkıştırdı.", "tags": ["work"] },
-  { "id": "tweet_019", "type": "tweet", "text": "İş çıkışı yarın bakarız cümlesi kurumsal ninni oldu.", "tags": ["work"] },
-  { "id": "tweet_020", "type": "tweet", "text": "Sohbette herkese günaydın yazan kişi hâlâ uyuyor olabilir.", "tags": ["work"] },
-  { "id": "tweet_021", "type": "tweet", "text": "Toplantıda herkes not aldı, kimse aynı şeyi anlamadı.", "tags": ["work"] },
-  { "id": "tweet_022", "type": "tweet", "text": "Maaş yattı bildirimi geldi, bakiyeden önce kaygı uyandı.", "tags": ["work"] },
-  { "id": "tweet_023", "type": "tweet", "text": "Bu iş beş dakika diyen kişi üç gündür aynı dosyada.", "tags": ["work"] },
-  { "id": "tweet_024", "type": "tweet", "text": "Ofiste klimayı kimse sahiplenmiyor, herkes üşüyor.", "tags": ["work"] },
-  { "id": "tweet_025", "type": "tweet", "text": "Patron aile gibiyiz dedi, izin formunu reddetti.", "tags": ["work"] },
-  { "id": "tweet_026", "type": "tweet", "text": "Mesai bitti ama dizüstü bilgisayar kapanmayı reddediyor.", "tags": ["work"] },
-  { "id": "tweet_027", "type": "tweet", "text": "E-postanın konusu küçük bir ricam, eki on iki sayfa.", "tags": ["work"] },
-  { "id": "tweet_028", "type": "tweet", "text": "Yeni başlayan kişi kahve makinesine yenildi.", "tags": ["work"] },
-  { "id": "tweet_029", "type": "tweet", "text": "Performans görüşmesinde iletişimin güçlü dediler, zam yok.", "tags": ["work"] },
-  { "id": "tweet_030", "type": "tweet", "text": "Evden çalışmada kedi toplantıya katıldı, en verimli olandı.", "tags": ["work"] },
-  { "id": "tweet_031", "type": "tweet", "text": "Neredesin mesajına yoldayım yazdım, evdeydim, yol uzundu.", "tags": ["relationship"] },
-  { "id": "tweet_032", "type": "tweet", "text": "Üç gündür yarın konuşuruz diye ertelenen konuşma emekli oldu.", "tags": ["relationship"] },
-  { "id": "tweet_033", "type": "tweet", "text": "Sevgilim hikayeye bakmış, cevap yok; bu da bir cevap.", "tags": ["relationship"] },
-  { "id": "tweet_034", "type": "tweet", "text": "Takılmak serbest denilen ilişkide takvim dolu.", "tags": ["relationship"] },
-  { "id": "tweet_035", "type": "tweet", "text": "Barışma yemeğinde ikimiz de menüden kaçtık.", "tags": ["relationship"] },
-  { "id": "tweet_036", "type": "tweet", "text": "Eski sevgilinin şarkısı markette çaldı, reyon değiştirdim.", "tags": ["relationship"] },
-  { "id": "tweet_037", "type": "tweet", "text": "Kıskanmıyorum cümlesi genellikle ikinci cümleden önce gelir.", "tags": ["relationship"] },
-  { "id": "tweet_038", "type": "tweet", "text": "İyi geceler mesajı üç saattir taslakta.", "tags": ["relationship"] },
-  { "id": "tweet_039", "type": "tweet", "text": "Birlikte dizi seçmek, ilişkinin yazılı sınavı.", "tags": ["relationship"] },
-  { "id": "tweet_040", "type": "tweet", "text": "Sen değiştin dedi, haklı, artık erken uyuyorum.", "tags": ["relationship"] },
-  { "id": "tweet_041", "type": "tweet", "text": "Flörtün son aşaması: yemek siparişini ezbere bilmek.", "tags": ["relationship"] },
-  { "id": "tweet_042", "type": "tweet", "text": "Ayrıldık ama market kartı hâlâ ortak, bu daha zor.", "tags": ["relationship"] },
-  { "id": "tweet_043", "type": "tweet", "text": "Boş ver dedim, dört gün boş veremedim.", "tags": ["relationship"] },
-  { "id": "tweet_044", "type": "tweet", "text": "Tanışma hikayemizi anlatırken süreyi her seferinde kısaltıyoruz.", "tags": ["relationship"] },
-  { "id": "tweet_045", "type": "tweet", "text": "Sesli mesaj attı, ben hâlâ metin medeniyetindeyim.", "tags": ["relationship"] },
-  { "id": "tweet_046", "type": "tweet", "text": "Markette elmanın kilosuna bakıp özür diledim.", "tags": ["economy"] },
-  { "id": "tweet_047", "type": "tweet", "text": "Kira zammı geldi, ev sahibine tebrikler yazasım geldi.", "tags": ["economy"] },
-  { "id": "tweet_048", "type": "tweet", "text": "Kahve fiyatını görünce evde çay ahlakı başladı.", "tags": ["economy"] },
-  { "id": "tweet_049", "type": "tweet", "text": "İndirim yazan ürün, indirimsiz halinden daha pahalı hissettiriyor.", "tags": ["economy"] },
-  { "id": "tweet_050", "type": "tweet", "text": "Banka harcadıkça kazan diyor, ben harcadıkça düşünüyorum.", "tags": ["economy"] },
-  { "id": "tweet_051", "type": "tweet", "text": "Maaşın ilk haftası kişilik, ikinci haftası su.", "tags": ["economy"] },
-  { "id": "tweet_052", "type": "tweet", "text": "Taksit sayısı duygusal bir karar oldu.", "tags": ["economy"] },
-  { "id": "tweet_053", "type": "tweet", "text": "Bugün kendime iyi bakacağım deyip en ucuz menüyü seçtim.", "tags": ["economy"] },
-  { "id": "tweet_054", "type": "tweet", "text": "Fatura son ödeme diyor, ben de son sinir.", "tags": ["economy"] },
-  { "id": "tweet_055", "type": "tweet", "text": "Döviz kuru günaydın mesajından önce uyanıyor.", "tags": ["economy"] },
-  { "id": "tweet_056", "type": "tweet", "text": "Market poşeti isteyip istememek ahlaki bir sınav.", "tags": ["economy"] },
-  { "id": "tweet_057", "type": "tweet", "text": "Arkadaş ısmarlıyorum dedi, menüyü aşağı kaydırdım.", "tags": ["economy"] },
-  { "id": "tweet_058", "type": "tweet", "text": "Birikim hesabı açtım, hesap beni açmadı.", "tags": ["economy"] },
-  { "id": "tweet_059", "type": "tweet", "text": "Küçük bir kaçama tatili, dönüşte büyük bir ekstre.", "tags": ["economy"] },
-  { "id": "tweet_060", "type": "tweet", "text": "Kasada puan sorulunca gururum da puan istedi.", "tags": ["economy"] },
-  { "id": "tweet_061", "type": "tweet", "text": "Apartman grubu sabah altıda asansör gıcırdıyor diye uyandı.", "tags": ["absurd"] },
-  { "id": "tweet_062", "type": "tweet", "text": "Komşu halı silkeledi, toz benim balkonumda ikamet etti.", "tags": ["absurd"] },
-  { "id": "tweet_063", "type": "tweet", "text": "Site yönetimi lütfen yazınca gerisi ceza gibi okunuyor.", "tags": ["absurd"] },
-  { "id": "tweet_064", "type": "tweet", "text": "Kapıcı bir dakika dedi, o dakika öğlene sarktı.", "tags": ["absurd"] },
-  { "id": "tweet_065", "type": "tweet", "text": "Üst katın çocuğu koşuyor, biz aşağıda ritim tutuyoruz.", "tags": ["absurd"] },
-  { "id": "tweet_066", "type": "tweet", "text": "Otoparkta çizilen yer, kimsenin olmadığı bir ülke.", "tags": ["absurd"] },
-  { "id": "tweet_067", "type": "tweet", "text": "Sessiz saatler tabelası hoparlörden okunuyor.", "tags": ["absurd"] },
-  { "id": "tweet_068", "type": "tweet", "text": "Komşu yemeğin kokusuyla birlikte fikrini de yolladı.", "tags": ["absurd"] },
-  { "id": "tweet_069", "type": "tweet", "text": "Asansörde iki kişi, ikisi de telefona bakıyor, kat sayıyor.", "tags": ["absurd"] },
-  { "id": "tweet_070", "type": "tweet", "text": "Çöp günü değil diye çöpü kapının önüne bırakan komşu takvim icat etti.", "tags": ["absurd"] },
-  { "id": "tweet_071", "type": "tweet", "text": "Hava durumu parçalı bulutlu dedi, bulutlar kendi arasında bölündü.", "tags": ["absurd"] },
-  { "id": "tweet_072", "type": "tweet", "text": "Kedim toplantı linkine patisiyle katıldı, mikrofonu kapalıydı.", "tags": ["absurd"] },
-  { "id": "tweet_073", "type": "tweet", "text": "Otobüs tam kapıdayken kalktı, bu kişisel bir mesaj.", "tags": ["absurd"] },
-  { "id": "tweet_074", "type": "tweet", "text": "Şarjım yüzde iki, kişiliğim de o civarda.", "tags": ["absurd"] },
-  { "id": "tweet_075", "type": "tweet", "text": "Rüyamda e-posta cevapladım, uyandım, taslak duruyor.", "tags": ["absurd"] },
-  { "id": "tweet_076", "type": "tweet", "text": "Bitki az su dedi, ben az ilgi verdim, ikimiz de solduk.", "tags": ["absurd"] },
-  { "id": "tweet_077", "type": "tweet", "text": "Alarmı erteledim, alarm beni sildi.", "tags": ["absurd"] },
-  { "id": "tweet_078", "type": "tweet", "text": "Fotoğrafımda gözüm kapalı, ruhum da öyle.", "tags": ["absurd"] },
-  { "id": "tweet_079", "type": "tweet", "text": "Yolda kulaklık bitti, şehir bir anda çok yüksek sesli.", "tags": ["absurd"] },
-  { "id": "tweet_080", "type": "tweet", "text": "Buzdolabı ışığı yanınca kendimi yakalanmış hissettim.", "tags": ["absurd"] },
-  { "id": "tweet_081", "type": "tweet", "text": "Asansör aynasında yanlış kişiye günaydın dedim, bendim.", "tags": ["absurd"] },
-  { "id": "tweet_082", "type": "tweet", "text": "Hava yağmurlu, çamaşırlar iyimserdi.", "tags": ["absurd"] },
-  { "id": "tweet_083", "type": "tweet", "text": "Takvim bugün boş diyor, boşluk dolu.", "tags": ["absurd"] },
-  { "id": "tweet_084", "type": "tweet", "text": "Otomatik kapı beni tanımadı, haklı.", "tags": ["absurd"] },
-  { "id": "tweet_085", "type": "tweet", "text": "Gece üçte su içmeye kalktım, buzdolabı günün olaylarını sordu.", "tags": ["absurd"] },
-  { "id": "tweet_086", "type": "tweet", "text": "Kargo dağıtıma çıktı diyor, dağıtılan şey umut.", "tags": ["slang"] },
-  { "id": "tweet_087", "type": "tweet", "text": "Şifreniz değiştirildi maili gelince ben değiştirmedim, korku değiştirdi.", "tags": ["slang"] },
-  { "id": "tweet_088", "type": "tweet", "text": "Grup sohbetinde herkes görsün diye yazılan mesajı kimse görmedi.", "tags": ["slang"] },
-  { "id": "tweet_089", "type": "tweet", "text": "Bildirimleri kapattım, suçluluk bildirimi geldi.", "tags": ["slang"] },
-  { "id": "tweet_090", "type": "tweet", "text": "Kablosuz ağın adı aile, şifresi sorma.", "tags": ["slang"] },
-  { "id": "tweet_091", "type": "tweet", "text": "Harita vardınız dedi, ben hâlâ karşı kaldırımdım.", "tags": ["slang"] },
-  { "id": "tweet_092", "type": "tweet", "text": "Uygulama güncellemesi yenilikler dedi, ben eski hataları özledim.", "tags": ["slang"] },
-  { "id": "tweet_093", "type": "tweet", "text": "Ekran süresini görünce telefona değil kendime kızdım.", "tags": ["slang"] },
-  { "id": "tweet_094", "type": "tweet", "text": "Yorumlar kapalı diye rahatladım, sonra kendi kendime yorum yazdım.", "tags": ["slang"] },
-  { "id": "tweet_095", "type": "tweet", "text": "Okundu bilgisi, bu çağın terk mektubu.", "tags": ["slang"] },
-  { "id": "tweet_096", "type": "tweet", "text": "İndirme yüzde doksan dokuzda durdu, bu bir yaşam tarzı.", "tags": ["slang"] },
-  { "id": "tweet_097", "type": "tweet", "text": "Galeride bin ekran görüntüsü, sıfır hatıra.", "tags": ["slang"] },
-  { "id": "tweet_098", "type": "tweet", "text": "Çevrimdışı harita indirmedim, yol da çevrimdışı kaldı.", "tags": ["slang"] },
-  { "id": "tweet_099", "type": "tweet", "text": "Sonra izlerim listesi ikinci bir hayat istiyor.", "tags": ["slang"] },
-  { "id": "tweet_100", "type": "tweet", "text": "Arama geçmişime bakınca bir yabancıyla tanıştım.", "tags": ["slang"] }
+  {
+    "id": "tweet_001",
+    "type": "tweet",
+    "text": "Evden çalışıyorum diye ailem bütün kargoları bana yönlendirmiş.",
+    "tags": ["family"]
+  },
+  {
+    "id": "tweet_002",
+    "type": "tweet",
+    "text": "Annem görüntülü aramada arka plandaki bulaşığı da azarladı.",
+    "tags": ["family"]
+  },
+  {
+    "id": "tweet_003",
+    "type": "tweet",
+    "text": "Babam televizyonu kumandayla değil, kaderle değiştiriyor.",
+    "tags": ["family"]
+  },
+  {
+    "id": "tweet_004",
+    "type": "tweet",
+    "text": "Kardeşim buzdolabına not bırakmış: bu yoğurt toplumundur.",
+    "tags": ["family"]
+  },
+  {
+    "id": "tweet_005",
+    "type": "tweet",
+    "text": "Evde tek sessiz yer bulaşık makinesinin içi.",
+    "tags": ["family"]
+  },
+  {
+    "id": "tweet_006",
+    "type": "tweet",
+    "text": "Annem beş dakikaya iniyorum dedi, bu üçüncü dizi sezonu.",
+    "tags": ["family"]
+  },
+  {
+    "id": "tweet_007",
+    "type": "tweet",
+    "text": "Babam şifreyi doğum tarihi yaptı, sonra herkesin bildiğine şaşırdı.",
+    "tags": ["family"]
+  },
+  {
+    "id": "tweet_008",
+    "type": "tweet",
+    "text": "Misafir gelecek diye evdeki bütün kişiliklerimizi dolaba kaldırdık.",
+    "tags": ["family"]
+  },
+  {
+    "id": "tweet_009",
+    "type": "tweet",
+    "text": "Kardeşim kumandanın pilini ödünç aldı, iade tarihi yok.",
+    "tags": ["family"]
+  },
+  {
+    "id": "tweet_010",
+    "type": "tweet",
+    "text": "Annem gruba günaydın atınca herkes işe geç kaldığını hatırladı.",
+    "tags": ["family"]
+  },
+  {
+    "id": "tweet_011",
+    "type": "tweet",
+    "text": "Babam ben hallederim deyince evde ikinci bir arıza başlıyor.",
+    "tags": ["family"]
+  },
+  {
+    "id": "tweet_012",
+    "type": "tweet",
+    "text": "Yengem tatile çıkınca çiçekleri bana emanet etti, biri çoktan istifa etti.",
+    "tags": ["family"]
+  },
+  {
+    "id": "tweet_013",
+    "type": "tweet",
+    "text": "Evde internet kesilince aile birbirine bakıp konuşmayı denedi, olmadı.",
+    "tags": ["family"]
+  },
+  {
+    "id": "tweet_014",
+    "type": "tweet",
+    "text": "Annem azıcık bir şey yaptım deyince masada üç tür dolma var.",
+    "tags": ["family"]
+  },
+  {
+    "id": "tweet_015",
+    "type": "tweet",
+    "text": "Babam market listesine akıl yazmış, reyonunu bulamadık.",
+    "tags": ["family"]
+  },
+  {
+    "id": "tweet_016",
+    "type": "tweet",
+    "text": "Toplantı kısa tutalım diye açıldı, öğle yemeği teorik kaldı.",
+    "tags": ["work"]
+  },
+  {
+    "id": "tweet_017",
+    "type": "tweet",
+    "text": "Müdür acil dedi, dosyanın tarihi geçen mart.",
+    "tags": ["work"]
+  },
+  {
+    "id": "tweet_018",
+    "type": "tweet",
+    "text": "Stajyer yazıcıya selam verdi, yazıcı kağıt sıkıştırdı.",
+    "tags": ["work"]
+  },
+  {
+    "id": "tweet_019",
+    "type": "tweet",
+    "text": "İş çıkışı yarın bakarız cümlesi kurumsal ninni oldu.",
+    "tags": ["work"]
+  },
+  {
+    "id": "tweet_020",
+    "type": "tweet",
+    "text": "Sohbette herkese günaydın yazan kişi hâlâ uyuyor olabilir.",
+    "tags": ["work"]
+  },
+  {
+    "id": "tweet_021",
+    "type": "tweet",
+    "text": "Toplantıda herkes not aldı, kimse aynı şeyi anlamadı.",
+    "tags": ["work"]
+  },
+  {
+    "id": "tweet_022",
+    "type": "tweet",
+    "text": "Maaş yattı bildirimi geldi, bakiyeden önce kaygı uyandı.",
+    "tags": ["work"]
+  },
+  {
+    "id": "tweet_023",
+    "type": "tweet",
+    "text": "Bu iş beş dakika diyen kişi üç gündür aynı dosyada.",
+    "tags": ["work"]
+  },
+  {
+    "id": "tweet_024",
+    "type": "tweet",
+    "text": "Ofiste klimayı kimse sahiplenmiyor, herkes üşüyor.",
+    "tags": ["work"]
+  },
+  {
+    "id": "tweet_025",
+    "type": "tweet",
+    "text": "Patron aile gibiyiz dedi, izin formunu reddetti.",
+    "tags": ["work"]
+  },
+  {
+    "id": "tweet_026",
+    "type": "tweet",
+    "text": "Mesai bitti ama dizüstü bilgisayar kapanmayı reddediyor.",
+    "tags": ["work"]
+  },
+  {
+    "id": "tweet_027",
+    "type": "tweet",
+    "text": "E-postanın konusu küçük bir ricam, eki on iki sayfa.",
+    "tags": ["work"]
+  },
+  {
+    "id": "tweet_028",
+    "type": "tweet",
+    "text": "Yeni başlayan kişi kahve makinesine yenildi.",
+    "tags": ["work"]
+  },
+  {
+    "id": "tweet_029",
+    "type": "tweet",
+    "text": "Performans görüşmesinde iletişimin güçlü dediler, zam yok.",
+    "tags": ["work"]
+  },
+  {
+    "id": "tweet_030",
+    "type": "tweet",
+    "text": "Evden çalışmada kedi toplantıya katıldı, en verimli olandı.",
+    "tags": ["work"]
+  },
+  {
+    "id": "tweet_031",
+    "type": "tweet",
+    "text": "Neredesin mesajına yoldayım yazdım, evdeydim, yol uzundu.",
+    "tags": ["relationship"]
+  },
+  {
+    "id": "tweet_032",
+    "type": "tweet",
+    "text": "Üç gündür yarın konuşuruz diye ertelenen konuşma emekli oldu.",
+    "tags": ["relationship"]
+  },
+  {
+    "id": "tweet_033",
+    "type": "tweet",
+    "text": "Sevgilim hikayeye bakmış, cevap yok; bu da bir cevap.",
+    "tags": ["relationship"]
+  },
+  {
+    "id": "tweet_034",
+    "type": "tweet",
+    "text": "Takılmak serbest denilen ilişkide takvim dolu.",
+    "tags": ["relationship"]
+  },
+  {
+    "id": "tweet_035",
+    "type": "tweet",
+    "text": "Barışma yemeğinde ikimiz de menüden kaçtık.",
+    "tags": ["relationship"]
+  },
+  {
+    "id": "tweet_036",
+    "type": "tweet",
+    "text": "Eski sevgilinin şarkısı markette çaldı, reyon değiştirdim.",
+    "tags": ["relationship"]
+  },
+  {
+    "id": "tweet_037",
+    "type": "tweet",
+    "text": "Kıskanmıyorum cümlesi genellikle ikinci cümleden önce gelir.",
+    "tags": ["relationship"]
+  },
+  {
+    "id": "tweet_038",
+    "type": "tweet",
+    "text": "İyi geceler mesajı üç saattir taslakta.",
+    "tags": ["relationship"]
+  },
+  {
+    "id": "tweet_039",
+    "type": "tweet",
+    "text": "Birlikte dizi seçmek, ilişkinin yazılı sınavı.",
+    "tags": ["relationship"]
+  },
+  {
+    "id": "tweet_040",
+    "type": "tweet",
+    "text": "Sen değiştin dedi, haklı, artık erken uyuyorum.",
+    "tags": ["relationship"]
+  },
+  {
+    "id": "tweet_041",
+    "type": "tweet",
+    "text": "Flörtün son aşaması: yemek siparişini ezbere bilmek.",
+    "tags": ["relationship"]
+  },
+  {
+    "id": "tweet_042",
+    "type": "tweet",
+    "text": "Ayrıldık ama market kartı hâlâ ortak, bu daha zor.",
+    "tags": ["relationship"]
+  },
+  {
+    "id": "tweet_043",
+    "type": "tweet",
+    "text": "Boş ver dedim, dört gün boş veremedim.",
+    "tags": ["relationship"]
+  },
+  {
+    "id": "tweet_044",
+    "type": "tweet",
+    "text": "Tanışma hikayemizi anlatırken süreyi her seferinde kısaltıyoruz.",
+    "tags": ["relationship"]
+  },
+  {
+    "id": "tweet_045",
+    "type": "tweet",
+    "text": "Sesli mesaj attı, ben hâlâ metin medeniyetindeyim.",
+    "tags": ["relationship"]
+  },
+  {
+    "id": "tweet_046",
+    "type": "tweet",
+    "text": "Markette elmanın kilosuna bakıp özür diledim.",
+    "tags": ["economy"]
+  },
+  {
+    "id": "tweet_047",
+    "type": "tweet",
+    "text": "Kira zammı geldi, ev sahibine tebrikler yazasım geldi.",
+    "tags": ["economy"]
+  },
+  {
+    "id": "tweet_048",
+    "type": "tweet",
+    "text": "Kahve fiyatını görünce evde çay ahlakı başladı.",
+    "tags": ["economy"]
+  },
+  {
+    "id": "tweet_049",
+    "type": "tweet",
+    "text": "İndirim yazan ürün, indirimsiz halinden daha pahalı hissettiriyor.",
+    "tags": ["economy"]
+  },
+  {
+    "id": "tweet_050",
+    "type": "tweet",
+    "text": "Banka harcadıkça kazan diyor, ben harcadıkça düşünüyorum.",
+    "tags": ["economy"]
+  },
+  {
+    "id": "tweet_051",
+    "type": "tweet",
+    "text": "Maaşın ilk haftası kişilik, ikinci haftası su.",
+    "tags": ["economy"]
+  },
+  {
+    "id": "tweet_052",
+    "type": "tweet",
+    "text": "Taksit sayısı duygusal bir karar oldu.",
+    "tags": ["economy"]
+  },
+  {
+    "id": "tweet_053",
+    "type": "tweet",
+    "text": "Bugün kendime iyi bakacağım deyip en ucuz menüyü seçtim.",
+    "tags": ["economy"]
+  },
+  {
+    "id": "tweet_054",
+    "type": "tweet",
+    "text": "Fatura son ödeme diyor, ben de son sinir.",
+    "tags": ["economy"]
+  },
+  {
+    "id": "tweet_055",
+    "type": "tweet",
+    "text": "Döviz kuru günaydın mesajından önce uyanıyor.",
+    "tags": ["economy"]
+  },
+  {
+    "id": "tweet_056",
+    "type": "tweet",
+    "text": "Market poşeti isteyip istememek ahlaki bir sınav.",
+    "tags": ["economy"]
+  },
+  {
+    "id": "tweet_057",
+    "type": "tweet",
+    "text": "Arkadaş ısmarlıyorum dedi, menüyü aşağı kaydırdım.",
+    "tags": ["economy"]
+  },
+  {
+    "id": "tweet_058",
+    "type": "tweet",
+    "text": "Birikim hesabı açtım, hesap beni açmadı.",
+    "tags": ["economy"]
+  },
+  {
+    "id": "tweet_059",
+    "type": "tweet",
+    "text": "Küçük bir kaçama tatili, dönüşte büyük bir ekstre.",
+    "tags": ["economy"]
+  },
+  {
+    "id": "tweet_060",
+    "type": "tweet",
+    "text": "Kasada puan sorulunca gururum da puan istedi.",
+    "tags": ["economy"]
+  },
+  {
+    "id": "tweet_061",
+    "type": "tweet",
+    "text": "Apartman grubu sabah altıda asansör gıcırdıyor diye uyandı.",
+    "tags": ["absurd"]
+  },
+  {
+    "id": "tweet_062",
+    "type": "tweet",
+    "text": "Komşu halı silkeledi, toz benim balkonumda ikamet etti.",
+    "tags": ["absurd"]
+  },
+  {
+    "id": "tweet_063",
+    "type": "tweet",
+    "text": "Site yönetimi lütfen yazınca gerisi ceza gibi okunuyor.",
+    "tags": ["absurd"]
+  },
+  {
+    "id": "tweet_064",
+    "type": "tweet",
+    "text": "Kapıcı bir dakika dedi, o dakika öğlene sarktı.",
+    "tags": ["absurd"]
+  },
+  {
+    "id": "tweet_065",
+    "type": "tweet",
+    "text": "Üst katın çocuğu koşuyor, biz aşağıda ritim tutuyoruz.",
+    "tags": ["absurd"]
+  },
+  {
+    "id": "tweet_066",
+    "type": "tweet",
+    "text": "Otoparkta çizilen yer, kimsenin olmadığı bir ülke.",
+    "tags": ["absurd"]
+  },
+  {
+    "id": "tweet_067",
+    "type": "tweet",
+    "text": "Sessiz saatler tabelası hoparlörden okunuyor.",
+    "tags": ["absurd"]
+  },
+  {
+    "id": "tweet_068",
+    "type": "tweet",
+    "text": "Komşu yemeğin kokusuyla birlikte fikrini de yolladı.",
+    "tags": ["absurd"]
+  },
+  {
+    "id": "tweet_069",
+    "type": "tweet",
+    "text": "Asansörde iki kişi, ikisi de telefona bakıyor, kat sayıyor.",
+    "tags": ["absurd"]
+  },
+  {
+    "id": "tweet_070",
+    "type": "tweet",
+    "text": "Çöp günü değil diye çöpü kapının önüne bırakan komşu takvim icat etti.",
+    "tags": ["absurd"]
+  },
+  {
+    "id": "tweet_071",
+    "type": "tweet",
+    "text": "Hava durumu parçalı bulutlu dedi, bulutlar kendi arasında bölündü.",
+    "tags": ["absurd"]
+  },
+  {
+    "id": "tweet_072",
+    "type": "tweet",
+    "text": "Kedim toplantı linkine patisiyle katıldı, mikrofonu kapalıydı.",
+    "tags": ["absurd"]
+  },
+  {
+    "id": "tweet_073",
+    "type": "tweet",
+    "text": "Otobüs tam kapıdayken kalktı, bu kişisel bir mesaj.",
+    "tags": ["absurd"]
+  },
+  {
+    "id": "tweet_074",
+    "type": "tweet",
+    "text": "Şarjım yüzde iki, kişiliğim de o civarda.",
+    "tags": ["absurd"]
+  },
+  {
+    "id": "tweet_075",
+    "type": "tweet",
+    "text": "Rüyamda e-posta cevapladım, uyandım, taslak duruyor.",
+    "tags": ["absurd"]
+  },
+  {
+    "id": "tweet_076",
+    "type": "tweet",
+    "text": "Bitki az su dedi, ben az ilgi verdim, ikimiz de solduk.",
+    "tags": ["absurd"]
+  },
+  {
+    "id": "tweet_077",
+    "type": "tweet",
+    "text": "Alarmı erteledim, alarm beni sildi.",
+    "tags": ["absurd"]
+  },
+  {
+    "id": "tweet_078",
+    "type": "tweet",
+    "text": "Fotoğrafımda gözüm kapalı, ruhum da öyle.",
+    "tags": ["absurd"]
+  },
+  {
+    "id": "tweet_079",
+    "type": "tweet",
+    "text": "Yolda kulaklık bitti, şehir bir anda çok yüksek sesli.",
+    "tags": ["absurd"]
+  },
+  {
+    "id": "tweet_080",
+    "type": "tweet",
+    "text": "Buzdolabı ışığı yanınca kendimi yakalanmış hissettim.",
+    "tags": ["absurd"]
+  },
+  {
+    "id": "tweet_081",
+    "type": "tweet",
+    "text": "Asansör aynasında yanlış kişiye günaydın dedim, bendim.",
+    "tags": ["absurd"]
+  },
+  {
+    "id": "tweet_082",
+    "type": "tweet",
+    "text": "Hava yağmurlu, çamaşırlar iyimserdi.",
+    "tags": ["absurd"]
+  },
+  {
+    "id": "tweet_083",
+    "type": "tweet",
+    "text": "Takvim bugün boş diyor, boşluk dolu.",
+    "tags": ["absurd"]
+  },
+  {
+    "id": "tweet_084",
+    "type": "tweet",
+    "text": "Otomatik kapı beni tanımadı, haklı.",
+    "tags": ["absurd"]
+  },
+  {
+    "id": "tweet_085",
+    "type": "tweet",
+    "text": "Gece üçte su içmeye kalktım, buzdolabı günün olaylarını sordu.",
+    "tags": ["absurd"]
+  },
+  {
+    "id": "tweet_086",
+    "type": "tweet",
+    "text": "Kargo dağıtıma çıktı diyor, dağıtılan şey umut.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "tweet_087",
+    "type": "tweet",
+    "text": "Şifreniz değiştirildi maili gelince ben değiştirmedim, korku değiştirdi.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "tweet_088",
+    "type": "tweet",
+    "text": "Grup sohbetinde herkes görsün diye yazılan mesajı kimse görmedi.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "tweet_089",
+    "type": "tweet",
+    "text": "Bildirimleri kapattım, suçluluk bildirimi geldi.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "tweet_090",
+    "type": "tweet",
+    "text": "Kablosuz ağın adı aile, şifresi sorma.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "tweet_091",
+    "type": "tweet",
+    "text": "Harita vardınız dedi, ben hâlâ karşı kaldırımdım.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "tweet_092",
+    "type": "tweet",
+    "text": "Uygulama güncellemesi yenilikler dedi, ben eski hataları özledim.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "tweet_093",
+    "type": "tweet",
+    "text": "Ekran süresini görünce telefona değil kendime kızdım.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "tweet_094",
+    "type": "tweet",
+    "text": "Yorumlar kapalı diye rahatladım, sonra kendi kendime yorum yazdım.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "tweet_095",
+    "type": "tweet",
+    "text": "Okundu bilgisi, bu çağın terk mektubu.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "tweet_096",
+    "type": "tweet",
+    "text": "İndirme yüzde doksan dokuzda durdu, bu bir yaşam tarzı.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "tweet_097",
+    "type": "tweet",
+    "text": "Galeride bin ekran görüntüsü, sıfır hatıra.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "tweet_098",
+    "type": "tweet",
+    "text": "Çevrimdışı harita indirmedim, yol da çevrimdışı kaldı.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "tweet_099",
+    "type": "tweet",
+    "text": "Sonra izlerim listesi ikinci bir hayat istiyor.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "tweet_100",
+    "type": "tweet",
+    "text": "Arama geçmişime bakınca bir yabancıyla tanıştım.",
+    "tags": ["slang"]
+  }
 ]

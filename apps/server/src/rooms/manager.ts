@@ -60,6 +60,8 @@ interface Runtime {
   queue: Promise<void>;
   sockets: Map<string, Set<string>>;
   disconnectedAt: Map<string, number>;
+  /** When the last connection left; persisted through rooms.empty_since. */
+  pausedAt: number | null;
   timer: ReturnType<typeof setTimeout> | null;
   closed: boolean;
 }
@@ -153,7 +155,23 @@ export class RoomManager {
         for (const memberId of runtime.disconnectedAt.keys()) {
           runtime.disconnectedAt.set(memberId, now);
         }
+        const pausedMs = Math.max(0, now - (runtime.pausedAt ?? now));
+        runtime.pausedAt = null;
         await this.deps.store.setEmptySince(runtime.room.id, null);
+        const game = runtime.room.game;
+        const hasRunningTimer =
+          game !== null &&
+          roomStatus(runtime.room) === 'playing' &&
+          awaitedActions(game).some(({ kind }) => timerFor(kind, game.settings.timers) !== null);
+        if (hasRunningTimer && pausedMs > 0) {
+          const resumed = logic.resumeAfterPause(runtime.room, pausedMs);
+          if (!resumed.ok) return { ack: { ok: false, errorCode: resumed.errorCode } };
+          await this.commit(runtime, resumed, null);
+          return {
+            ack: { ok: true, playerId: found.id, version: runtime.room.version },
+            session: { roomId: runtime.room.id, memberId: found.id },
+          };
+        }
       }
       this.broadcast(runtime, []);
       this.reschedule(runtime);
@@ -174,7 +192,9 @@ export class RoomManager {
       runtime.sockets.delete(session.memberId);
       runtime.disconnectedAt.set(session.memberId, this.now());
       if (this.connectedIds(runtime).size === 0) {
-        await this.deps.store.setEmptySince(runtime.room.id, new Date(this.now()));
+        const pausedAt = this.now();
+        runtime.pausedAt = pausedAt;
+        await this.deps.store.setEmptySince(runtime.room.id, new Date(pausedAt));
       }
       this.broadcast(runtime, []);
       this.reschedule(runtime);
@@ -445,12 +465,13 @@ export class RoomManager {
 
   // ------------------------------------------------------------------ loading
 
-  private register(room: RoomSnapshot, restored: boolean): Runtime {
+  private register(room: RoomSnapshot, restored: boolean, pausedAt: number | null = null): Runtime {
     const runtime: Runtime = {
       room,
       queue: Promise.resolve(),
       sockets: new Map(),
       disconnectedAt: new Map(),
+      pausedAt,
       timer: null,
       closed: false,
     };
@@ -470,8 +491,10 @@ export class RoomManager {
     let pending = this.loading.get(code);
     if (pending === undefined) {
       pending = this.deps.store
-        .findByCode(code)
-        .then((room) => (room ? this.register(room, true) : null))
+        .loadByCode(code)
+        .then((loaded) =>
+          loaded ? this.register(loaded.room, true, loaded.emptySince ?? this.now()) : null,
+        )
         .finally(() => this.loading.delete(code));
       this.loading.set(code, pending);
     }
@@ -520,6 +543,7 @@ export class RoomManager {
   }
 
   async shutdown(): Promise<void> {
+    await this.deps.store.markAllEmpty(new Date(this.now()));
     for (const runtime of this.rooms.values()) {
       if (runtime.timer) clearTimeout(runtime.timer);
       runtime.closed = true;

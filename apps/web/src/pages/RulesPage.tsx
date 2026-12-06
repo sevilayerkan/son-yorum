@@ -5,10 +5,7 @@ export function RulesPage() {
   return (
     <SiteLayout>
       <main>
-        <PageTitle
-          title="Kurallar"
-          lede="Kısa özet. Ayrıntılı kart etkileri Kartlar sayfasında."
-        />
+        <PageTitle title="Kurallar" lede="Kısa özet. Ayrıntılı kart etkileri Kartlar sayfasında." />
         <RulesContent />
       </main>
     </SiteLayout>

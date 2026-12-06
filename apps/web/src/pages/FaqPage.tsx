@@ -3,11 +3,26 @@ import { PageTitle, SiteLayout } from '../site/SiteLayout';
 const QUESTIONS: { q: string; a: string }[] = [
   { q: 'Üyelik gerekir mi?', a: 'Hayır. Takma ad ve oda kodu yeter.' },
   { q: 'Kaç kişi oynar?', a: 'En az 2, en fazla 16.' },
-  { q: 'Süre var mı?', a: 'Varsayılan sınırsızdır. Oda sahibi lobide süre koyabilir. Tartışma süresi dolunca kararı yine sahip verir.' },
-  { q: 'Başkası elimi görür mü?', a: 'Hayır. Diğerleri yalnız kart sayını görür. Blöf serbesttir.' },
-  { q: 'Geç katılabilir miyim?', a: 'Oda sahibi onaylarsa sonraki turda katılırsın. İlk derece verilince geç katılım kapanır.' },
-  { q: 'Önerdiğim tweet desteye girer mi?', a: 'Hayır. İletişim formundaki içerik önerisi kendiliğinden desteye eklenmez.' },
-  { q: 'Tweet ve yorumlar kesin mi?', a: '100 tweet ve 240 yorum taslak destedir. Beğenmediğin metni iletişim formundan yazabilirsin; kendiliğinden değişmez.' },
+  {
+    q: 'Süre var mı?',
+    a: 'Varsayılan sınırsızdır. Oda sahibi lobide süre koyabilir. Tartışma süresi dolunca kararı yine sahip verir.',
+  },
+  {
+    q: 'Başkası elimi görür mü?',
+    a: 'Hayır. Diğerleri yalnız kart sayını görür. Blöf serbesttir.',
+  },
+  {
+    q: 'Geç katılabilir miyim?',
+    a: 'Oda sahibi onaylarsa sonraki turda katılırsın. İlk derece verilince geç katılım kapanır.',
+  },
+  {
+    q: 'Önerdiğim tweet desteye girer mi?',
+    a: 'Hayır. İletişim formundaki içerik önerisi kendiliğinden desteye eklenmez.',
+  },
+  {
+    q: 'Tweet ve yorumlar kesin mi?',
+    a: '100 tweet ve 240 yorum taslak destedir. Beğenmediğin metni iletişim formundan yazabilirsin; kendiliğinden değişmez.',
+  },
 ];
 
 export function FaqPage() {

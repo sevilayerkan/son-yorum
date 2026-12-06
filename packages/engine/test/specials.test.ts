@@ -171,13 +171,21 @@ describe('DM kutusu', () => {
     const dm = give(setup(), 'p1', 'dm');
     const p1Before = (dm.state.hands.p1 ?? []).filter((id) => id !== dm.id);
     const p2Before = [...(dm.state.hands.p2 ?? [])];
-    const state = playOn(dm.state, 'p1', dm.id, 'p2');
+    const { state, events } = applyWithEvents(dm.state, {
+      type: 'playSpecial',
+      actorId: 'p1',
+      instanceId: dm.id,
+      targetId: 'p2',
+    });
     const p1After = state.hands.p1 ?? [];
     const p2After = state.hands.p2 ?? [];
     expect(p1After).toHaveLength(p1Before.length);
     expect(p2After).toHaveLength(p2Before.length);
     expect(p1After.filter((id) => !p1Before.includes(id))).toHaveLength(1);
     expect(p2After.filter((id) => !p2Before.includes(id))).toHaveLength(1);
+    expect(events).toContainEqual({ type: 'randomCardsSwapped', playerId: 'p1', targetId: 'p2' });
+    expect(JSON.stringify(events)).not.toContain(p1Before[0]);
+    expect(JSON.stringify(events)).not.toContain(p2Before[0]);
   });
 
   it('needs at least one other card on both sides', () => {
@@ -187,6 +195,34 @@ describe('DM kutusu', () => {
       { type: 'playSpecial', actorId: 'p1', instanceId: dm.id, targetId: 'p2' },
       'NOT_ENOUGH_CARDS',
     );
+  });
+
+  it('invalidates only submissions whose reserved card is exchanged', () => {
+    const dm = give(setup(), 'p1', 'dm');
+    const p1Card = commentsOf(dm.state, 'p1')[0] ?? '';
+    const flood = give(dm.state, 'p2', 'flood');
+    const [first, second] = commentsOf(flood.state, 'p2');
+    let state = apply(flood.state, {
+      type: 'selectComment',
+      actorId: 'p2',
+      instanceIds: [first ?? '', second ?? ''],
+      floodId: flood.id,
+    });
+    state = apply(state, { type: 'lockComment', actorId: 'p2' });
+    state = keepOnly(state, 'p1', [dm.id, p1Card]);
+    state = keepOnly(state, 'p2', [first ?? '', second ?? '', flood.id]);
+
+    const next = playOn(state, 'p1', dm.id, 'p2');
+    expect(next.selections.p2).toMatchObject({
+      commentIds: [],
+      floodId: null,
+      pinId: null,
+      keyboard: null,
+      locked: false,
+      passed: false,
+    });
+    expect(next.activeCardUsedBy).toContain('p2');
+    expect(next.selections.p1).toMatchObject({ locked: false, commentIds: [] });
   });
 });
 
@@ -237,6 +273,36 @@ describe('Takipten çık (unfollow)', () => {
     expect(state.turn.currentPlayerId).toBeNull();
     expectRejected(state, { type: 'drawCard', actorId: 'p1' }, 'PLAYER_NOT_ACTIVE');
   });
+
+  it('transfers a reserved pin and atomically invalidates the hidden submission', () => {
+    const unfollow = give(setup(), 'p1', 'unfollow');
+    const pin = give(unfollow.state, 'p1', 'pin');
+    const comment = commentsOf(pin.state, 'p1')[0] ?? '';
+    let state = apply(pin.state, {
+      type: 'selectComment',
+      actorId: 'p1',
+      instanceIds: [comment],
+      pinId: pin.id,
+    });
+    state = apply(state, { type: 'lockComment', actorId: 'p1' });
+    state = apply(state, {
+      type: 'playSpecial',
+      actorId: 'p1',
+      instanceId: unfollow.id,
+      targetId: 'p2',
+      cardIds: [pin.id],
+    });
+    expect(state.hands.p2).toContain(pin.id);
+    expect(state.selections.p1).toMatchObject({
+      commentIds: [],
+      pinId: null,
+      keyboard: null,
+      floodId: null,
+      locked: false,
+      passed: false,
+    });
+    expect(state.hands.p1).toContain(comment);
+  });
 });
 
 describe('Hesap çalındı (hacked)', () => {
@@ -261,6 +327,41 @@ describe('Hesap çalındı (hacked)', () => {
     expect(state.players.p2).toMatchObject({ status: 'finished', rank: 1 });
     expect(state.players.p1?.status).toBe('active');
     expect(state.turn.currentPlayerId).toBeNull();
+  });
+
+  it('swaps remaining hands and invalidates both hidden submissions', () => {
+    const hacked = give(setup(), 'p1', 'hacked');
+    const keyboard = give(hacked.state, 'p2', 'keyboard');
+    const p1Comment = commentsOf(keyboard.state, 'p1')[0] ?? '';
+    let state = apply(keyboard.state, {
+      type: 'selectComment',
+      actorId: 'p1',
+      instanceIds: [p1Comment],
+    });
+    state = apply(state, { type: 'lockComment', actorId: 'p1' });
+    state = apply(state, {
+      type: 'selectComment',
+      actorId: 'p2',
+      instanceIds: [],
+      keyboard: { instanceId: keyboard.id, text: 'Gizli yorum' },
+    });
+    state = apply(state, { type: 'lockComment', actorId: 'p2' });
+    const p1Remaining = (state.hands.p1 ?? []).filter((id) => id !== hacked.id);
+    const p2Remaining = [...(state.hands.p2 ?? [])];
+
+    state = playOn(state, 'p1', hacked.id, 'p2');
+    expect(state.hands.p1).toEqual(p2Remaining);
+    expect(state.hands.p2).toEqual(p1Remaining);
+    expect(state.discardPile).toContain(hacked.id);
+    expect(state.hands.p1).not.toContain(hacked.id);
+    expect(state.hands.p2).not.toContain(hacked.id);
+    expect(state.selections.p1).toMatchObject({ commentIds: [], locked: false });
+    expect(state.selections.p2).toMatchObject({
+      commentIds: [],
+      keyboard: null,
+      locked: false,
+    });
+    expect(state.activeCardUsedBy).toContain('p2');
   });
 });
 

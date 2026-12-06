@@ -8,9 +8,14 @@ export function TermsPage() {
           title="Kullanım koşulları"
           lede="Bu sayfa oyunun bugünkü halini tarif eder. Onaylanmış bir sözleşme değildir."
         />
-        <p>Oyun arkadaş grubu içindir. Oda sahibi kimi alacağına, sürelere ve kazananın kim olduğuna karar verir.</p>
+        <p>
+          Oyun arkadaş grubu içindir. Oda sahibi kimi alacağına, sürelere ve kazananın kim olduğuna
+          karar verir.
+        </p>
         <p>Takma adın odada görünür. Başkasının elini uygulama göstermez.</p>
-        <p>Tweet ve yorumlar oynanabilir taslak destedir. Özel kart adları katalogdaki kartlardır.</p>
+        <p>
+          Tweet ve yorumlar oynanabilir taslak destedir. Özel kart adları katalogdaki kartlardır.
+        </p>
         <p>İletişim formuna yazdığın öneri kendiliğinden desteye eklenmez.</p>
       </main>
     </SiteLayout>

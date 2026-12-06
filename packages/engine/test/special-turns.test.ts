@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest';
+import { toPrivateView } from '../src/index.js';
 import {
   apply,
   applyWithEvents,
   buildCatalog,
   expectRejected,
+  fullCatalog,
+  give,
   handSize,
   passAllSpecials,
   startGame,
@@ -32,6 +35,34 @@ describe('special turns', () => {
   it('rejects passing outside the special phase', () => {
     const state = passAllSpecials(startGame(3));
     expectRejected(state, { type: 'passSpecial', actorId: 'p1' }, 'INVALID_PHASE');
+  });
+
+  it('BUG-001: passing is final for active specials but reactive defense stays available', () => {
+    const attack = give(startGame(3, { catalog: fullCatalog(4) }), 'p1', 'attack_two');
+    const shield = give(attack.state, 'p2', 'shield');
+    let state = apply(shield.state, { type: 'passSpecial', actorId: 'p2' });
+    const block = give(state, 'p2', 'block');
+    expectRejected(
+      block.state,
+      { type: 'playSpecial', actorId: 'p2', instanceId: block.id, targetId: 'p3' },
+      'INVALID_PHASE',
+    );
+    expect(toPrivateView(block.state, 'p2').playableSpecialIds).not.toContain(block.id);
+
+    state = apply(block.state, {
+      type: 'playSpecial',
+      actorId: 'p1',
+      instanceId: attack.id,
+      targetId: 'p2',
+    });
+    state = apply(state, {
+      type: 'respondAttack',
+      actorId: 'p2',
+      action: 'shield',
+      instanceId: shield.id,
+    });
+    expect(state.pendingAttack).toBeNull();
+    expect(state.discardPile).toEqual(expect.arrayContaining([attack.id, shield.id]));
   });
 });
 

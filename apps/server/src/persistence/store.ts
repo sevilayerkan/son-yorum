@@ -6,6 +6,11 @@ export interface StoredEvent {
   payload: unknown;
 }
 
+export interface LoadedRoom {
+  room: RoomSnapshot;
+  emptySince: number | null;
+}
+
 export class VersionConflictError extends Error {
   constructor() {
     super('Room version conflict');
@@ -31,6 +36,17 @@ export class RoomStore {
       [code],
     );
     return result.rows[0]?.snapshot ?? null;
+  }
+
+  /** Loads the persisted pause marker together with the private room snapshot. */
+  async loadByCode(code: string): Promise<LoadedRoom | null> {
+    const result = await this.pool.query<{
+      snapshot: RoomSnapshot;
+      empty_since: Date | null;
+    }>('SELECT snapshot, empty_since FROM rooms WHERE code = $1', [code]);
+    const row = result.rows[0];
+    if (row === undefined) return null;
+    return { room: row.snapshot, emptySince: row.empty_since?.getTime() ?? null };
   }
 
   /**

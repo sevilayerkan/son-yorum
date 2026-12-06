@@ -1,14 +1,22 @@
 import type { SpecialEffectId } from '@son-yorum/engine';
-import type { ReactNode } from 'react';
+import type { ReactNode, Ref } from 'react';
 import { effectName } from '../labels';
 import { CARD_BLURB } from './cardVisual';
 import { CardBack } from './CardBack';
 import { CardFace } from './PlayingCard';
 
-function Stack({ count, children }: { count: number; children?: ReactNode }) {
+function Stack({
+  count,
+  children,
+  pileRef,
+}: {
+  count: number;
+  children?: ReactNode;
+  pileRef?: Ref<HTMLDivElement> | undefined;
+}) {
   const layers = Math.min(3, Math.max(count, 1));
   return (
-    <div className="relative h-32 w-24">
+    <div ref={pileRef} className="relative h-32 w-24">
       {count === 0 ? (
         <div className="grid h-full w-full place-items-center rounded-xl border border-dashed border-white/20 text-xs text-muted">
           boş
@@ -41,26 +49,35 @@ export function Piles({
   drawCount,
   discardCount,
   lastEffect,
+  drawPileRef,
 }: {
   drawCount: number;
   discardCount: number;
   lastEffect: SpecialEffectId | null;
+  drawPileRef?: Ref<HTMLDivElement> | undefined;
 }) {
   return (
     <div className="flex w-full items-end justify-center gap-8">
       <div className="flex flex-col items-center gap-1">
-        <Stack count={drawCount} />
+        <Stack count={drawCount} pileRef={drawPileRef} />
         <span className="text-xs text-muted">Çekme</span>
       </div>
       <div className="flex flex-col items-center gap-1">
         <Stack count={discardCount}>
           {lastEffect !== null && discardCount > 0 ? (
             <div className="absolute top-0 left-1 z-[5] h-28 w-20">
-              <CardFace kind="special" effectId={lastEffect} title={effectName(lastEffect)} body={CARD_BLURB[lastEffect]} />
+              <CardFace
+                kind="special"
+                effectId={lastEffect}
+                title={effectName(lastEffect)}
+                body={CARD_BLURB[lastEffect]}
+              />
             </div>
           ) : null}
         </Stack>
-        <span className="text-xs text-muted">{lastEffect !== null && discardCount > 0 ? 'Son açık kart' : 'Atık'}</span>
+        <span className="text-xs text-muted">
+          {lastEffect !== null && discardCount > 0 ? 'Son açık kart' : 'Atık'}
+        </span>
       </div>
     </div>
   );

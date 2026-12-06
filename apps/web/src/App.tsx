@@ -1,5 +1,14 @@
 import { useEffect, type ReactNode } from 'react';
-import { BrowserRouter, Link, Outlet, Route, Routes, useLocation, useNavigate, useParams } from 'react-router';
+import {
+  BrowserRouter,
+  Link,
+  Outlet,
+  Route,
+  Routes,
+  useLocation,
+  useNavigate,
+  useParams,
+} from 'react-router';
 import { GameProvider, useGame } from './game/GameContext';
 import { loadSession } from './game/session';
 import { AboutPage } from './pages/AboutPage';

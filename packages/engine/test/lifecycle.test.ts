@@ -198,7 +198,11 @@ describe('automatic actions', () => {
 describe('wait clock', () => {
   it('keeps one clock while the hand is open and does not restart when someone passes', () => {
     const state = setup();
-    expect(awaitedActions(state).map((action) => action.playerId).sort()).toEqual(['p1', 'p2', 'p3']);
+    expect(
+      awaitedActions(state)
+        .map((action) => action.playerId)
+        .sort(),
+    ).toEqual(['p1', 'p2', 'p3']);
     const later = reduce(
       state,
       { type: 'passSpecial', actorId: 'p1' },

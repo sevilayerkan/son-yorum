@@ -16,8 +16,8 @@ export function HomePage() {
           Herkesin bir fikri var. Senin bir de kartların var.
         </h1>
         <p className="max-w-xl text-lg text-neutral-300">
-          Ortak tweet’e en iyi yorumu seç, özel kartlarla masayı karıştır ve elini bitirerek sıralamaya gir.
-          2–16 kişi. Üyelik yok; oda kodu yeterli.
+          Ortak tweet’e en iyi yorumu seç, özel kartlarla masayı karıştır ve elini bitirerek
+          sıralamaya gir. 2–16 kişi. Üyelik yok; oda kodu yeterli.
         </p>
         <div className="flex flex-wrap gap-3">
           <Link to="/create" className="btn-primary">
@@ -39,7 +39,10 @@ export function HomePage() {
           <h2 className="mb-3 text-xl font-semibold">Kart örnekleri</h2>
           <ul className="grid gap-3 sm:grid-cols-3">
             {samples.map((card) => (
-              <li key={card.id} className="rounded-xl border border-purple-900 bg-purple-950/30 p-4">
+              <li
+                key={card.id}
+                className="rounded-xl border border-purple-900 bg-purple-950/30 p-4"
+              >
                 <p className="text-xs text-neutral-400">Özel kart</p>
                 <p className="mt-1 font-semibold">{effectName(card.effectId)}</p>
                 <p className="mt-2 text-sm text-neutral-300">{CARD_DETAILS[card.effectId]}</p>

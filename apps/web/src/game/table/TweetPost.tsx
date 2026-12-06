@@ -2,7 +2,10 @@ export function TweetPost({ text, round }: { text: string; round: number }) {
   return (
     <article className="rounded-2xl bg-surface p-4">
       <header className="mb-3 flex items-center gap-3">
-        <span className="grid h-10 w-10 place-items-center rounded-full bg-elevated text-sm font-semibold text-accent" aria-hidden="true">
+        <span
+          className="grid h-10 w-10 place-items-center rounded-full bg-elevated text-sm font-semibold text-accent"
+          aria-hidden="true"
+        >
           SY
         </span>
         <span>

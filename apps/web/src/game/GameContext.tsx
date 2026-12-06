@@ -127,13 +127,19 @@ async function resume(code: string, token: string): Promise<boolean> {
   return true;
 }
 
-async function send<E extends MutationEvent>(event: E, payload: MutationPayload<E>): Promise<boolean> {
+async function send<E extends MutationEvent>(
+  event: E,
+  payload: MutationPayload<E>,
+): Promise<boolean> {
   const current = ensureSocket();
-  const ack: Ack<{ version: number }> = await current.emitWithAck(event as 'game:draw', {
-    commandId: crypto.randomUUID(),
-    expectedVersion: version,
-    payload,
-  } as never);
+  const ack: Ack<{ version: number }> = await current.emitWithAck(
+    event as 'game:draw',
+    {
+      commandId: crypto.randomUUID(),
+      expectedVersion: version,
+      payload,
+    } as never,
+  );
   if (!ack.ok) {
     bridge?.setNotice(failMessage(ack));
     return false;

@@ -13,8 +13,8 @@ export function ChangelogPage() {
             <li>Oda, onaylı katılım, yeniden bağlanma, süreler ve geç katılım.</li>
             <li>Lobi, oyun masası ve sıralama ekranı.</li>
             <li>
-              Kurallar, kartlar ve iletişim formu. Mesajlar e-postaya gitmez; {FEEDBACK_RETENTION_DAYS} gün
-              sonra silinir.
+              Kurallar, kartlar ve iletişim formu. Mesajlar e-postaya gitmez;{' '}
+              {FEEDBACK_RETENTION_DAYS} gün sonra silinir.
             </li>
             <li>100 tweet ve 240 yorum taslak olarak desteye girdi. İnceleme sürüyor.</li>
           </ul>

@@ -84,7 +84,11 @@ export function createAppServer(options: AppOptions = {}): Server {
   });
 }
 
-async function handleFeedback(req: IncomingMessage, res: ServerResponse, options: AppOptions): Promise<void> {
+async function handleFeedback(
+  req: IncomingMessage,
+  res: ServerResponse,
+  options: AppOptions,
+): Promise<void> {
   if (!options.saveFeedback) {
     sendJson(res, 503, { ok: false, delivered: false });
     return;

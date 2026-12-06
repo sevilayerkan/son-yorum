@@ -1,0 +1,236 @@
+# Son Yorum! proje durum raporu
+
+Denetim tarihi: 6 Aralık 2026
+
+## Yönetici özeti
+
+Proje baştan kurulması gereken bir prototip değildir. Oynanabilir bir uçtan uca V1 omurgası vardır: React istemcisi, Socket.IO sunucusu, saf/deterministik oyun motoru, PostgreSQL snapshot ve event persistence, reconnect, oda sahibi onayı, 17 özel kart ve sonuç ekranı uygulanmıştır.
+
+Onaylı kuralların büyük bölümü motor testleriyle kapsanır. Phase 0'da pas sonrası aktif kart, tüm oyuncular kopukken süre koruması, istemci seçim taslağı uzlaştırması ve seçime ayrılmış kartlarla DM/Takipten çık/Hesap çalındı etkileşimleri düzeltildi; bitmiş odada onaylı yeni oyuncuyla rövanş davranışı regresyon testine alındı. Phase 1 için hazırlanan fiziksel kart prototipi kullanıcı değerlendirmesinde fazla karmaşık bulundu ve görsel katman bütünüyle Phase 0 sonundaki minimalist sürüme geri alındı. Public release kapısı açık değildir: Playwright/E2E paketi yok, içerik ve yasal metin onayı bekliyor ve aşağıdaki release riskleri sürüyor.
+
+Görsel katman yeniden sade, işlevsel masa deneyimi sunan eski tabandadır. Kart aile renkleri, 17 özel kart simgesi, markalı arka yüz, basit el yelpazesi, temel giriş/flip animasyonu ve isteğe bağlı sentezlenmiş ses korunmuştur. On yedi karta özgü fiziksel yüzey kompozisyonları, uyarlamalı el geometrisi, gerçek kart hareketleri, arka-ön yüz flip modeli, saldırı/savunma efektleri ve mobil sabit bağlamsal aksiyon alanı henüz uygulanmış değildir.
+
+İlk denetimde `AGENTS.md` ve bu rapor eklenmiştir. Kullanıcının onayıyla Phase 0 stabilite davranışları artımlı olarak uygulanmıştır. Phase 1 görsel prototipi oyun motoru, kurallar, Socket.IO sözleşmesi veya veri modeli değiştirmeden denenmiş; kullanıcı geri bildirimi üzerine prototip bileşenleri, galerisi, stilleri ve testleri kaldırılarak eski minimalist görünüm geri yüklenmiştir. Phase 2 başlatılmamıştır.
+
+## İncelenen kapsam
+
+- Bütün kök Markdown belgeleri ve `.cursor/rules/project.mdc`
+- `apps/web`: route'lar, sayfalar, oyun context'i, masa bileşenleri, kart görselleri, animasyon ve ses
+- `apps/server`: HTTP, Socket.IO sözleşmesi, oda yöneticisi, zamanlayıcılar, güvenlik, PostgreSQL persistence
+- `packages/engine`: state machine, reducer, 17 kart etkisi, seçim, sonuç, sıralama ve invariant'lar
+- `packages/shared`: Zod şemaları ve Socket.IO tipleri
+- `packages/content`: içerik şeması ve katalog adetleri
+- Motor, shared, content, web ve gerçek PostgreSQL kullanan server testleri
+- CI ve production build akışı
+
+## Mimari durum
+
+| Katman | Durum | Not |
+|---|---|---|
+| Web | Çalışıyor | React 19, Vite 8, Tailwind 4; tüm tanımlı route'lar mevcut. |
+| Socket transport | Çalışıyor | Zod doğrulama, ack, rate limit, session binding ve server projection kullanılıyor. |
+| Oda yönetimi | Çalışıyor | Oda başına seri promise kuyruğu, owner transfer, reconnect, TTL ve otomatik eylemler var. |
+| Oyun motoru | Güçlü/çoğunlukla tamam | Saf reducer, injected clock/RNG, deep-copy mutation, typed error ve invariant kontrolleri var. |
+| Persistence | Çalışıyor | JSONB snapshot, olay kaydı ve command receipt; başarılı mutation atomik transaction ile yazılıyor. |
+| İçerik | Adet olarak tamam | 100 tweet, 240 yorum, 66 özel kart ve 17 effect ID doğrulanıyor; metin incelemesi bekliyor. |
+| Test altyapısı | Güçlü unit/integration, eksik E2E | Vitest ve gerçek PostgreSQL var; Playwright/çoklu gerçek tarayıcı testi yok. |
+| Release | Hazır değil | Yasal metin, içerik incelemesi, E2E/playtest ve açık riskler kapanmalı. |
+
+## Onaylı oyun kurallarıyla karşılaştırma
+
+### Tamamlanan temel davranışlar
+
+- 2–16 oyuncu, ilk dağıtımda 5 yorum + 1 özel kart ve tek karışık çekme destesi
+- İlk oyuncunun ilk turu başlatması, kalıcı yön ve yöne göre sonraki tur başlatıcısı
+- Eşzamanlı özel kart penceresi ve gizli yorum seçimi
+- Oyuncu başına turda bir aktif özel kart; zincir yanıtları, Linç Savar ve Başa sabitle istisnaları
+- Ayrı ve sıralı Topluluk notu penceresi
+- Tur başına ortak gönüllü çekim/takas hakkı
+- Yorum pası, kazanan/kaybeden kart muhasebesi ve kazanan yok akışı
+- Saldırı zinciri, önceki hedefe dönüş, Linç Savar ve Mavi tik hedef koruması
+- Son Yorum çağrısı/ihbarı, yanlış ihbar, fiziksel + masadaki kart sayımı
+- El bitince anlık derece, seyirci modu, DNF ve tam sıralama
+- Tweet ve oynanabilir kart destesi yeniden karıştırma; kısmi çekim ve borç silme olayı
+- Onaylı geç katılım, reconnect, 30 saniye kopukluk eylemleri, owner transfer ve 2 saat TTL
+- Rövanşta yeni motor state'i ve aynı oda ayarları
+- Varsayılan sınırsız süreler
+- Public/private projection ile özel el ve açıklanmamış seçim gizliliği
+
+### 17 özel kartın durumu
+
+| Kart | Durum | Denetim notu |
+|---|---|---|
+| Linç | Tamam | +2 zinciri, hedef doğrulama ve son kart etkileşimi testli. |
+| Viral oldu | Tamam | +4 zinciri ve Retweet yasağı testli. |
+| Linç Savar | Tamam | Bütün zinciri iptal eder, aktif limit dışında. |
+| Engelle | Tamam | Sonraki tur katılımını atlatır, savunmayı korur. |
+| Edit | Tamam | Tam iki ek kart, redraw ve korunum testli. |
+| DM kutusu | Tamam | Rastgele takasa seçime ayrılmış kartlar dahildir; isabet eden gizli seçim atomik iptal edilir. |
+| Gündem değişti | Tamam | Yalnız özel pencerede tweet değiştiriyor. |
+| Klavye delikanlısı | Tamam | 200 grapheme, gizli seçim ve kazanma/kaybetme muhasebesi var. |
+| Başa sabitle | Tamam | Limit dışı, Flood ile birlikte, seçim ve timeout fallback var. |
+| Gölge ban | Tamam | Sonraki tur özel kartları engeller; zincir savunması ve takas serbest. |
+| Retweet | Tamam/geçici kurala bağlı | Açık son etkiyi kopyalar; geçici playtest kararı uygulanıyor. |
+| Takipten çık | Tamam | Seçime ayrılmış kart dahil herhangi bir kart verilir; etkilenen seçim atomik iptal edilir. |
+| Hesap çalındı | Tamam | Kart tüketildikten sonra kalan eller değişir; iki tarafın mevcut seçimi iptal edilir, aktif hak/cezalar korunur. |
+| Topluluk notu | Tamam | Normal, Flood ve Klavye girdisi; otomatik çekim/eskisini koruma testli. |
+| Mavi tik | Tamam | Oynayanı sonraki tur bütün hedefli olumsuz etkilerden koruyor. |
+| U dönüşü | Tamam | Yön kalıcı, masa dönmüyor ve hak yenilenmiyor. |
+| Flood | Tamam | İki yorum, tek giriş, kazanma/kaybetme muhasebesi testli. |
+
+## Tamamlanan ürün özellikleri
+
+- Ana sayfa, oluşturma, katılma, lobi, oyun, sonuç, kurallar, kartlar, SSS, hakkında, iletişim, gizlilik, koşullar, changelog ve 404 route'ları
+- Her katılım için oda sahibi onayı
+- Oda kodu/linki, Turkish-case nickname benzersizliği ve reconnect token'ı
+- Owner-only canlı olay paneli; normal oyuncuda kalıcı olay paneli yok
+- Oda ayarlarında dört zamanlayıcı ve sınırsız varsayılanı
+- Oyun içi kurallar diyaloğu, bağlantı/kopuk oyuncu göstergeleri ve sonuç/rövanş ekranı
+- İletişim formu, server-side validation/rate limit, veritabanı kaydı ve 365 günlük silme işi
+- CI'da PostgreSQL servisi, install/format/lint/typecheck/test/build adımları
+
+## Kısmi veya eksik özellikler
+
+### Görsel kalite ve oyun hissi
+
+- Kart yüzleri aile rengi, çerçeve ve simgeyle ayrılır; 17 özel kart için birbirinden özgün kompozisyon/desen sistemi yoktur.
+- Markalı arka yüz vardır; ön ve arka yüzlerin oran ve yüzey dili bütünüyle ortaklaştırılmış değildir.
+- El yelpazesi basit ve sabit aralıklıdır; konteyner genişliğini ölçüp overlap/açı/ölçek uyarlamaz. Büyük eller yatay scroll oluşturur.
+- Gönüllü çekimde kart, onaylı başarıdan sonra çekme destesinden ele 420ms uçar; oynama hâlâ toast ve pile giriş animasyonudur, elden masaya fiziksel hareket yoktur.
+- Reveal animasyonu tek yüzü `rotateY(90deg)` başlangıcından açar; gerçek arka-yüz/ön-yüz flip modeli yoktur.
+- Saldırı ve savunma için ayrı görsel efekt/rota/impact yoktur.
+- Faz rozeti ve izinli eylem düğmeleri var; ancak mobil aksiyon alanı sabit değildir.
+- Ses isteğe bağlı ve özgün Web Audio tonlarıyla uygulanmıştır; ses düzeyi oturumda saklanmaz.
+- `prefers-reduced-motion` ilk değeri etkiler; animasyon kullanıcı tarafından ayrıca kapatılabilir.
+- Koyu tema vardır; dokümanda anılan açık tema yoktur.
+- Kart ayrıntısı için ayrı bir diyalog yoktur; erişilebilir ad ve kart kataloğundaki metinler kullanılır.
+
+### Oyun/oda yaşam döngüsü
+
+- Olaylar PostgreSQL'e yazılır ve canlı olarak yalnız güncel sahibe gönderilir. İstemci yenilenince eski olay listesi tekrar yüklenmez; “host-only history” canlı oturum ve DB kaydı düzeyindedir, UI geçmişi olarak kalıcı değildir.
+- Tartışma süresi 0'a kadar sayar ve otomatik ilerlemez; ayrı bir “süre doldu” uyarı olayı yoktur.
+- Bitmiş odada yeni katılım isteği kabul edilir; sahip 16 kişilik kapasite içinde onaylayabilir. Tamamlanmış sıralama rövanşa kadar değişmez; rövanş taze oyun state'iyle ve korunmuş oda ayarlarıyla başlar.
+- Snapshot formatı için schema/version migration stratejisi yoktur; ileride state tipi değişiklikleri eski odaları bozabilir.
+
+### Test kapsamı
+
+- Playwright bağımlılığı veya tarayıcı E2E testi yoktur.
+- 360 px, desktop ve 16 oyunculu layout otomatik doğrulanmıyor.
+- Gerçek tarayıcıda üç oyunculu playtest otomatik değildir.
+- `TEST_PLAN.md` içindeki T26 doğrudan eksik; T24 varsayılan ayar seviyesinde kapsansa da uzun süreli “otomatik eylem yok” server testi yok; T27'nin form validation/spam akışı yalnız kısmen testli; T34 için açık eşzamanlı bitiş testi yok.
+- Her 17 kart için istenen pozitif/yanlış faz/yanlış hedef/yetersiz kart/retry/son kart/koruma matrisi tamamen doldurulmuş değildir.
+- Unit/integration coverage raporu üretilmiyor.
+
+## Doğrulanmış problemler ve riskler
+
+### Phase 0'da çözülen yüksek öncelikli problemler
+
+1. **Pas sonrası aktif özel kart:** Pas veren oyuncunun yeni aktif kart komutu otoriter olarak reddediliyor ve private projection kartı oynanabilir göstermiyor. Reaktif saldırı savunması açık kalıyor.
+
+2. **Tam kopmada süre koruması:** Son bağlantının kopma anı saklanıyor; süreli bekleyişin kalan süresi çoklu kopma/dönme döngülerinde ve kontrollü restartta korunuyor. Sınırsız varsayılan state/version değiştirmiyor.
+
+3. **İstemci seçim state'i:** Tur ve authoritative seçim değişiminde `comments`, `useKeyboard`, `floodId`, `pinId` ve taslak state'i private snapshot ile uzlaştırılıyor; elde olmayan referanslar temizleniyor.
+
+4. **Ayrılmış kart etkileşimleri:** Ortak motor invalidation yordamı normal, Flood, Klavye ve Başa sabitle seçimlerini atomik temizliyor. DM/Takipten çık/Hesap çalındı onaylı kurala uyuyor; aktif hak ve cezalar korunuyor, public veri sızıntısı oluşturulmuyor.
+
+### Orta öncelik
+
+5. **WebSocket origin kısıtı tam savunma değildir.** Socket.IO CORS ayarı var, ancak istemci yalnız WebSocket transport kullanıyor. Üretimde origin kontrolünün `allowRequest`/reverse proxy katmanında da uygulanması gerekir. Token bilinmeden oda ele geçirilemez; risk daha çok kötüye kullanım ve origin politikasının beklenenden zayıf olmasıdır.
+
+6. **İstemci yalnız WebSocket kullanıyor.** Kurumsal/proxy kısıtlı ağlarda long-polling fallback olmadığı için bağlantı tamamen başarısız olabilir.
+
+7. **Feedback body limitinde bağlantı erken destroy ediliyor.** Limit aşımında request socket'i kapatıldığı için amaçlanan JSON 413 yanıtı istemciye güvenilir biçimde ulaşmayabilir.
+
+8. **Owner event feed yeniden bağlanınca hydrate edilmiyor.** DB event log mevcut, fakat okuma API'si yok. Ayrıca istemci listeyi 80 olayla sınırlar; uzun oyun geçmişi UI'da tam değildir.
+
+9. **Hedef seçici korunan hedefleri önceden elemez.** Mavi tikli oyuncu UI'da seçilebilir; sunucu güvenli biçimde reddeder fakat deneyim gereksiz hata üretir.
+
+10. **Bağlantı hatası bildirimi başarıyla yeniden bağlandıktan sonra kalabilir.** İki oyunculu yerel görsel kontrolde Socket.IO akışı ve oyun devam ettiği hâlde önceki “Sunucuya bağlanılamadı” bildirimi temizlenmedi. Bildirim state'i bağlantı başarısında sıfırlanmalıdır.
+
+### Düşük öncelik / teknik borç
+
+- `PlayPage.tsx` yaklaşık 1.000 satırdır; state, network eylemleri ve bütün masa UI'ı aynı bileşendedir.
+- Event tablosu oda silinene kadar büyür; uzun ömürlü odalar için pagination/retention yoktur.
+- İstemci event cue takibi liste uzunluğuna dayanır; 80 olaylık ring buffer dolduktan sonra bazı özel toast cue'ları kaçabilir.
+- Frontend bundle minimalist sürümde yaklaşık 488 kB minified / 148 kB gzip'tir; şu an hata değildir fakat sonraki görsel özelliklerde code splitting ihtiyacı izlenmelidir.
+- Production security header'ları (CSP vb.) bu repoda tanımlı değildir; statik host/reverse proxy sorumluluğu belirsizdir.
+- Yasal metinler açıkça taslaktır; içerik metinleri kullanıcı incelemesi bekler.
+
+## Doküman tutarsızlıkları
+
+- `CARD_INTERACTIONS.md` içindeki U dönüşü çelişkisi Phase 0'da giderildi: yalnız yön değişir; masa dönmez ve hak yenilenmez.
+- `GAME_DESIGN.md` içindeki “sabit sahip” ifadesi Phase 0'da manuel/otomatik sahip devriyle uyumlu hale getirildi.
+- Oyun içi Son Yorum metni, ihbar penceresinin faz geçişinden sonra doğru ihbar verebileceği izlenimini oluşturuyor. Motorda ve onaylı kararda pencere faz geçişinde kapanır; sonra yapılan ihbar yanlıştır.
+- `packages/engine/src/types.ts` içindeki eski “sequential special turns” açıklaması Phase 0'da düzeltildi.
+
+## Gerçek doğrulama sonuçları
+
+6 Aralık 2026 tarihinde çalıştırıldı:
+
+| Komut | Sonuç |
+|---|---|
+| `pnpm test` | Başarılı: 25 dosya, 219 test. Engine 159, server 36, web 14, shared 5, content 5. |
+| `pnpm lint` | Başarılı. |
+| `pnpm typecheck` | Başarılı; bütün workspace paketleri geçti. |
+| `pnpm build` | Başarılı. Web ve server production build oluştu. İlk sandbox denemesi üst dizin erişimi nedeniyle engellendi; izinli doğrulamada aynı komut geçti. |
+| `pnpm format:check` | Başarılı. Denetimde bulunan 36 eski biçim farkı depo yapılandırmasıyla mekanik olarak düzeltildi. |
+
+Server testleri gerçek PostgreSQL ile çalıştı. Tarayıcı E2E veya otomatik görsel regresyon testi çalıştırılmadı; projede bu testler mevcut değildir.
+
+### Görsel geri dönüş doğrulaması
+
+- Phase 1'e ait ortak kart kabuğu, özel çizimler, bilgi düğmeleri, durum rozetleri, kart önizlemesi ve geliştirme galerisi kaldırıldı.
+- Kartlar, istifler, kart arkası, kart kataloğu ve ilgili stiller Phase 0 sonundaki sade sürüme geri döndürüldü.
+- Gerçek Socket.IO odasında iki oyunculu oyun başlatılarak eski minimalist yorum kartları, özel kartlar, markalı deste arkaları ve el görünümü tarayıcıda doğrulandı.
+- Phase 0 oyun/stabilite değişiklikleri, gizlilik kuralları ve sunucu sözleşmesi geri dönüşten etkilenmedi.
+- Görsel inceleme ekran görüntüsü tarayıcı denetiminde yakalandı; repoya snapshot dosyası eklenmedi.
+
+## Artımlı geliştirme planı
+
+Bu sıra öneridir; hiçbir aşama kullanıcı onayı olmadan uygulanmamalıdır.
+
+### Aşama 0 — Kural ve stabilite kapısı (tamamlandı)
+
+1. Gizli seçime ayrılmış kartların DM/Takipten çık/Hesap çalındı davranışı karara bağlandı ve uygulandı.
+2. Bitmiş oda ile rövanş öncesi yeni katılım kuralı belgelendi ve test edildi.
+3. Pas sonrası özel kart, pause timer ve seçim UI state sızıntısı düzeltildi.
+4. Regresyon testleri eklendi; kalite kapıları aşağıdaki gerçek doğrulama tablosunda raporlandı.
+
+### Aşama 1 — Kart görsel sistemi (prototip geri alındı; yeni yön onay bekliyor)
+
+1. Eski minimalist kart görünümü yeni çalışmalar için onaylı başlangıç noktası olarak korunmalı.
+2. Sonraki görsel denemeler tek seferde bütün sistemi değiştirmek yerine küçük, ayrı ve kullanıcı onaylı adımlarla ilerlemeli.
+3. İlk adımda yalnız kart oranı, boşluk, tipografi ve çok hafif yüzey hissi ele alınmalı; ek rozet, bilgi düğmesi veya dekoratif motif varsayılan olarak eklenmemeli.
+4. On yedi özel kartın kimliği sadelik içinde renk ve mevcut simgelerle korunmalı; yoğun illüstrasyon dili ayrıca onaylanmadan uygulanmamalı.
+5. Her görsel adım gerçek oyun masasında desktop ve mobil görünümle karşılaştırılmalı; kullanıcı onayından sonra bir sonraki adıma geçilmeli.
+
+### Aşama 2 — El ve bağlamsal kontroller
+
+1. ResizeObserver/CSS ölçüleriyle kart sayısı ve mevcut genişliğe göre overlap, açı, yükselme ve scroll davranışını ayarla.
+2. Mobilde sabit, safe-area uyumlu aksiyon bölgesi; desktop'ta masa altı el bölgesi oluştur.
+3. Yalnız geçerli faz ve eyleme uygun düğmeleri öne çıkar; korunan/geçersiz hedefleri seçicide açıkla veya devre dışı bırak.
+4. Faz, beklenen oyuncu ve timeout durumunu tek, tutarlı durum bileşeninde göster.
+
+### Aşama 3 — Hareket ve efektler
+
+1. Çekme destesi → el ve el → masa kart hareketlerini state geçişlerinden türet.
+2. Gerçek kart back/front flip ve kademeli yorum reveal uygula.
+3. Linç/Viral oldu, Linç Savar, Mavi tik, yön değişimi ve kazanan için farklı fakat kısa efektler ekle.
+4. Reconnect sırasında geçmiş animasyonların tekrar oynamamasını ve reduced-motion eşdeğerini koru.
+
+### Aşama 4 — Ses, responsive ve erişilebilirlik
+
+1. Mevcut Web Audio yaklaşımını isteğe bağlı, düşük sesli ve kalıcı ayarlı hale getir.
+2. 360 px, tablet, desktop ve 16 oyuncu layout'unu elle ve otomatik doğrula.
+3. Klavye sırası, dialog focus yönetimi, live-region duyuruları, kontrast ve dokunma hedeflerini denetle.
+
+### Aşama 5 — E2E ve yayın kapısı
+
+1. Playwright ile 2/3/16 oyuncu, gizlilik, reconnect, responsive ve temel tam tur senaryolarını ekle.
+2. Eksik T24/T26/T27/T34 ve 17 kart negatif matrisini tamamla.
+3. Üç oyunculu gerçek tarayıcı playtesti yap; geçici dört kuralı yeniden değerlendir.
+4. İçerik ve yasal metin onayından sonra bütün CI kapılarını yeniden çalıştır.
+
+## Onay bekleyen konular
+
+- Yasal metinlerin nihai içeriği.

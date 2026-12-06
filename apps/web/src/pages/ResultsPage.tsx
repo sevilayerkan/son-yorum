@@ -21,7 +21,11 @@ export function ResultsPage() {
       </ol>
       <div className="flex flex-wrap gap-3">
         {isOwner ? (
-          <button className="btn-primary" type="button" onClick={() => void send('game:rematch', {})}>
+          <button
+            className="btn-primary"
+            type="button"
+            onClick={() => void send('game:rematch', {})}
+          >
             Rövanş
           </button>
         ) : (

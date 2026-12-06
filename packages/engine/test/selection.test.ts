@@ -57,7 +57,11 @@ describe('comment selection', () => {
   it('lets a player lock a comment on the opening turn, before any special card', () => {
     let state = startGame(3);
     const chosen = firstComment(state, 'p1');
-    state = apply(state, { type: 'selectComment', actorId: 'p2', instanceIds: [firstComment(state, 'p2')] });
+    state = apply(state, {
+      type: 'selectComment',
+      actorId: 'p2',
+      instanceIds: [firstComment(state, 'p2')],
+    });
     state = apply(state, { type: 'lockComment', actorId: 'p2' });
     state = apply(state, { type: 'selectComment', actorId: 'p1', instanceIds: [chosen] });
     state = apply(state, { type: 'lockComment', actorId: 'p1' });

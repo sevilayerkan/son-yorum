@@ -3,7 +3,11 @@ import type { GameEvent } from './events.js';
 import { refreshAwait } from './lifecycle.js';
 import { setPhase } from './phase.js';
 import { activeInTurnOrder, activePlayerIds, isActive, ownedCardCount } from './players.js';
-import { maybeCloseSpecials, revealIfSelectionComplete, skipFinishedCurrentPlayer } from './round.js';
+import {
+  maybeCloseSpecials,
+  revealIfSelectionComplete,
+  skipFinishedCurrentPlayer,
+} from './round.js';
 import type { CommandContext, GameState } from './types.js';
 
 function finishPlayer(state: GameState, playerId: string, events: GameEvent[]): void {

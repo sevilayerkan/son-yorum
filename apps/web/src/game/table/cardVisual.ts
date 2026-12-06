@@ -43,6 +43,7 @@ export const CARD_BLURB: Record<SpecialEffectId, string> = {
 
 /** One mark per special. Comment cards share the comment mark. */
 export function cardMarkId(kind: 'comment' | 'special', effectId?: SpecialEffectId): string {
-  if (kind === 'special' && effectId !== undefined && SPECIAL_EFFECT_IDS.includes(effectId)) return effectId;
+  if (kind === 'special' && effectId !== undefined && SPECIAL_EFFECT_IDS.includes(effectId))
+    return effectId;
   return 'comment';
 }

@@ -352,3 +352,13 @@ export function autoAct(room: RoomSnapshot, playerId: string, now: number): Logi
   if (roomStatus(room) !== 'playing') return fail('GAME_NOT_RUNNING');
   return applyEngine(room, { type: 'autoAct', actorId: playerId }, now);
 }
+
+/** Moves the current wait anchors forward by a fully disconnected interval. */
+export function resumeAfterPause(room: RoomSnapshot, pausedMs: number): LogicResult {
+  const next = clone(room);
+  if (pausedMs > 0 && next.game !== null && roomStatus(next) === 'playing') {
+    next.game.awaitStartedAt += pausedMs;
+    next.game.phaseStartedAt += pausedMs;
+  }
+  return done(next);
+}

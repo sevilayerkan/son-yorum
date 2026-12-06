@@ -94,7 +94,7 @@ export interface GameSettings {
   timers: TimerSettings;
 }
 
-/** Turn state of the sequential windows (special turns and the community note window). */
+/** Round participation state; only the community note window uses currentPlayerId sequentially. */
 export interface TurnState {
   currentPlayerId: string | null;
   actedPlayerIds: string[];

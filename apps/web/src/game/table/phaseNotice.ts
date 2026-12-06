@@ -6,7 +6,10 @@ export interface PhaseNoticeCopy {
 }
 
 /** Short guide shown once when a hand phase opens. Not a rule change. */
-export function phaseNotice(phase: Phase, options?: { hasSpecial?: boolean }): PhaseNoticeCopy | null {
+export function phaseNotice(
+  phase: Phase,
+  options?: { hasSpecial?: boolean },
+): PhaseNoticeCopy | null {
   if (phase === 'SPECIAL_TURNS') {
     return {
       title: 'Joker',

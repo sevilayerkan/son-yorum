@@ -121,7 +121,8 @@ describe('disconnections', () => {
 
     await second.until(() => second.room?.ownerId === second.id, 3000);
     await second.until(
-      () => second.events.some((event) => event.type === 'autoActed' && event.playerId === owner.id),
+      () =>
+        second.events.some((event) => event.type === 'autoActed' && event.playerId === owner.id),
       3000,
     );
     expect(second.publicState?.phase).toBe('SPECIAL_TURNS');
@@ -220,6 +221,53 @@ describe('timers', () => {
       await local.pool.end();
     }
   });
+
+  it('BUG-002: preserves the remaining timer through repeated full-room pauses', async () => {
+    const local = await startTestServer();
+    try {
+      const clients = await roomWithPlayers(local.url, 2);
+      const [owner, second] = clients;
+      if (!owner?.session || !second) throw new Error('setup');
+      await owner.must('room:updateSettings', {
+        timers: {
+          specialTurnMs: 10_000,
+          selectionMs: null,
+          attackResponseMs: null,
+          discussionMs: null,
+        },
+      });
+      await sync(clients, await owner.must('game:start', {}));
+      const initialDeadline = owner.publicState?.deadlineAt ?? 0;
+      const initialRemaining = initialDeadline - (Date.now() + local.clock.offset);
+
+      owner.close();
+      second.close();
+      await sleep(50);
+      local.clock.offset += 9_000;
+      const firstReturn = await TestClient.connect(local.url);
+      await firstReturn.resume(owner.session.roomCode, owner.session.token);
+      await firstReturn.until(() => firstReturn.publicState?.deadlineAt !== null);
+      const firstRemaining =
+        (firstReturn.publicState?.deadlineAt ?? 0) - (Date.now() + local.clock.offset);
+      expect(Math.abs(firstRemaining - initialRemaining)).toBeLessThan(300);
+      expect(firstReturn.publicState?.phase).toBe('SPECIAL_TURNS');
+
+      firstReturn.close();
+      await sleep(50);
+      local.clock.offset += 7_000;
+      const secondReturn = await TestClient.connect(local.url);
+      await secondReturn.resume(owner.session.roomCode, owner.session.token);
+      await secondReturn.until(() => secondReturn.publicState?.deadlineAt !== null);
+      const secondRemaining =
+        (secondReturn.publicState?.deadlineAt ?? 0) - (Date.now() + local.clock.offset);
+      expect(Math.abs(secondRemaining - initialRemaining)).toBeLessThan(400);
+      expect(secondReturn.publicState?.phase).toBe('SPECIAL_TURNS');
+      closeAll([secondReturn]);
+    } finally {
+      await local.server.close();
+      await local.pool.end();
+    }
+  });
 });
 
 describe('durability', () => {
@@ -249,6 +297,40 @@ describe('durability', () => {
     } finally {
       await second.server.close();
       await first.pool.end();
+    }
+  });
+
+  it('preserves a finite timer across a graceful server restart', async () => {
+    const first = await startTestServer();
+    const clients = await roomWithPlayers(first.url, 2);
+    const [owner] = clients;
+    if (!owner?.session) throw new Error('setup');
+    await owner.must('room:updateSettings', {
+      timers: {
+        specialTurnMs: 10_000,
+        selectionMs: null,
+        attackResponseMs: null,
+        discussionMs: null,
+      },
+    });
+    await sync(clients, await owner.must('game:start', {}));
+    const before = (owner.publicState?.deadlineAt ?? 0) - (Date.now() + first.clock.offset);
+    closeAll(clients);
+    await first.server.close();
+    first.clock.offset += 20_000;
+
+    const second = await startTestServer({}, { pool: first.pool, clock: first.clock });
+    try {
+      const back = await TestClient.connect(second.url);
+      await back.resume(owner.session.roomCode, owner.session.token);
+      await back.until(() => back.publicState?.deadlineAt !== null);
+      const after = (back.publicState?.deadlineAt ?? 0) - (Date.now() + second.clock.offset);
+      expect(Math.abs(after - before)).toBeLessThan(400);
+      expect(back.publicState?.phase).toBe('SPECIAL_TURNS');
+      closeAll([back]);
+    } finally {
+      await second.server.close();
+      await second.pool.end();
     }
   });
 

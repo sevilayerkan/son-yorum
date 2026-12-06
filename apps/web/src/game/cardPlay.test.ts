@@ -46,7 +46,12 @@ describe('interpretCardClick', () => {
   it('asks for a target before an attack leaves the hand', () => {
     expect(
       interpretCardClick(
-        click({ kind: 'special', effectId: 'attack_two', playable: true, resolvedEffect: 'attack_two' }),
+        click({
+          kind: 'special',
+          effectId: 'attack_two',
+          playable: true,
+          resolvedEffect: 'attack_two',
+        }),
       ),
     ).toEqual({ kind: 'play-special', needsChooser: true });
   });

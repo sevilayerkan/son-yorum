@@ -5,7 +5,7 @@ import type { GameEvent } from './events.js';
 import { removeFromHand } from './phase.js';
 import { isActive, isProtected, isShadowBanned, ownedCardCount } from './players.js';
 import { randomInt } from './rng.js';
-import { completeTurn, revealedEntry, settleSpecial } from './round.js';
+import { completeTurn, invalidateSelection, revealedEntry, settleSpecial } from './round.js';
 import type { CardInstance, CommandContext, GameState, SpecialEffectId } from './types.js';
 
 const SPECIAL_TURN_EFFECTS: ReadonlySet<SpecialEffectId> = new Set([
@@ -115,6 +115,9 @@ export function resolvePlayContext(
   if (state.activeCardUsedBy.includes(actorId)) {
     return engineError('ACTIVE_LIMIT_REACHED', 'Active special card already used this round');
   }
+  if (state.phase === 'SPECIAL_TURNS' && state.turn.actedPlayerIds.includes(actorId)) {
+    return engineError('INVALID_PHASE', 'Special opportunity is already settled');
+  }
   return { card, effect, viaRetweet };
 }
 
@@ -122,9 +125,12 @@ function reservedIds(state: GameState, playerId: string): Set<string> {
   const selection = state.selections[playerId];
   if (selection === undefined || selection.passed) return new Set();
   return new Set(
-    [selection.keyboard?.instanceId, selection.floodId, selection.pinId, ...selection.commentIds].filter(
-      (id): id is string => typeof id === 'string',
-    ),
+    [
+      selection.keyboard?.instanceId,
+      selection.floodId,
+      selection.pinId,
+      ...selection.commentIds,
+    ].filter((id): id is string => typeof id === 'string'),
   );
 }
 
@@ -132,6 +138,7 @@ function requireOwnCards(
   state: GameState,
   command: PlaySpecialCommand,
   count: number,
+  allowReserved = false,
 ): EngineError | undefined {
   const ids = command.cardIds;
   if (!Array.isArray(ids) || ids.length !== count || new Set(ids).size !== count) {
@@ -142,16 +149,11 @@ function requireOwnCards(
     if (id === command.instanceId || cardInHand(state, command.actorId, id) === undefined) {
       return engineError('CARD_NOT_IN_HAND', 'Card is not in your hand');
     }
-    if (reserved.has(id)) {
+    if (!allowReserved && reserved.has(id)) {
       return engineError('INVALID_SELECTION', 'That card is part of your comment');
     }
   }
   return undefined;
-}
-
-function freeCards(state: GameState, playerId: string): string[] {
-  const reserved = reservedIds(state, playerId);
-  return (state.hands[playerId] ?? []).filter((id) => !reserved.has(id));
 }
 
 export function validatePlayPayload(
@@ -169,18 +171,15 @@ export function validatePlayPayload(
     case 'edit':
       return requireOwnCards(state, command, 2);
     case 'unfollow':
-      return requireOwnCards(state, command, 1);
+      return requireOwnCards(state, command, 1, true);
     case 'dm': {
-      const ownFree = freeCards(state, actorId).filter((id) => id !== command.instanceId);
-      if (ownFree.length < 1 || freeCards(state, target).length < 1) {
-        return engineError('NOT_ENOUGH_CARDS', 'Both players need a card that is not a chosen comment');
+      const ownCards = (state.hands[actorId] ?? []).filter((id) => id !== command.instanceId);
+      if (ownCards.length < 1 || (state.hands[target]?.length ?? 0) < 1) {
+        return engineError('NOT_ENOUGH_CARDS', 'Both players need at least one card');
       }
       return undefined;
     }
     case 'hacked':
-      if (reservedIds(state, actorId).size > 0 || reservedIds(state, target).size > 0) {
-        return engineError('INVALID_SELECTION', 'A chosen comment cannot leave the hand');
-      }
       return undefined;
     case 'note': {
       if (!Object.hasOwn(state.table, target)) {
@@ -323,8 +322,8 @@ export function executePlay(
       break;
     }
     case 'dm': {
-      const mine = freeCards(state, actorId);
-      const theirs = freeCards(state, target);
+      const mine = state.hands[actorId] ?? [];
+      const theirs = state.hands[target] ?? [];
       const given = mine[randomInt(state, mine.length)];
       const taken = theirs[randomInt(state, theirs.length)];
       const mineHand = state.hands[actorId] ?? [];
@@ -332,6 +331,8 @@ export function executePlay(
       const i = given === undefined ? -1 : mineHand.indexOf(given);
       const j = taken === undefined ? -1 : theirHand.indexOf(taken);
       if (given !== undefined && taken !== undefined && i >= 0 && j >= 0) {
+        if (reservedIds(state, actorId).has(given)) invalidateSelection(state, actorId);
+        if (reservedIds(state, target).has(taken)) invalidateSelection(state, target);
         mineHand[i] = taken;
         theirHand[j] = given;
       }
@@ -345,12 +346,17 @@ export function executePlay(
     }
     case 'unfollow': {
       const given = command.cardIds ?? [];
+      if (given.some((id) => reservedIds(state, actorId).has(id))) {
+        invalidateSelection(state, actorId);
+      }
       removeFromHand(state, actorId, given);
       state.hands[target]?.push(...given);
       events.push({ type: 'cardGiven', fromId: actorId, toId: target });
       break;
     }
     case 'hacked': {
+      invalidateSelection(state, actorId);
+      invalidateSelection(state, target);
       const mine = state.hands[actorId] ?? [];
       state.hands[actorId] = state.hands[target] ?? [];
       state.hands[target] = mine;
