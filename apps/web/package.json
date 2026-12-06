@@ -11,8 +11,13 @@
     "test": "vitest run --passWithNoTests"
   },
   "dependencies": {
+    "@son-yorum/content": "workspace:*",
+    "@son-yorum/engine": "workspace:*",
+    "@son-yorum/shared": "workspace:*",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "react-router": "8.5.3",
+    "socket.io-client": "4.8.4"
   },
   "devDependencies": {
     "@tailwindcss/vite": "4.3.5",

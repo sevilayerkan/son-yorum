@@ -1,0 +1,199 @@
+import type { GameEvent, PrivateGameView } from '@son-yorum/engine';
+import type {
+  Ack,
+  ClientToServerEvents,
+  MutationEvent,
+  MutationPayload,
+  PublicGameMessage,
+  RoomView,
+  ServerToClientEvents,
+  SessionInfo,
+} from '@son-yorum/shared';
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { io, type Socket } from 'socket.io-client';
+import { errorText } from './labels';
+import { clearSession, saveSession } from './session';
+
+type GameSocket = Socket<ServerToClientEvents, ClientToServerEvents>;
+
+export interface GameApi {
+  room: RoomView | null;
+  table: PublicGameMessage | null;
+  hand: PrivateGameView | null;
+  events: GameEvent[];
+  notice: string | null;
+  closed: string | null;
+  connected: boolean;
+  createRoom: (nickname: string) => Promise<SessionInfo | null>;
+  joinRoom: (code: string, nickname: string) => Promise<SessionInfo | null>;
+  resume: (code: string, token: string) => Promise<boolean>;
+  send: <E extends MutationEvent>(event: E, payload: MutationPayload<E>) => Promise<boolean>;
+  clearNotice: () => void;
+}
+
+interface Bridge {
+  setRoom: (view: RoomView) => void;
+  setTable: (view: PublicGameMessage) => void;
+  setHand: (view: PrivateGameView) => void;
+  pushEvents: (events: GameEvent[]) => void;
+  setNotice: (notice: string | null) => void;
+  setClosed: (closed: string | null) => void;
+  setConnected: (connected: boolean) => void;
+}
+
+const SERVER_URL = import.meta.env.VITE_SERVER_URL ?? 'http://localhost:3001';
+
+let socket: GameSocket | null = null;
+let session: SessionInfo | null = null;
+let version = 0;
+let bridge: Bridge | null = null;
+
+function failMessage(ack: Ack): string {
+  return ack.ok ? '' : errorText(ack.errorCode);
+}
+
+function ensureSocket(): GameSocket {
+  if (socket) return socket;
+  const next: GameSocket = io(SERVER_URL, { autoConnect: true, transports: ['websocket'] });
+  next.on('connect', () => {
+    bridge?.setConnected(true);
+    if (session) {
+      void next.emitWithAck('room:resume', { code: session.roomCode, token: session.token });
+    }
+  });
+  next.on('disconnect', () => {
+    bridge?.setConnected(false);
+  });
+  next.on('connect_error', () => {
+    bridge?.setNotice('Sunucuya bağlanılamadı. Sunucu çalışıyor mu?');
+  });
+  next.on('room:state', (view) => {
+    version = view.version;
+    bridge?.setRoom(view);
+  });
+  next.on('game:publicState', (view) => {
+    bridge?.setTable(view);
+  });
+  next.on('game:privateState', (view) => {
+    bridge?.setHand(view);
+  });
+  next.on('game:event', (message) => {
+    bridge?.pushEvents(message.events);
+  });
+  next.on('room:closed', (reason) => {
+    if (session) clearSession(session.roomCode);
+    session = null;
+    bridge?.setClosed(reason === 'rejected' ? 'Katılım isteğin reddedildi.' : 'Odadan ayrıldın.');
+  });
+  socket = next;
+  return next;
+}
+
+function remember(next: SessionInfo): void {
+  session = next;
+  saveSession(next);
+  bridge?.setClosed(null);
+}
+
+async function createRoom(nickname: string): Promise<SessionInfo | null> {
+  const ack = await ensureSocket().emitWithAck('room:create', { nickname });
+  if (!ack.ok) {
+    bridge?.setNotice(failMessage(ack));
+    return null;
+  }
+  remember(ack);
+  return ack;
+}
+
+async function joinRoom(code: string, nickname: string): Promise<SessionInfo | null> {
+  const ack = await ensureSocket().emitWithAck('room:join', { code, nickname });
+  if (!ack.ok) {
+    bridge?.setNotice(failMessage(ack));
+    return null;
+  }
+  remember(ack);
+  return ack;
+}
+
+async function resume(code: string, token: string): Promise<boolean> {
+  session = { roomCode: code, playerId: '', token, role: 'player' };
+  const ack = await ensureSocket().emitWithAck('room:resume', { code, token });
+  if (!ack.ok) {
+    session = null;
+    clearSession(code);
+    bridge?.setNotice(failMessage(ack));
+    return false;
+  }
+  session = { roomCode: code, playerId: ack.playerId, token, role: 'player' };
+  return true;
+}
+
+async function send<E extends MutationEvent>(event: E, payload: MutationPayload<E>): Promise<boolean> {
+  const current = ensureSocket();
+  const ack: Ack<{ version: number }> = await current.emitWithAck(event as 'game:draw', {
+    commandId: crypto.randomUUID(),
+    expectedVersion: version,
+    payload,
+  } as never);
+  if (!ack.ok) bridge?.setNotice(failMessage(ack));
+  return ack.ok;
+}
+
+function clearNotice(): void {
+  bridge?.setNotice(null);
+}
+
+const GameContext = createContext<GameApi | null>(null);
+
+export function GameProvider({ children }: { children: ReactNode }) {
+  const [room, setRoom] = useState<RoomView | null>(null);
+  const [table, setTable] = useState<PublicGameMessage | null>(null);
+  const [hand, setHand] = useState<PrivateGameView | null>(null);
+  const [events, setEvents] = useState<GameEvent[]>([]);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [closed, setClosed] = useState<string | null>(null);
+  const [connected, setConnected] = useState(false);
+
+  useEffect(() => {
+    bridge = {
+      setRoom,
+      setTable,
+      setHand,
+      pushEvents(incoming) {
+        setEvents((prev) => [...prev, ...incoming].slice(-80));
+      },
+      setNotice,
+      setClosed,
+      setConnected,
+    };
+    ensureSocket();
+    return () => {
+      bridge = null;
+      socket?.disconnect();
+      socket = null;
+    };
+  }, []);
+
+  const api: GameApi = {
+    room,
+    table,
+    hand,
+    events,
+    notice,
+    closed,
+    connected,
+    createRoom,
+    joinRoom,
+    resume,
+    send,
+    clearNotice,
+  };
+
+  return <GameContext.Provider value={api}>{children}</GameContext.Provider>;
+}
+
+export function useGame(): GameApi {
+  const api = useContext(GameContext);
+  if (api === null) throw new Error('useGame outside provider');
+  return api;
+}
