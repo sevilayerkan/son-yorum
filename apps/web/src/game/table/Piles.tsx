@@ -1,0 +1,67 @@
+import type { SpecialEffectId } from '@son-yorum/engine';
+import type { ReactNode } from 'react';
+import { effectName } from '../labels';
+import { CARD_BLURB } from './cardVisual';
+import { CardBack } from './CardBack';
+import { CardFace } from './PlayingCard';
+
+function Stack({ count, children }: { count: number; children?: ReactNode }) {
+  const layers = Math.min(3, Math.max(count, 1));
+  return (
+    <div className="relative h-32 w-24">
+      {count === 0 ? (
+        <div className="grid h-full w-full place-items-center rounded-xl border border-dashed border-white/20 text-xs text-muted">
+          boş
+        </div>
+      ) : (
+        Array.from({ length: layers }, (_, index) => (
+          <div
+            key={index}
+            className="absolute h-28 w-20"
+            style={{ left: index * 4, top: (layers - index) * 3 }}
+          >
+            <CardBack />
+          </div>
+        ))
+      )}
+      {children}
+      {count > 0 ? (
+        <span className="absolute -top-2 -right-2 z-10 grid h-6 min-w-6 place-items-center rounded-full bg-accent px-1 text-xs font-semibold text-table">
+          {count}
+        </span>
+      ) : null}
+    </div>
+  );
+}
+
+/**
+ * Draw pile is card backs. The discard face is the last public special, never a hidden comment.
+ */
+export function Piles({
+  drawCount,
+  discardCount,
+  lastEffect,
+}: {
+  drawCount: number;
+  discardCount: number;
+  lastEffect: SpecialEffectId | null;
+}) {
+  return (
+    <div className="flex w-full items-end justify-center gap-8">
+      <div className="flex flex-col items-center gap-1">
+        <Stack count={drawCount} />
+        <span className="text-xs text-muted">Çekme</span>
+      </div>
+      <div className="flex flex-col items-center gap-1">
+        <Stack count={discardCount}>
+          {lastEffect !== null && discardCount > 0 ? (
+            <div className="absolute top-0 left-1 z-[5] h-28 w-20">
+              <CardFace kind="special" effectId={lastEffect} title={effectName(lastEffect)} body={CARD_BLURB[lastEffect]} />
+            </div>
+          ) : null}
+        </Stack>
+        <span className="text-xs text-muted">{lastEffect !== null && discardCount > 0 ? 'Son açık kart' : 'Atık'}</span>
+      </div>
+    </div>
+  );
+}

@@ -4,7 +4,17 @@ import { interpretCardClick } from '../game/cardPlay';
 import { useGame } from '../game/GameContext';
 import { cardText } from '../game/content';
 import { describeEvent, effectName, phaseName } from '../game/labels';
+import { ActivityLog } from '../game/table/ActivityLog';
+import { CARD_BLURB } from '../game/table/cardVisual';
+import { cueLabel, feelCues, type FeelCue, type PublicSnap } from '../game/table/feel';
+import { phaseNotice } from '../game/table/phaseNotice';
+import { PlayerRail, type SeatCard } from '../game/table/PlayerRail';
+import { Piles } from '../game/table/Piles';
+import { CardFace, PlayingCard } from '../game/table/PlayingCard';
+import { playCue, unlockSound } from '../game/table/sound';
+import { TweetPost } from '../game/table/TweetPost';
 import { RulesContent } from '../site/RulesContent';
+import { CARD_DETAILS } from '../site/cardDetails';
 
 const TARGETED = new Set<SpecialEffectId>([
   'attack_two',
@@ -26,7 +36,7 @@ interface PlayDraft {
 }
 
 export function PlayPage() {
-  const { room, table, hand, events, notice, send, clearNotice } = useGame();
+  const { room, table, hand, events, notice, connected, send, clearNotice } = useGame();
   const [now, setNow] = useState(() => Date.now());
   const [draft, setDraft] = useState<PlayDraft | null>(null);
   const [exchangeOn, setExchangeOn] = useState(false);
@@ -39,6 +49,24 @@ export function PlayPage() {
   const [useKeyboard, setUseKeyboard] = useState(false);
   const [floodId, setFloodId] = useState<string | null>(null);
   const [pinId, setPinId] = useState<string | null>(null);
+  const [motionOn, setMotionOn] = useState(() => {
+    const stored = sessionStorage.getItem('son-yorum:motion');
+    if (stored === 'on') return true;
+    if (stored === 'off') return false;
+    return !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  });
+  const [soundOn, setSoundOn] = useState(() => sessionStorage.getItem('son-yorum:sound') === 'on');
+  const [volume, setVolume] = useState(0.5);
+  const [toast, setToast] = useState<string | null>(null);
+  const [liveCue, setLiveCue] = useState<FeelCue | null>(null);
+  const snapRef = useRef<PublicSnap | null>(null);
+  const eventSeen = useRef<number | null>(null);
+
+  const announce = (cue: FeelCue): void => {
+    setLiveCue(cue);
+    setToast(cueLabel(cue));
+    if (soundOn) playCue(cue, volume);
+  };
 
   useEffect(() => {
     const timer = window.setInterval(() => {
@@ -49,24 +77,70 @@ export function PlayPage() {
     };
   }, []);
 
+  useEffect(() => {
+    if (table === null) return;
+    const next: PublicSnap = {
+      version: table.version,
+      phase: table.phase,
+      tweetContentId: table.tweetContentId,
+      direction: table.direction,
+      attackTotal: table.pendingAttack?.total ?? null,
+      winnerId: table.lastRoundResult?.winnerId ?? null,
+      lastEffect: table.lastEffect,
+    };
+    const cues = feelCues(snapRef.current, next);
+    snapRef.current = next;
+    const cue = cues.at(-1);
+    if (!cue) return;
+    if (motionOn) setLiveCue(cue);
+    setToast(cueLabel(cue));
+    if (soundOn) playCue(cue, volume);
+  }, [table, motionOn, soundOn, volume]);
+
+  useEffect(() => {
+    if (eventSeen.current === null) {
+      eventSeen.current = events.length;
+      return;
+    }
+    const fresh = events.slice(eventSeen.current);
+    eventSeen.current = events.length;
+    if (fresh.some((event) => event.type === 'attackShielded')) {
+      setToast('Linç Savar zinciri iptal etti.');
+      if (soundOn) playCue('direction', volume);
+    } else if (fresh.some((event) => event.type === 'handsSwapped')) {
+      setToast('Eller değişti.');
+    }
+  }, [events, soundOn, volume]);
+
+  useEffect(() => {
+    if (toast === null) return;
+    const timer = window.setTimeout(() => {
+      setToast(null);
+      setLiveCue(null);
+    }, 2400);
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [toast]);
+
   if (room === null || table === null || hand === null) {
     const waiting = room?.members.find((member) => member.id === room.selfId);
     return (
-      <main className="mx-auto flex min-h-screen max-w-lg flex-col justify-center gap-4 px-6">
-        <p className="text-neutral-300">
+      <main className="mx-auto flex min-h-screen max-w-lg flex-col justify-center gap-4 bg-table px-6 text-ink">
+        <p>
           {waiting?.role === 'pending'
             ? 'Onay bekliyorsun. Oda sahibi onaylarsa sonraki turda elin dağıtılır.'
             : table !== null && hand === null
               ? 'Sonraki turda katılırsın. Bu turda elin yok.'
               : 'Masa hazırlanıyor…'}
         </p>
-        {table ? (
-          <p className="text-sm text-neutral-400">
+        {room && table ? (
+          <p className="text-sm text-muted">
             {room.code} · Tur {table.round} · {phaseName(table.phase)}
           </p>
         ) : null}
         {room ? (
-          <button className="btn-ghost w-fit" type="button" onClick={() => { void send('room:leave', {}); }}>
+          <button className="btn-quiet w-fit" type="button" onClick={() => { void send('room:leave', {}); }}>
             Ayrıl
           </button>
         ) : null}
@@ -155,54 +229,108 @@ export function PlayPage() {
     return true;
   };
 
+  const targetIds = new Set<string>();
+  if (draft !== null && TARGETED.has(draft.effect)) {
+    for (const player of table.players) {
+      if (player.id === me || player.status !== 'active') continue;
+      if (draft.effect === 'note' && !table.revealedEntries.some((entry) => entry.playerId === player.id)) continue;
+      targetIds.add(player.id);
+    }
+  } else if (redirectId !== null) {
+    for (const player of table.players) {
+      if (player.id !== me && player.status === 'active') targetIds.add(player.id);
+    }
+  }
+
+  const seats: SeatCard[] = table.players.map((player) => ({
+    id: player.id,
+    nickname: player.nickname,
+    handCount: player.handCount,
+    status: player.status,
+    rank: player.rank,
+    selectionStatus: player.selectionStatus,
+    lastCall: player.lastCall,
+    self: player.id === me,
+    owner: player.id === table.ownerId,
+    turn: table.currentPlayerId === player.id,
+    target: targetIds.has(player.id),
+    disconnected: table.disconnectedPlayerIds.includes(player.id),
+    effect: table.statuses.find((item) => item.playerId === player.id)?.type ?? null,
+  }));
+  const hasSpecial = hand.hand.some((card) => card.kind === 'special');
+  const drawOptional =
+    table.phase === 'SPECIAL_TURNS' && !hasSpecial && allowed.has('passSpecial');
+  const guide = phaseNotice(table.phase, { hasSpecial: !drawOptional });
+
   return (
     <div
-      className={`flex min-h-screen flex-col lg:grid lg:h-screen lg:grid-rows-[minmax(0,1fr)_auto] ${isOwner ? 'lg:grid-cols-[16rem_minmax(0,1fr)_18rem]' : 'lg:grid-cols-[16rem_minmax(0,1fr)]'}`}
+      data-motion={motionOn ? 'on' : 'off'}
+      className={`flex min-h-screen flex-col bg-table text-ink lg:grid lg:h-screen lg:grid-rows-[minmax(0,1fr)_auto] ${isOwner ? 'lg:grid-cols-[16rem_minmax(0,1fr)_18rem]' : 'lg:grid-cols-[16rem_minmax(0,1fr)]'}`}
     >
-      <aside className="order-2 flex gap-2 overflow-x-auto border-b border-neutral-800 p-3 lg:order-none lg:flex-col lg:overflow-y-auto lg:border-r lg:border-b-0">
-        {table.players.map((player) => {
-          const status = table.statuses.find((item) => item.playerId === player.id);
-          const disconnected = table.disconnectedPlayerIds.includes(player.id);
-          return (
-            <div key={player.id} className="min-w-40 rounded-xl border border-neutral-800 p-3 text-sm lg:min-w-0">
-              <p className="font-semibold">
-                {player.nickname}
-                {player.id === me ? ' · sen' : ''}
-                {player.id === table.ownerId ? ' · sahip' : ''}
-              </p>
-              <p className="text-neutral-400">
-                {player.handCount} kart
-                {player.status === 'finished' && player.rank !== null ? ` · ${String(player.rank)}.` : ''}
-                {player.status === 'left' ? ' · ayrıldı' : ''}
-                {table.currentPlayerId === player.id ? ' · sıra' : ''}
-                {player.selectionStatus === 'locked' ? ' · kilitli' : ''}
-                {player.selectionStatus === 'passed' ? ' · pas' : ''}
-                {player.lastCall === 'called' ? ' · Son Yorum' : ''}
-                {disconnected ? ' · kopuk' : ''}
-                {status?.type === 'blocked' ? ' · engelli' : ''}
-                {status?.type === 'shadowBanned' ? ' · gölge ban' : ''}
-                {status?.type === 'verified' ? ' · mavi tik' : ''}
-              </p>
-            </div>
-          );
-        })}
-      </aside>
+      {toast ? (
+        <p className="pointer-events-none fixed top-4 left-1/2 z-40 -translate-x-1/2 rounded-full bg-elevated px-4 py-2 text-sm text-ink shadow" role="status">
+          {toast}
+        </p>
+      ) : null}
+      <PlayerRail seats={seats} connected={connected} />
 
-      <section className="order-1 flex flex-col gap-4 p-4 lg:order-none lg:overflow-y-auto">
+      <main className="order-1 flex min-w-0 flex-col gap-4 p-4 lg:order-none lg:overflow-y-auto">
         <header className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <p className="text-sm text-purple-300">
-              {room.code} · Tur {table.round} · {phaseName(table.phase)} · yön {table.direction === 1 ? 'düz' : 'ters'}
+            <p className="flex flex-wrap items-center gap-2 text-sm text-accent">
+              <span>{room.code}</span>
+              <span>Tur {table.round}</span>
+              <span className="rounded-full bg-accent px-2 py-0.5 text-xs font-semibold text-table">{phaseName(table.phase)}</span>
+              <span>yön {table.direction === 1 ? 'düz' : 'ters'}</span>
             </p>
-            <p className="text-sm text-neutral-400">
-              Çekme destesi {table.drawPileCount} · Atık {table.discardPileCount}
-              {secondsLeft === null ? '' : ` · ${String(secondsLeft)} sn`}
+            <p className="text-sm text-muted">
+              {secondsLeft === null ? 'Süre yok' : `${String(secondsLeft)} sn`}
               {room.paused ? ' · oda duraklatıldı' : ''}
+              {connected ? '' : ' · bağlantı yok'}
             </p>
           </div>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap items-center justify-end gap-2">
             <button
-              className="btn-ghost"
+              className="btn-quiet"
+              type="button"
+              aria-pressed={motionOn}
+              onClick={() => {
+                const next = !motionOn;
+                setMotionOn(next);
+                sessionStorage.setItem('son-yorum:motion', next ? 'on' : 'off');
+              }}
+            >
+              Animasyon
+            </button>
+            <button
+              className="btn-quiet"
+              type="button"
+              aria-pressed={soundOn}
+              onClick={() => {
+                const next = !soundOn;
+                setSoundOn(next);
+                sessionStorage.setItem('son-yorum:sound', next ? 'on' : 'off');
+                if (next) unlockSound();
+              }}
+            >
+              Ses
+            </button>
+            {soundOn ? (
+              <input
+                className="w-20"
+                type="range"
+                min="0"
+                max="1"
+                step="0.1"
+                value={volume}
+                aria-label="Ses düzeyi"
+                onChange={(event) => {
+                  setVolume(Number(event.target.value));
+                }}
+              />
+            ) : null}
+            <button
+              className="btn-quiet"
               type="button"
               onClick={() => {
                 rulesRef.current?.showModal();
@@ -210,28 +338,33 @@ export function PlayPage() {
             >
               Kurallar
             </button>
-            <button className="btn-ghost" type="button" onClick={() => { void send('room:leave', {}); }}>
+            <button className="btn-quiet" type="button" onClick={() => { void send('room:leave', {}); }}>
               Ayrıl
             </button>
           </div>
         </header>
+        {guide ? (
+          <p className="mx-auto w-fit max-w-full rounded-full bg-elevated px-3 py-1 text-center text-sm text-ink" role="status">
+            {guide.body}
+          </p>
+        ) : null}
 
         {room.ownerId === me
           ? room.members
               .filter((member) => member.role === 'pending')
               .map((member) => (
-                <div key={member.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-neutral-800 p-3 text-sm">
+                <div key={member.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-surface p-3 text-sm">
                   <p>{member.nickname} sonraki tur için onay bekliyor.</p>
                   <span className="flex gap-2">
                     <button
-                      className="btn-primary px-3 py-1"
+                      className="btn-play px-3 py-1"
                       type="button"
                       onClick={() => { void send('room:approve', { playerId: member.id }); }}
                     >
                       Onayla
                     </button>
                     <button
-                      className="btn-ghost px-3 py-1"
+                      className="btn-quiet px-3 py-1"
                       type="button"
                       onClick={() => { void send('room:reject', { playerId: member.id }); }}
                     >
@@ -242,40 +375,50 @@ export function PlayPage() {
               ))
           : null}
 
-        <article className="rounded-2xl border border-neutral-700 bg-neutral-900 p-4">
-          <p className="text-xs tracking-widest text-neutral-500">TWEET</p>
-          <p className="mt-2 text-lg">{table.tweetContentId ? cardText(table.tweetContentId) : 'Tweet yok'}</p>
-        </article>
+        <div className={motionOn && liveCue === 'tweet' ? 'tweet-swap' : ''}>
+          <TweetPost text={table.tweetContentId ? cardText(table.tweetContentId) : 'Tweet yok'} round={table.round} />
+        </div>
+        <div className={motionOn && (liveCue === 'play' || liveCue === 'deal') ? 'pile-face' : ''}>
+          <Piles drawCount={table.drawPileCount} discardCount={table.discardPileCount} lastEffect={table.lastEffect} />
+        </div>
 
         {table.pendingAttack ? (
-          <p className="rounded-xl border border-red-800 bg-red-950/40 p-3 text-sm">
+          <p className={`rounded-xl border border-attack bg-elevated p-3 text-center text-sm ${motionOn && liveCue === 'attack' ? 'pile-face' : ''}`}>
             Saldırı: {nameOf(table.pendingAttack.initiatorId)} → {nameOf(table.pendingAttack.targetId)} (+
             {table.pendingAttack.total})
           </p>
         ) : null}
 
         {table.noteTargetId ? (
-          <p className="rounded-xl border border-amber-800 p-3 text-sm">
+          <p className="rounded-xl bg-surface p-3 text-sm">
             {nameOf(table.noteTargetId)} yeni bir yorum seçecek.
           </p>
         ) : null}
 
         {table.revealedEntries.length > 0 ? (
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className={`grid gap-3 sm:grid-cols-2 ${motionOn && liveCue === 'reveal' ? 'reveal-in' : ''}`}>
             {table.revealedEntries.map((entry) => (
-              <article key={entry.playerId} className="rounded-xl border border-neutral-800 p-3">
+              <article key={entry.playerId} className="rounded-xl bg-surface p-3">
                 <p className="mb-2 text-sm font-semibold">{nameOf(entry.playerId)}</p>
-                {entry.keyboardText ? <p>{entry.keyboardText}</p> : null}
-                {entry.cards.map((card) => (
-                  <p key={card.instanceId}>{cardText(card.contentId)}</p>
-                ))}
-                <p className="mt-2 text-xs text-neutral-500">
+                <div className="flex flex-wrap gap-2">
+                  {entry.keyboardText ? (
+                    <div className="h-44 w-36">
+                      <CardFace kind="special" effectId="keyboard" title="Klavye delikanlısı" body={entry.keyboardText} />
+                    </div>
+                  ) : null}
+                  {entry.cards.map((card) => (
+                    <div key={card.instanceId} className="h-44 w-36">
+                      <CardFace kind="comment" title={cardText(card.contentId)} body="" />
+                    </div>
+                  ))}
+                </div>
+                <p className="mt-2 text-xs text-muted">
                   {entry.flood ? 'Flood · ' : ''}
                   {entry.pinned ? 'Sabitlendi' : ''}
                 </p>
                 {allowed.has('chooseWinner') ? (
                   <button
-                    className="btn-primary mt-2 px-3 py-1"
+                    className="btn-play mt-2 px-3 py-1"
                     type="button"
                     onClick={() => { void send('game:chooseWinner', { winnerId: entry.playerId }); }}
                   >
@@ -288,195 +431,28 @@ export function PlayPage() {
         ) : null}
 
         {table.lastRoundResult ? (
-          <p className="text-sm text-neutral-300">
+          <p className={`text-center text-sm text-ink ${motionOn && liveCue === 'winner' ? 'pile-face' : ''}`}>
             Son tur:{' '}
             {table.lastRoundResult.winnerId ? `${nameOf(table.lastRoundResult.winnerId)} kazandı` : 'kazanan yok'}
           </p>
         ) : null}
+      </main>
 
+      {isOwner ? <ActivityLog lines={events.map((event) => describeEvent(event, nameOf))} /> : null}
+
+      <section className={`order-4 min-w-0 border-t border-white/10 bg-surface p-3 ${isOwner ? 'lg:col-span-3' : 'lg:col-span-2'}`}>
         {notice ? (
-          <p className="text-sm text-red-300" role="alert">
+          <p className="mb-2 rounded-xl border border-attack px-3 py-2 text-sm text-ink" role="alert">
             {notice}
           </p>
         ) : null}
-
-        <div className="flex flex-wrap gap-2">
-          {allowed.has('drawCard') ? (
-            <button className="btn-primary" type="button" onClick={() => { void send('game:draw', {}); }}>
-              Çek
-            </button>
-          ) : null}
-          {allowed.has('passSpecial') ? (
-            <button className="btn-ghost" type="button" onClick={() => { void send('game:passSpecial', {}); }}>
-              Pas
-            </button>
-          ) : null}
-          {allowed.has('passNote') ? (
-            <button className="btn-ghost" type="button" onClick={() => { void send('game:passNote', {}); }}>
-              Not oynama
-            </button>
-          ) : null}
-          {allowed.has('exchangeSpecial') ? (
-            <button className="btn-ghost" type="button" onClick={() => {
-                setExchangeOn((on) => !on);
-              }}>
-              Takas
-            </button>
-          ) : null}
-          {allowed.has('selectComment') && (useKeyboard || floodId !== null || comments.length > 0) ? (
-            <button className="btn-primary" type="button" onClick={() => { commitSelection(comments); }}>
-              Yorumu oyna
-            </button>
-          ) : null}
-          {allowed.has('passComment') ? (
-            <button className="btn-ghost" type="button" onClick={() => { void send('game:passComment', {}); }}>
-              Yorum pas
-            </button>
-          ) : null}
-          {allowed.has('callLast') ? (
-            <button className="btn-primary" type="button" onClick={() => { void send('game:callLast', {}); }}>
-              Son Yorum!
-            </button>
-          ) : null}
-          {allowed.has('reportLast') ? (
-            <button className="btn-ghost" type="button" onClick={() => {
-                setReporting((value) => !value);
-              }}>
-              Son Yorum ihbarı
-            </button>
-          ) : null}
-          {allowed.has('skipWinner') ? (
-            <button className="btn-ghost" type="button" onClick={() => { void send('game:skipWinner', {}); }}>
-              Kazanan yok
-            </button>
-          ) : null}
-          {allowed.has('nextRound') ? (
-            <button className="btn-primary" type="button" onClick={() => { void send('game:nextRound', {}); }}>
-              Sonraki tur
-            </button>
-          ) : null}
-          {allowed.has('respondAttack') ? (
-            <button className="btn-primary" type="button" onClick={() => { void send('game:attackRespond', { action: 'accept' }); }}>
-              Saldırıyı kabul et
-            </button>
-          ) : null}
-        </div>
-
-        {reporting ? (
-          <div className="rounded-xl border border-amber-800 p-3 text-sm">
-            <p className="mb-2">Yanlış ihbar 2 kart çektirir.</p>
-            <div className="flex flex-wrap gap-2">
-              {table.players
-                .filter((player) => player.id !== me && player.status === 'active')
-                .map((player) => (
-                  <button
-                    key={player.id}
-                    className="btn-ghost"
-                    type="button"
-                    onClick={() => {
-                      void send('game:reportLast', { targetId: player.id }).then(() => {
-                        setReporting(false);
-                      });
-                    }}
-                  >
-                    {player.nickname}
-                  </button>
-                ))}
-            </div>
-          </div>
-        ) : null}
-
-        {exchangeOn ? <p className="text-sm text-neutral-300">Takas etmek için bir özel karta bas.</p> : null}
-
-        {allowed.has('selectComment') ? (
-          <div className="flex flex-col gap-2 text-sm">
-            {hand.hand.some((card) => card.effectId === 'keyboard') ? (
-              <label className="flex flex-col gap-1">
-                <span>
-                  <input
-                    type="checkbox"
-                    checked={useKeyboard}
-                    onChange={(e) => {
-                      setUseKeyboard(e.target.checked);
-                      setComments([]);
-                    }}
-                  />{' '}
-                  Klavye delikanlısı (kendi yorumun)
-                </span>
-                {useKeyboard ? (
-                  <textarea
-                    className="field min-h-20"
-                    maxLength={200}
-                    value={keyboardText}
-                    onChange={(e) => {
-                      setKeyboardText(e.target.value);
-                    }}
-                  />
-                ) : null}
-              </label>
-            ) : null}
-            {hand.hand.some((card) => card.effectId === 'flood') ? (
-              <label>
-                <input
-                  type="checkbox"
-                  checked={floodId !== null}
-                  onChange={(e) => {
-                    const card = hand.hand.find((item) => item.effectId === 'flood');
-                    setFloodId(e.target.checked && card ? card.instanceId : null);
-                    setComments([]);
-                  }}
-                />{' '}
-                Flood (iki yorum)
-              </label>
-            ) : null}
-            {hand.hand.some((card) => card.effectId === 'pin') ? (
-              <label>
-                <input
-                  type="checkbox"
-                  checked={pinId !== null}
-                  onChange={(e) => {
-                    const card = hand.hand.find((item) => item.effectId === 'pin');
-                    setPinId(e.target.checked && card ? card.instanceId : null);
-                  }}
-                />{' '}
-                Başa sabitle
-              </label>
-            ) : null}
-          </div>
-        ) : null}
-
-      </section>
-
-      {isOwner ? (
-        <aside className="order-3 max-h-48 overflow-y-auto border-t border-neutral-800 p-3 text-sm lg:order-none lg:max-h-none lg:border-t-0 lg:border-l">
-          <h2 className="mb-2 font-semibold">Olaylar</h2>
-          <ul className="flex flex-col gap-1 text-neutral-300">
-            {events.map((event, index) => (
-              <li key={`${event.type}-${String(index)}`}>{describeEvent(event, nameOf)}</li>
-            ))}
-          </ul>
-        </aside>
-      ) : null}
-
-      <section className={`order-4 border-t border-neutral-800 bg-neutral-950 p-3 ${isOwner ? 'lg:col-span-3' : 'lg:col-span-2'}`}>
-        {table.phase === 'SPECIAL_TURNS' ? (
-          <p className="mb-3 rounded-xl border border-purple-800 bg-purple-950/50 p-3 text-sm" role="status">
-            Mor kart ve yeşil yorum elden atılır. Sıra yok; istediğin karta bas. Yorum gizli kalır.
-            Mor kart oynamayacaksan Pas.
-          </p>
-        ) : null}
-        {table.phase === 'COMMENT_SELECTION' ? (
-          <p className="mb-3 rounded-xl border border-emerald-800 bg-emerald-950/40 p-3 text-sm" role="status">
-            Özel kartlar bitti. Yorumunu henüz atmadıysan yeşil karta bas, ya da yorum pas geç.
-          </p>
-        ) : null}
         {hint ? (
-          <p className="mb-2 text-sm text-amber-200" role="status">
+          <p className="mb-2 text-sm text-accent" role="status">
             {hint}
           </p>
         ) : null}
         {draft ? (
-          <div className="mb-3 rounded-xl border border-purple-800 p-3 text-sm">
+          <div className="mb-3 rounded-xl bg-elevated p-3 text-sm">
             <p className="mb-2 font-semibold">{effectName(draft.effect)}</p>
             {draft.effect === 'edit' ? <p>Elinde iki kart daha seç.</p> : null}
             {draft.effect === 'unfollow' ? <p>Bir kart ve bir hedef seç.</p> : null}
@@ -488,7 +464,7 @@ export function PlayPage() {
                   .map((player) => (
                     <button
                       key={player.id}
-                      className={draft.targetId === player.id ? 'btn-primary' : 'btn-ghost'}
+                      className={draft.targetId === player.id ? 'btn-play' : 'btn-quiet'}
                       type="button"
                       onClick={() => {
                         setDraft({ ...draft, targetId: player.id, noteCommentId: null });
@@ -506,7 +482,7 @@ export function PlayPage() {
                   ?.cards.map((card) => (
                     <button
                       key={card.instanceId}
-                      className={draft.noteCommentId === card.instanceId ? 'btn-primary' : 'btn-ghost'}
+                      className={draft.noteCommentId === card.instanceId ? 'btn-play' : 'btn-quiet'}
                       type="button"
                       onClick={() => {
                         setDraft({ ...draft, noteCommentId: card.instanceId });
@@ -518,11 +494,11 @@ export function PlayPage() {
               </div>
             ) : null}
             <div className="mt-3 flex gap-2">
-              <button className="btn-primary" type="button" disabled={!playReady()} onClick={confirmPlay}>
+              <button className="btn-play" type="button" disabled={!playReady()} onClick={confirmPlay}>
                 Oyna
               </button>
               <button
-                className="btn-ghost"
+                className="btn-quiet"
                 type="button"
                 onClick={() => {
                   setDraft(null);
@@ -533,28 +509,180 @@ export function PlayPage() {
             </div>
           </div>
         ) : null}
-        <div className="flex gap-2 overflow-x-auto pb-2">
-          {hand.hand.map((card) => {
+
+        {allowed.has('selectComment') && useKeyboard ? (
+          <label className="mx-auto mb-3 flex w-full max-w-lg flex-col gap-1 text-center text-sm">
+            Klavye delikanlısı
+            <textarea
+              className="field min-h-20"
+              maxLength={200}
+              value={keyboardText}
+              onChange={(e) => {
+                setKeyboardText(e.target.value);
+              }}
+            />
+          </label>
+        ) : null}
+        {floodId ? <p className="mb-2 text-center text-sm text-ink">Flood: iki yorum seç.</p> : null}
+        {pinId ? <p className="mb-2 text-center text-sm text-ink">Başa sabitle seçili.</p> : null}
+
+        <div className="mb-3 flex flex-wrap justify-center gap-2">
+          {allowed.has('passSpecial') && drawOptional ? (
+            <button className="btn-play" type="button" onClick={() => { void send('game:passSpecial', {}); }}>
+              Pas
+            </button>
+          ) : null}
+          {allowed.has('drawCard') ? (
+            <button
+              className={drawOptional ? 'btn-quiet' : 'btn-play'}
+              type="button"
+              onClick={() => {
+                void send('game:draw', {}).then((ok) => {
+                  if (ok) announce('draw');
+                });
+              }}
+            >
+              Çek
+            </button>
+          ) : null}
+          {allowed.has('passSpecial') && !drawOptional ? (
+            <button className="btn-quiet" type="button" onClick={() => { void send('game:passSpecial', {}); }}>
+              Pas
+            </button>
+          ) : null}
+          {allowed.has('passNote') ? (
+            <button className="btn-quiet" type="button" onClick={() => { void send('game:passNote', {}); }}>
+              Not oynama
+            </button>
+          ) : null}
+          {allowed.has('exchangeSpecial') ? (
+            <button className="btn-quiet" type="button" onClick={() => {
+                setExchangeOn((on) => !on);
+              }}>
+              Takas
+            </button>
+          ) : null}
+          {allowed.has('selectComment') && (useKeyboard || floodId !== null || comments.length > 0) ? (
+            <button className="btn-play" type="button" onClick={() => { commitSelection(comments); }}>
+              Yorumu oyna
+            </button>
+          ) : null}
+          {allowed.has('passComment') ? (
+            <button className="btn-quiet" type="button" onClick={() => { void send('game:passComment', {}); }}>
+              Yorum pas
+            </button>
+          ) : null}
+          {allowed.has('callLast') ? (
+            <button className="btn-play" type="button" onClick={() => { void send('game:callLast', {}); }}>
+              Son Yorum!
+            </button>
+          ) : null}
+          {allowed.has('reportLast') ? (
+            <button className="btn-quiet" type="button" onClick={() => {
+                setReporting((value) => !value);
+              }}>
+              Son Yorum ihbarı
+            </button>
+          ) : null}
+          {allowed.has('skipWinner') ? (
+            <button className="btn-quiet" type="button" onClick={() => { void send('game:skipWinner', {}); }}>
+              Kazanan yok
+            </button>
+          ) : null}
+          {allowed.has('nextRound') ? (
+            <button className="btn-play" type="button" onClick={() => { void send('game:nextRound', {}); }}>
+              Sonraki tur
+            </button>
+          ) : null}
+          {allowed.has('respondAttack') ? (
+            <button className="btn-play" type="button" onClick={() => { void send('game:attackRespond', { action: 'accept' }); }}>
+              Saldırıyı kabul et
+            </button>
+          ) : null}
+        </div>
+
+        {reporting ? (
+          <div className="mb-3 rounded-xl bg-elevated p-3 text-sm">
+            <p className="mb-2">Yanlış ihbar 2 kart çektirir.</p>
+            <div className="flex flex-wrap gap-2">
+              {table.players
+                .filter((player) => player.id !== me && player.status === 'active')
+                .map((player) => (
+                  <button
+                    key={player.id}
+                    className="btn-quiet"
+                    type="button"
+                    onClick={() => {
+                      void send('game:reportLast', { targetId: player.id }).then(() => {
+                        setReporting(false);
+                      });
+                    }}
+                  >
+                    {player.nickname}
+                  </button>
+                ))}
+            </div>
+          </div>
+        ) : null}
+
+        {exchangeOn ? <p className="mb-2 text-sm text-muted">Takas etmek için bir özel karta bas.</p> : null}
+
+        <div className="hand-fan">
+          {hand.hand.map((card, index) => {
             const playable = hand.playableSpecialIds.includes(card.instanceId);
             const selected =
               comments.includes(card.instanceId) ||
               draft?.cardIds.includes(card.instanceId) === true ||
-              draft?.instanceId === card.instanceId;
-            const label = card.kind === 'comment' ? 'Yorum' : effectName(card.effectId ?? 'retweet');
+              draft?.instanceId === card.instanceId ||
+              floodId === card.instanceId ||
+              pinId === card.instanceId ||
+              (useKeyboard && card.effectId === 'keyboard');
+            const pickingExtra =
+              draft !== null &&
+              (draft.effect === 'edit' || draft.effect === 'unfollow') &&
+              card.instanceId !== draft.instanceId;
+            const action = interpretCardClick({
+              kind: card.kind,
+              ...(card.effectId === undefined ? {} : { effectId: card.effectId }),
+              playable,
+              resolvedEffect: resolvedEffect(card),
+              selecting: allowed.has('selectComment'),
+              multiComment: floodId !== null,
+              keyboardOn: useKeyboard,
+              exchangeOn,
+              pinDiscard: allowed.has('pinDiscard'),
+              reselectComment: allowed.has('reselectComment'),
+              respondAttack: allowed.has('respondAttack'),
+            });
+            const title = card.kind === 'comment' ? cardText(card.contentId) : effectName(card.effectId ?? 'retweet');
+            const spoken = card.kind === 'special' && card.effectId !== undefined ? `${title}. ${CARD_DETAILS[card.effectId]}` : title;
+            const body = card.kind === 'special' && card.effectId !== undefined ? CARD_BLURB[card.effectId] : '';
+            const selectionTool =
+              allowed.has('selectComment') &&
+              !exchangeOn &&
+              !allowed.has('pinDiscard') &&
+              !allowed.has('reselectComment') &&
+              !allowed.has('respondAttack') &&
+              (card.effectId === 'flood' || card.effectId === 'pin' || card.effectId === 'keyboard');
+            const spread = hand.hand.length > 8 ? 1.5 : 3;
             return (
-              <button
+              <PlayingCard
                 key={card.instanceId}
-                type="button"
-                className={`w-36 shrink-0 rounded-xl border p-3 text-left text-sm ${
-                  card.effectId === 'attack_two' || card.effectId === 'attack_four'
-                    ? 'border-red-800 bg-red-950/40'
-                    : card.kind === 'comment'
-                      ? 'border-emerald-800 bg-emerald-950/40'
-                      : 'border-purple-800 bg-purple-950/30'
-                } ${selected ? 'ring-2 ring-purple-300' : ''}`}
+                kind={card.kind}
+                {...(card.effectId === undefined ? {} : { effectId: card.effectId })}
+                title={title}
+                body={body}
+                spoken={spoken}
+                selected={selected}
+                quiet={!selectionTool && !pickingExtra && action.kind === 'ignore'}
+                fan={(index - (hand.hand.length - 1) / 2) * spread}
                 onClick={() => {
                   setHint(null);
-                  if (draft && (draft.effect === 'edit' || draft.effect === 'unfollow') && card.instanceId !== draft.instanceId) {
+                  if (
+                    draft !== null &&
+                    (draft.effect === 'edit' || draft.effect === 'unfollow') &&
+                    card.instanceId !== draft.instanceId
+                  ) {
                     const limit = draft.effect === 'edit' ? 2 : 1;
                     const next = draft.cardIds.includes(card.instanceId)
                       ? draft.cardIds.filter((id) => id !== card.instanceId)
@@ -562,19 +690,22 @@ export function PlayPage() {
                     setDraft({ ...draft, cardIds: next });
                     return;
                   }
-                  const action = interpretCardClick({
-                    kind: card.kind,
-                    ...(card.effectId === undefined ? {} : { effectId: card.effectId }),
-                    playable,
-                    resolvedEffect: resolvedEffect(card),
-                    selecting: allowed.has('selectComment'),
-                    multiComment: floodId !== null,
-                    keyboardOn: useKeyboard,
-                    exchangeOn,
-                    pinDiscard: allowed.has('pinDiscard'),
-                    reselectComment: allowed.has('reselectComment'),
-                    respondAttack: allowed.has('respondAttack'),
-                  });
+                  if (selectionTool && card.effectId === 'flood') {
+                    setUseKeyboard(false);
+                    setFloodId((current) => (current === card.instanceId ? null : card.instanceId));
+                    setComments([]);
+                    return;
+                  }
+                  if (selectionTool && card.effectId === 'pin') {
+                    setPinId((current) => (current === card.instanceId ? null : card.instanceId));
+                    return;
+                  }
+                  if (selectionTool && card.effectId === 'keyboard') {
+                    setUseKeyboard((on) => !on);
+                    setFloodId(null);
+                    setComments([]);
+                    return;
+                  }
                   switch (action.kind) {
                     case 'exchange':
                       void send('game:exchange', { instanceId: card.instanceId }).then((ok) => {
@@ -621,10 +752,7 @@ export function PlayPage() {
                     }
                   }
                 }}
-              >
-                <span className="block text-xs text-neutral-400">{label}</span>
-                <span className="mt-2 block">{card.kind === 'special' ? label : cardText(card.contentId)}</span>
-              </button>
+              />
             );
           })}
         </div>
@@ -636,7 +764,7 @@ export function PlayPage() {
               .map((player) => (
                 <button
                   key={player.id}
-                  className="btn-ghost"
+                  className="btn-quiet"
                   type="button"
                   onClick={() =>
                     void send('game:attackRespond', {
@@ -656,11 +784,11 @@ export function PlayPage() {
         {allowed.has('pinDiscard') ? <p className="mt-2 text-sm">Başa sabitle kazandın: atacağın karta bas.</p> : null}
         {allowed.has('reselectComment') ? <p className="mt-2 text-sm">Yeni yorumun için bir yorum kartına bas.</p> : null}
       </section>
-      <dialog ref={rulesRef} className="w-[min(40rem,calc(100%-2rem))] rounded-2xl border border-neutral-700 bg-neutral-950 p-6 text-neutral-100">
+      <dialog ref={rulesRef} className="w-[min(40rem,calc(100%-2rem))] rounded-2xl border border-white/10 bg-table p-6 text-ink">
         <h2 className="mb-4 text-2xl font-bold">Kurallar</h2>
         <RulesContent />
         <form method="dialog" className="mt-6">
-          <button className="btn-primary" type="submit">
+          <button className="btn-play" type="submit">
             Kapat
           </button>
         </form>

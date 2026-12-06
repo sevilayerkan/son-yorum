@@ -1,5 +1,18 @@
 @import 'tailwindcss';
 
+@theme {
+  --color-table: #13121d;
+  --color-surface: #232130;
+  --color-elevated: #2b2939;
+  --color-accent: #b69aff;
+  --color-comment: #286c57;
+  --color-attack: #a33e49;
+  --color-defense: #346b99;
+  --color-utility: #694b99;
+  --color-ink: #f5f3fa;
+  --color-muted: #a9a4bc;
+}
+
 @utility btn-primary {
   @apply inline-flex items-center justify-center rounded-xl bg-purple-600 px-4 py-2 font-semibold text-white hover:bg-purple-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-300 disabled:opacity-50;
 }
@@ -8,12 +21,81 @@
   @apply inline-flex items-center justify-center rounded-xl border border-neutral-700 px-4 py-2 font-semibold text-neutral-100 hover:bg-neutral-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-300 disabled:opacity-50;
 }
 
+@utility btn-play {
+  @apply inline-flex items-center justify-center rounded-xl bg-accent px-4 py-2 font-semibold text-table hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-50;
+}
+
+@utility btn-quiet {
+  @apply inline-flex items-center justify-center rounded-xl border border-white/15 bg-elevated px-4 py-2 font-semibold text-ink hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-50;
+}
+
 @utility field {
   @apply rounded-xl border border-neutral-700 bg-neutral-900 px-3 py-2 text-neutral-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-300;
 }
 
+.hand-fan {
+  display: flex;
+  max-width: 100%;
+  justify-content: safe center;
+  overflow-x: auto;
+  padding: 0.75rem 0.25rem 0.5rem;
+}
+
+.hand-fan > * + * {
+  margin-left: 0.5rem;
+}
+
+@media (min-width: 64rem) {
+  .hand-fan > * + * {
+    margin-left: -0.65rem;
+  }
+}
+
+[data-motion='on'] .hand-card {
+  transform: rotate(calc(var(--fan) * 1deg));
+  transition: transform 180ms;
+}
+
+[data-motion='on'] .hand-card:hover,
+[data-motion='on'] .hand-card:focus-visible {
+  transform: rotate(0deg) translateY(-1.15rem) scale(1.08);
+}
+
+[data-motion='on'] .pile-face {
+  animation: card-in 420ms ease;
+}
+
+[data-motion='on'] .tweet-swap {
+  animation: card-in 420ms ease;
+}
+
+[data-motion='on'] .reveal-in {
+  animation: card-flip 520ms ease;
+}
+
+@keyframes card-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes card-flip {
+  from {
+    transform: rotateY(90deg);
+  }
+  to {
+    transform: none;
+  }
+}
+
 dialog {
   color: inherit;
+  margin: auto;
   max-height: calc(100vh - 2rem);
   overflow: auto;
 }
