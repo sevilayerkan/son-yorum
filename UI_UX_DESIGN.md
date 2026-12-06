@@ -1,5 +1,5 @@
 # UI/UX
-Onaylanan masaüstü düzeni: koyu oyun masası, sol oyuncular, merkez tweet ve desteler, sağ olay geçmişi, alt el ve hamle butonları. Mor vurgu; yorum yeşil, saldırı kırmızı, özel efekt mor/mavi; renk tek başına anlam taşımaz.
+Onaylanan masaüstü düzeni: koyu oyun masası, sol oyuncular, merkez tweet ve desteler, sağ olay geçmişi (yalnız oda sahibi), alt el ve hamle butonları. Mor vurgu; yorum yeşil, saldırı kırmızı, özel efekt mor/mavi; renk tek başına anlam taşımaz.
 
 ```
 + SON YORUM! ---------------- Tur / Oda / Ayarlar +

@@ -354,7 +354,7 @@ export class RoomManager {
         if (!isPlayer || publicMessage === null) continue;
         channel.emit(socketId, 'game:publicState', publicMessage);
         if (privateView) channel.emit(socketId, 'game:privateState', privateView);
-        if (events.length > 0) {
+        if (events.length > 0 && member.id === room.ownerId) {
           channel.emit(socketId, 'game:event', { version: room.version, events });
         }
       }

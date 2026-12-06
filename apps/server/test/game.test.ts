@@ -146,6 +146,7 @@ describe('game over sockets', () => {
     await owner.until(() => owner.publicState?.round === 2);
     expect(owner.publicState?.currentPlayerId).toBeNull();
     expect(owner.events.some((e) => e.type === 'winnerChosen')).toBe(true);
+    expect(second.events).toEqual([]);
     closeAll(clients);
   });
 

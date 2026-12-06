@@ -4,7 +4,7 @@ import type pg from 'pg';
 import { createAppServer } from './app.js';
 import type { ServerConfig } from './config.js';
 import { migrate } from './persistence/db.js';
-import { insertFeedback } from './persistence/feedback.js';
+import { deleteExpiredFeedback, insertFeedback } from './persistence/feedback.js';
 import { RoomStore } from './persistence/store.js';
 import { RoomManager } from './rooms/manager.js';
 import { KeyedRateLimiter } from './security/rateLimit.js';
@@ -53,8 +53,9 @@ export async function startServer(options: StartOptions): Promise<RunningServer>
   await manager.markAllEmpty();
 
   const sweepTimer = setInterval(() => {
-    manager.sweep().catch((error: unknown) => {
-      console.error('Room sweep failed', error instanceof Error ? error.message : error);
+    const now = new Date(options.now?.() ?? Date.now());
+    Promise.all([manager.sweep(), deleteExpiredFeedback(pool, now)]).catch((error: unknown) => {
+      console.error('Sweep failed', error instanceof Error ? error.message : error);
     });
   }, config.sweepIntervalMs);
   sweepTimer.unref();

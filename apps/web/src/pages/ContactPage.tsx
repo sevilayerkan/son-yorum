@@ -1,3 +1,4 @@
+import { DEVELOPER_EMAIL, DEVELOPER_SITE, FEEDBACK_RETENTION_DAYS } from '@son-yorum/shared';
 import { useState, type SubmitEvent } from 'react';
 import { SERVER_URL } from '../game/serverUrl';
 import { PageTitle, SiteLayout } from '../site/SiteLayout';
@@ -28,7 +29,9 @@ export function ContactPage() {
     })
       .then((response) => {
         if (response.status === 201) {
-          setResult('Mesaj veritabanına kaydedildi. Bir e-posta adresine gönderilmedi.');
+          setResult(
+            `Mesaj ${String(FEEDBACK_RETENTION_DAYS)} gün saklanır. E-posta kutusuna gönderilmedi.`,
+          );
           setMessage('');
           return;
         }
@@ -51,8 +54,17 @@ export function ContactPage() {
       <main>
         <PageTitle
           title="İletişim"
-          lede="Hata, kart, özellik veya içerik yazabilirsin. Öneri desteye kendiliğinden eklenmez. Yayınlanmış bir iletişim adresi yok."
+          lede="Hata, kart, özellik veya içerik yazabilirsin. Öneri desteye kendiliğinden eklenmez. Form e-posta göndermez; doğrudan yazmak için adres aşağıda."
         />
+        <p className="text-neutral-300">
+          <a className="underline" href={`mailto:${DEVELOPER_EMAIL}`}>
+            {DEVELOPER_EMAIL}
+          </a>
+          {' · '}
+          <a className="underline" href={DEVELOPER_SITE}>
+            Geliştirici sitesi
+          </a>
+        </p>
         <form onSubmit={submit} className="flex max-w-lg flex-col gap-3">
           <label className="text-sm text-neutral-300" htmlFor="category">
             Konu

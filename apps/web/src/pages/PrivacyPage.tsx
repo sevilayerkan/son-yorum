@@ -1,3 +1,4 @@
+import { DEVELOPER_EMAIL, DEVELOPER_SITE, FEEDBACK_RETENTION_DAYS } from '@son-yorum/shared';
 import { PageTitle, SiteLayout } from '../site/SiteLayout';
 
 export function PrivacyPage() {
@@ -15,8 +16,16 @@ export function PrivacyPage() {
           oyundan düşer.
         </p>
         <p>
-          İletişim formunda yazdığın mesaj ve isteğe bağlı e-posta, oyunun veritabanındaki feedback tablosuna yazılır. Bir e-posta kutusuna
-          gönderilmez. Bu kayıtlar için bir silme süresi henüz kararlaştırılmadı.
+          İletişim formunda yazdığın mesaj ve isteğe bağlı e-posta, oyunun veritabanındaki feedback tablosuna yazılır. Bir e-posta
+          kutusuna gönderilmez. Bu kayıtlar {FEEDBACK_RETENTION_DAYS} gün sonra silinir. Doğrudan yazmak için{' '}
+          <a className="underline" href={`mailto:${DEVELOPER_EMAIL}`}>
+            {DEVELOPER_EMAIL}
+          </a>{' '}
+          ve{' '}
+          <a className="underline" href={DEVELOPER_SITE}>
+            geliştirici sitesi
+          </a>{' '}
+          kullanılır.
         </p>
         <p>Reklam çerezi, ödeme bilgisi ve konum toplanmaz.</p>
       </main>

@@ -48,6 +48,46 @@ describe('identity and reconnect', () => {
     closeAll([...clients, again, twin]);
   });
 
+  it('T01/T18: sixteen players each get a unique hand and a dropped player resumes it', async () => {
+    const clients = await startedGame(ctx.url, 16);
+    const owner = clients[0];
+    const seen = new Set<string>();
+    expect(owner?.publicState?.players).toHaveLength(16);
+    for (const client of clients) {
+      const hand = client.privateState?.hand ?? [];
+      expect(hand.filter((card) => card.kind === 'comment')).toHaveLength(5);
+      expect(hand.filter((card) => card.kind === 'special')).toHaveLength(1);
+      for (const card of hand) {
+        expect(seen.has(card.instanceId)).toBe(false);
+        seen.add(card.instanceId);
+      }
+      const received = JSON.stringify(client.received);
+      for (const other of clients) {
+        if (other === client) continue;
+        for (const card of other.privateState?.hand ?? []) {
+          expect(received).not.toContain(`"${card.instanceId}"`);
+        }
+      }
+    }
+
+    const second = clients[1];
+    if (!second?.session || owner === undefined) throw new Error('setup');
+    const hand = second.privateState?.hand.map((card) => card.instanceId);
+    second.close();
+    await owner.until(
+      () => owner.room?.members.find((member) => member.id === second.id)?.connected === false,
+    );
+    const again = await TestClient.connect(ctx.url);
+    expect(await again.resume(second.session.roomCode, second.session.token)).toMatchObject({
+      ok: true,
+      playerId: second.id,
+    });
+    await again.until(() => again.privateState !== null);
+    expect(again.privateState?.hand.map((card) => card.instanceId)).toEqual(hand);
+    expect(owner.room?.members).toHaveLength(16);
+    closeAll([...clients, again]);
+  });
+
   it('a room code alone does not grant access', async () => {
     const owner = await TestClient.connect(ctx.url);
     const { roomCode } = await owner.create('Sahip');

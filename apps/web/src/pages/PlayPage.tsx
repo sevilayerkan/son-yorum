@@ -77,6 +77,7 @@ export function PlayPage() {
   const nameOf = (id: string): string => table.players.find((player) => player.id === id)?.nickname ?? 'Oyuncu';
   const allowed = new Set(hand.allowedActions);
   const me = room.selfId;
+  const isOwner = room.ownerId === me;
   const secondsLeft =
     table.deadlineAt === null ? null : Math.max(0, Math.ceil((table.deadlineAt - now) / 1000));
 
@@ -155,7 +156,9 @@ export function PlayPage() {
   };
 
   return (
-    <div className="flex min-h-screen flex-col lg:grid lg:h-screen lg:grid-cols-[16rem_minmax(0,1fr)_18rem] lg:grid-rows-[minmax(0,1fr)_auto]">
+    <div
+      className={`flex min-h-screen flex-col lg:grid lg:h-screen lg:grid-rows-[minmax(0,1fr)_auto] ${isOwner ? 'lg:grid-cols-[16rem_minmax(0,1fr)_18rem]' : 'lg:grid-cols-[16rem_minmax(0,1fr)]'}`}
+    >
       <aside className="order-2 flex gap-2 overflow-x-auto border-b border-neutral-800 p-3 lg:order-none lg:flex-col lg:overflow-y-auto lg:border-r lg:border-b-0">
         {table.players.map((player) => {
           const status = table.statuses.find((item) => item.playerId === player.id);
@@ -444,16 +447,18 @@ export function PlayPage() {
 
       </section>
 
-      <aside className="order-3 max-h-48 overflow-y-auto border-t border-neutral-800 p-3 text-sm lg:order-none lg:max-h-none lg:border-t-0 lg:border-l">
-        <h2 className="mb-2 font-semibold">Olaylar</h2>
-        <ul className="flex flex-col gap-1 text-neutral-300">
-          {events.map((event, index) => (
-            <li key={`${event.type}-${String(index)}`}>{describeEvent(event, nameOf)}</li>
-          ))}
-        </ul>
-      </aside>
+      {isOwner ? (
+        <aside className="order-3 max-h-48 overflow-y-auto border-t border-neutral-800 p-3 text-sm lg:order-none lg:max-h-none lg:border-t-0 lg:border-l">
+          <h2 className="mb-2 font-semibold">Olaylar</h2>
+          <ul className="flex flex-col gap-1 text-neutral-300">
+            {events.map((event, index) => (
+              <li key={`${event.type}-${String(index)}`}>{describeEvent(event, nameOf)}</li>
+            ))}
+          </ul>
+        </aside>
+      ) : null}
 
-      <section className="order-4 border-t border-neutral-800 bg-neutral-950 p-3 lg:col-span-3">
+      <section className={`order-4 border-t border-neutral-800 bg-neutral-950 p-3 ${isOwner ? 'lg:col-span-3' : 'lg:col-span-2'}`}>
         {table.phase === 'SPECIAL_TURNS' ? (
           <p className="mb-3 rounded-xl border border-purple-800 bg-purple-950/50 p-3 text-sm" role="status">
             Mor kart ve yeşil yorum elden atılır. Sıra yok; istediğin karta bas. Yorum gizli kalır.

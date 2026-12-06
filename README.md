@@ -34,4 +34,4 @@ node --env-file=.env apps/server/dist/index.js
 
 `apps/web/dist` statik dosyadır. `VITE_SERVER_URL` derleme anında gömülür; verilmezse istemci `http://localhost:3001` adresine bağlanır. `CORS_ORIGINS` web'in tam origin'ini içermelidir. `DATABASE_URL` erişilebilir bir PostgreSQL olmalıdır. `GET /health` veritabanı cevap verirse `{ "status": "ok" }` döner. Socket.IO aynı porttadır. TLS uygulamanın önündeki sunucunun işidir.
 
-Public release, `OPEN_DECISIONS.md` kapanmadan yapılmaz: gizlilik ve kullanım metni, iletişim adresi, saklama süresi onaylı değildir. İletişim formu mesajı veritabanına yazar ve `{ "ok": true, "delivered": false }` döner. Kart metinleri kullanıcı incelemesi bekler. 16 kişilik tarayıcı oyunu ve yeniden bağlanma playtesti bitmeden public release yoktur.
+İletişim adresi notdepressedeveloper@gmail.com, geliştirici sitesi https://notdepressedeveloper.github.io/tr/ . Form mesajı veritabanına yazar, e-posta göndermez ve 365 gün sonra silinir. Gizlilik ve kullanım metni hâlâ taslaktır. Kart metinleri kullanıcı incelemesi bekler.

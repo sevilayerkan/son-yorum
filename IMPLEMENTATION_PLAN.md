@@ -1,11 +1,10 @@
 # Geliştirme planı
-1. Karar kapısı: OPEN_DECISIONS maddelerini kullanıcıyla netleştir; karar kaydı güncelle. Repo varsa incele, yoksa monorepo kur. README, CI, lint, typecheck, Docker Compose.
-2. Saf motor: kart instance modeli, dağıtım, tur, seçim, sonuç, sıralama, RNG; unit test. Önce 3 kişi temel oyun.
-3. Özel kartlar: saldırı zinciri ve savunma; diğer 14 tür; phase validation, invariant ve etkileşim testleri. Son Yorum ve takas.
-4. Sunucu: oda/lobi, Socket.IO, auth/reconnect, snapshot, idempotency, sahip devri, geç katılım; integration test.
-5. UI: masaüstü oyun masası, responsive mobil, modal, sonuç, lobi; Playwright çoklu context.
-6. Public site: landing, rules/cards/FAQ, about, contact, privacy/terms/changelog, 404; erişilebilirlik.
-7. İçerik: 100 tweet +240 yorum özgün seed, 66 özel instance; adet/ID doğrulama; kullanıcı içerik incelemesi.
-8. Playtest ve release: 2/3/16 kişi, bağlantı kesme, edge case, güvenlik, performans, deploy dokümantasyonu. Üretim gizlilik ve iletişim ayarları onaylanmalı.
+1–8 tamam. Oyun oynanır durumda. Public release yok; aşağıdaki maddeler kapanmadan üretime çıkılmaz. Deploy yalnızca kullanıcı onayıyla yapılır.
 
-Her aşamada küçük commit öner, değişiklikleri ve çalıştırılan testleri raporla. Test çalıştırılmadıysa açıkça belirt. Kapsam dışı özellik ekleme. Kullanıcı onayı olmadan üretime deploy etme.
+1. İletişim kararı kapandı: adres notdepressedeveloper@gmail.com, site https://notdepressedeveloper.github.io/tr/ , form kaydı 365 gün. Form e-posta göndermez.
+2. Yasal metin: gizlilik ve kullanım koşulları. Sayfalar bugünkü davranışı anlatan taslaktır; onaylı sözleşme değildir.
+3. İçerik incelemesi: 100 tweet ve 240 yorum. Özel kart adetleri katalogla aynıdır (66). Metinler kullanıcı incelemesi bekler.
+4. Geçici kurallar: `DECISIONS.md` içindeki dört playtest maddesi (Retweet’in son etkisi, Klavye yorumuna Topluluk notu, iki oyunculu U dönüşü, engelli oyuncunun ihbar hakkı). Şimdilik geçici kalır.
+5. Yayın kapısı: lint, typecheck ve build yeşil; 2–4 kapalı. Kullanıcı söylemeden deploy edilmez.
+
+Her aşamada küçük commit öner, değişiklikleri ve çalıştırılan testleri raporla. Test çalıştırılmadıysa açıkça belirt. Kapsam dışı özellik ekleme.

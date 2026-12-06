@@ -55,6 +55,7 @@ Kullanıcı tarafından 6 Aralık 2026'da onaylanmıştır. Bu dosya OPEN_DECISI
 |---|---|
 | Geç katılım | Sahip onayıyla sonraki turda 5 yorum + 1 özel. İlk derece verildikten sonra kapanır. Destede yeterli kart yoksa istek bekletilir/reddedilir. |
 | Sahip devri | Sahip koptuktan 30 saniye sonra otomatik: en erken katılan bağlı aktif oyuncu, yoksa bağlı seyirci. Eski sahip normal oyuncu olarak döner. Sahip yetkiyi elle de devredebilir. |
+| Olay listesi | Yalnız güncel oda sahibine gönderilir ve onda görünür. Sahip değişince yeni sahip sonraki olayları görür. |
 | Kopuk oyuncu | Kopmadan 30 saniye sonra: özel hamle sırası, Topluluk notu sırası ve yorum seçimi otomatik pas; saldırı hedefiyse ceza otomatik kabul; Topluluk notu hedefiyse eski yorum kalır; Başa sabitle ile kazandıysa rastgele bir kart atılır. El korunur. |
 | Katılım | Lobide dahil her katılım oda sahibinin onayını gerektirir (en fazla 16 oyuncu). Oyun başladıktan sonraki geç katılım da onaylıdır. |
 | Geç katılım kartları | 5 yorum + 1 özel çekme destesinden verilir; yetmezse atık karıştırılıp dahil edilir. İkisinde birlikte yeterli kart yoksa istek bekletilir. Yeni oyuncu oturma sırasının sonuna eklenir. |
@@ -66,6 +67,13 @@ Kullanıcı tarafından 6 Aralık 2026'da onaylanmıştır. Bu dosya OPEN_DECISI
 | Zaman aşımı | Özel hamlede pas, seçimde pas, saldırıda kabul. Topluluk notu sırası özel hamle süresini kullanır ve otomatik pas geçer. Topluluk notu hedefinin yeniden seçimi ve Başa sabitle ek atımı seçim süresini kullanır; süre dolunca sırasıyla eski yorum kalır / rastgele kart atılır. Tartışma süresi dolunca yalnızca uyarı; kararı oda sahibi verir. |
 | Seyirci | Yalnızca elini bitirip derece alan oyuncular; dışarıdan seyirci katılımı yok. Oyun komutu veremez; sahip yetkisi ayrıdır. |
 | Rövanş | Aynı oda ve ayarlar, sıfırlanmış oyun, karıştırılmış deste; sahip başlatır. |
+
+## İletişim
+| Konu | Karar |
+|---|---|
+| Kanal | notdepressedeveloper@gmail.com. Form bu adrese iletmez; kayıt veritabanındadır. Adres sitede doğrudan yazmak için durur. |
+| Saklama | Form kayıtları 365 gün sonra silinir. Süre bir yasal zorunluluk değil, seçilen üründür. |
+| Geliştirici adresi | https://notdepressedeveloper.github.io/tr/ |
 
 ## Geçici yorumlar (playtest sonrası gözden geçirilecek)
 | Konu | Uygulama |

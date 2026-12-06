@@ -16,7 +16,7 @@ export interface RevealedEntry {
   pinned: boolean;
 }
 
-/** Public events. They never carry the content of hidden cards. */
+/** Owner-only feed. These never carry the content of hidden cards. */
 export type GameEvent =
   | { type: 'gameStarted'; playerIds: string[] }
   | { type: 'roundStarted'; round: number; tweetContentId: string; starterId: string }

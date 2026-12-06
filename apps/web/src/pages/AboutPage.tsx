@@ -1,3 +1,4 @@
+import { DEVELOPER_SITE } from '@son-yorum/shared';
 import { PageTitle, SiteLayout } from '../site/SiteLayout';
 
 export function AboutPage() {
@@ -10,7 +11,11 @@ export function AboutPage() {
         />
         <p>Aynı masadaki arkadaşlarla oynanır. Hesap, sıralama ligi ve uygulama içi ödeme yoktur.</p>
         <p>Arayüz React ve TypeScript, oyun kuralları sunucudaki saf bir motor, bağlantı Socket.IO, kayıtlar PostgreSQL üzerindedir.</p>
-        <p>Geliştirici bağlantıları henüz yayınlanmadı.</p>
+        <p>
+          <a className="underline" href={DEVELOPER_SITE}>
+            Geliştirici sitesi
+          </a>
+        </p>
       </main>
     </SiteLayout>
   );

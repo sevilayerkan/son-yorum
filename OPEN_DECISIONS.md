@@ -3,5 +3,4 @@ Onaylanan kararlar `DECISIONS.md` dosyasına taşınmıştır. Aşağıdakiler k
 
 | Konu | Önerilen başlangıç kararı | Gerektiği aşama |
 |---|---|---|
-| İletişim | Teslimat kanalı, saklama süresi, geliştirici iletişim adresi | Faz 6 |
-| Yasal metinler | Gizlilik ve kullanım koşulları içeriği, veri işleme | Faz 6 / yayın öncesi |
+| Yasal metinler | Gizlilik ve kullanım koşulları içeriği, veri işleme | Yayın öncesi |
