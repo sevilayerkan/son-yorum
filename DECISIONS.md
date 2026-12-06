@@ -15,11 +15,12 @@ Kullanıcı tarafından 6 Aralık 2026'da onaylanmıştır. Bu dosya OPEN_DECISI
 | "Sonraki tur" | Engelle, Gölge ban ve Mavi tik, kartın oynandığı turdan sonraki turun tamamında geçerlidir. |
 | Özel hamle süresi | Oda ayarlarına eklenir (varsayılan sınırsız). Süre dolunca otomatik pas. |
 | Tweet destesi tükenmesi | Kullanılmış tweet'ler karıştırılıp yeniden deste olur. |
+| İlk tur başlatıcısı | İlk katılan oyuncu (genelde oda sahibi). |
 
 ## U dönüşü
 | Konu | Karar |
 |---|---|
-| Yön | Özel hamle yönünü tersine çevirir. |
+| Yön | Özel hamle yönünü tersine çevirir. Yön kalıcıdır; sonraki turlarda da geçerlidir ve sonraki turun başlatıcısı bu yöne göre seçilir. |
 | Yeniden sıra | UNO'daki gibi: yön değişince bu fazda daha önce hamle etmiş oyuncular yeniden sıra alır. |
 | Kart hakkı | U dönüşü sonrasında alınan her yeni sıra yeni bir aktif kart hakkı verir. |
 | Faz sonu | Son U dönüşünden sonra her aktif oyuncu birer kez sıra alınca faz biter. |
@@ -28,12 +29,12 @@ Kullanıcı tarafından 6 Aralık 2026'da onaylanmıştır. Bu dosya OPEN_DECISI
 ## Özel kartlar
 | Kart | Karar |
 |---|---|
-| Saldırı zinciri | Yalnızca o anki hedef yanıt verir: kabul, +2/+4 ile yönlendirme veya Linç Savar. Kendine, derece almış oyuncuya veya Mavi tik korumasındaki oyuncuya yönlendiremez. Zincir önceki hedefe dönebilir. |
+| Saldırı zinciri | Yalnızca o anki hedef yanıt verir: kabul, +2/+4 ile yönlendirme veya Linç Savar. Kendine, derece almış oyuncuya veya Mavi tik korumasındaki oyuncuya yönlendiremez. Zincir önceki hedefe dönebilir. Zincir çözülünce zinciri başlatan oyuncunun hamlesi tamamlanmış sayılır; sıra ondan sonraki oyuncuya geçer. |
 | Mavi tik | Yalnızca oynayan oyuncuyu korur. Sonraki turda tüm hedefli olumsuz etkileri engeller: saldırı, Engelle, Gölge ban, DM kutusu, Hesap çalındı, Takipten çık, Topluluk notu. Korunan oyuncu hedef seçilemez; komut reddedilir, kart elde kalır. |
 | Gölge ban | Hedef sonraki turda kendi sırasında aktif özel kart oynayamaz; Linç Savar oynayabilir ve saldırıyı +2/+4 ile yönlendirebilir. |
 | Engelle | Hedef sonraki turda özel hamle sırasını ve yorum seçimini atlar; yorum çekme cezası almaz. Saldırıya hedef olabilir ve savunma yapabilir. |
 | Retweet | Aynı turdaki son geçerli özel kart etkisini kopyalar; hedefi Retweet'i oynayan seçer. Viral oldu, Retweet ve Linç Savar kopyalanamaz. Faz ve hedef doğrulaması kopyalanan etkiye göre yapılır. |
-| Topluluk notu | Hedefin seçilmiş yorumu atığa gider; hedef yeni yorumu gizlice seçer, sonra yeniden açıklanır. Alternatif yorum yoksa gönüllü çekim hakkını kullanır (kullanılmamışsa); yine yoksa eski yorumuyla devam eder. |
+| Topluluk notu | Hedefin seçilmiş yorumu atığa gider; hedef yeni yorumu gizlice seçer, sonra yeniden açıklanır. Alternatif yorum yoksa gönüllü çekim hakkını kullanır (kullanılmamışsa); yine yoksa eski yorumuyla devam eder. Flood oynamış hedefte hangi yorumun değişeceğini Topluluk notunu oynayan seçer. |
 | Klavye delikanlısı | Özel kart tüketilir, sanal yorum oluşturulur. Metin en fazla 200 karakter, düz metin. Kaybederse 1 kart çekilir; kazanırsa ek fiziksel yorum eksilmez. |
 | Başa sabitle | Tur kazanılırsa sonuç aşamasında elden herhangi bir kart (yorum veya özel) ek olarak atılır. |
 | Edit | Edit dışında tam 2 kart gerekir; seçilen 2 kart atılır, 2 kart çekilir. |
@@ -58,6 +59,7 @@ Kullanıcı tarafından 6 Aralık 2026'da onaylanmıştır. Bu dosya OPEN_DECISI
 | Sahip devri | Sahip koptuktan 30 saniye sonra otomatik: en erken katılan bağlı aktif oyuncu, yoksa bağlı seyirci. Eski sahip normal oyuncu olarak döner. Sahip yetkiyi elle de devredebilir. |
 | Kopuk oyuncu | Özel hamle sırası ve yorum seçimi otomatik pas; saldırı hedefiyse ceza otomatik kabul. El korunur. |
 | Tüm oyuncular kopuk | Oda duraklar (PAUSED). |
+| Bilinçli ayrılma | DNF olarak işaretlenir, sıralamada en alta yazılır, eli atığa gider. |
 | Oda ömrü (TTL) | Herkes koptuğunda oda 2 saat saklanır. |
 | Zaman aşımı | Özel hamlede pas, seçimde pas, saldırıda kabul. Tartışma süresi dolunca yalnızca uyarı; kararı oda sahibi verir. |
 | Seyirci | Yalnızca elini bitirip derece alan oyuncular; dışarıdan seyirci katılımı yok. Oyun komutu veremez; sahip yetkisi ayrıdır. |

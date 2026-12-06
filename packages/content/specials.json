@@ -1,0 +1,138 @@
+[
+  {
+    "id": "attack_two",
+    "type": "special",
+    "text": "Linç",
+    "tags": [],
+    "effectId": "attack_two",
+    "copyCount": 8
+  },
+  {
+    "id": "attack_four",
+    "type": "special",
+    "text": "Viral oldu",
+    "tags": [],
+    "effectId": "attack_four",
+    "copyCount": 2
+  },
+  {
+    "id": "shield",
+    "type": "special",
+    "text": "Linç Savar",
+    "tags": [],
+    "effectId": "shield",
+    "copyCount": 8
+  },
+  {
+    "id": "block",
+    "type": "special",
+    "text": "Engelle",
+    "tags": [],
+    "effectId": "block",
+    "copyCount": 4
+  },
+  {
+    "id": "edit",
+    "type": "special",
+    "text": "Edit",
+    "tags": [],
+    "effectId": "edit",
+    "copyCount": 4
+  },
+  {
+    "id": "dm",
+    "type": "special",
+    "text": "DM kutusu",
+    "tags": [],
+    "effectId": "dm",
+    "copyCount": 3
+  },
+  {
+    "id": "trend",
+    "type": "special",
+    "text": "Gündem değişti",
+    "tags": [],
+    "effectId": "trend",
+    "copyCount": 3
+  },
+  {
+    "id": "keyboard",
+    "type": "special",
+    "text": "Klavye delikanlısı",
+    "tags": [],
+    "effectId": "keyboard",
+    "copyCount": 4
+  },
+  {
+    "id": "pin",
+    "type": "special",
+    "text": "Başa sabitle",
+    "tags": [],
+    "effectId": "pin",
+    "copyCount": 3
+  },
+  {
+    "id": "shadow",
+    "type": "special",
+    "text": "Gölge ban",
+    "tags": [],
+    "effectId": "shadow",
+    "copyCount": 4
+  },
+  {
+    "id": "retweet",
+    "type": "special",
+    "text": "Retweet",
+    "tags": [],
+    "effectId": "retweet",
+    "copyCount": 3
+  },
+  {
+    "id": "unfollow",
+    "type": "special",
+    "text": "Takipten çık",
+    "tags": [],
+    "effectId": "unfollow",
+    "copyCount": 4
+  },
+  {
+    "id": "hacked",
+    "type": "special",
+    "text": "Hesap çalındı",
+    "tags": [],
+    "effectId": "hacked",
+    "copyCount": 2
+  },
+  {
+    "id": "note",
+    "type": "special",
+    "text": "Topluluk notu",
+    "tags": [],
+    "effectId": "note",
+    "copyCount": 4
+  },
+  {
+    "id": "verified",
+    "type": "special",
+    "text": "Mavi tik",
+    "tags": [],
+    "effectId": "verified",
+    "copyCount": 4
+  },
+  {
+    "id": "reverse",
+    "type": "special",
+    "text": "U dönüşü",
+    "tags": [],
+    "effectId": "reverse",
+    "copyCount": 3
+  },
+  {
+    "id": "flood",
+    "type": "special",
+    "text": "Flood",
+    "tags": [],
+    "effectId": "flood",
+    "copyCount": 3
+  }
+]

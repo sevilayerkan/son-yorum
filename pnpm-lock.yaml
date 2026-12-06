@@ -76,7 +76,11 @@ importers:
         specifier: 8.4.1
         version: 8.4.1(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)
 
-  packages/content: {}
+  packages/content:
+    dependencies:
+      '@son-yorum/engine':
+        specifier: workspace:*
+        version: link:../engine
 
   packages/engine: {}
 

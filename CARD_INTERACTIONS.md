@@ -19,6 +19,6 @@ Kesin kurallar `DECISIONS.md`, açık konular `OPEN_DECISIONS.md` dosyasındadı
 | U dönüşü | Yön değişir; hamle etmiş oyuncular yeniden sıra alır ve yeni aktif kart hakkı kazanır; iki oyuncuda oynayan tekrar sıra alır |
 | Takas ve boş deste | Atık dahil kullanılabilir kart yoksa işlem reddedilir; kart kaybolmaz |
 
-Saldırı örneği: A, B'ye +2; B, C'ye +4; C, A'ya +2. A kabul ederse 8 çeker. A Linç Savar oynarsa hiç kimse ceza kartı çekmez. Zincir sonrası normal sıranın nereden devam edeceği açık karardır.
+Saldırı örneği: A, B'ye +2; B, C'ye +4; C, A'ya +2. A kabul ederse 8 çeker. A Linç Savar oynarsa hiç kimse ceza kartı çekmez. Zincir çözülünce sıra zinciri başlatan A'dan sonraki oyuncuya geçer.
 
 Motor her etki için phase, actor, target, kart sahipliği, durum etkileri, yeterli kart ve bekleyen işlem kontrollerini yapmalıdır. Reddedilen komut hiçbir state değişikliği yaratmamalıdır. Gizli kart içeriği loglanmaz.
