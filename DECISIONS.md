@@ -1,0 +1,69 @@
+# Onaylı karar kaydı
+Kullanıcı tarafından 6 Aralık 2026'da onaylanmıştır. Bu dosya OPEN_DECISIONS önerilerinin yerini alır ve diğer dokümanlarla çelişirse bu dosya geçerlidir. Değişiklikler yalnızca kullanıcı onayıyla yapılır.
+
+## Tur akışı ve limitler
+| Konu | Karar |
+|---|---|
+| Özel hamle fazı sonu | Her aktif oyuncu bir kez oynayınca ya da pas geçince biter (U dönüşü istisnası aşağıda). |
+| Aktif özel kart limiti | Oyuncu başına turda 1 aktif özel kart. Saldırı zincirine yanıt (Linç, Viral oldu ile yönlendirme) ve Linç Savar limit dışıdır. Başa sabitle her zaman limit dışıdır; başka bir aktif kartla (örn. Flood) birlikte oynanabilir. Seçim ve geç faz kartları aynı limiti kullanır. |
+| Kart zamanlaması | Gündem değişti ve diğer aktif kartlar özel hamle fazında. Klavye delikanlısı, Flood ve Başa sabitle yorum seçiminde, seçimle birlikte gizli. Topluluk notu açıklamadan sonra. |
+| Geç faz penceresi | Açıklamadan sonra Topluluk notu için ayrı oyna/geç penceresi; normal sıra yönüyle her aktif oyuncu bir kez sıra alır; aktif kart limiti geçerlidir. |
+| Gönüllü çekim / takas | Hem özel hamle fazında (kendi sırasında) hem yorum seçiminde yapılabilir; tur başına toplam 1 hak (çekim veya takas). |
+| Takas doğrulaması | Oyuncu istediği özel kartı takas edebilir; motor kartın kullanılabilirliğini kontrol etmez. |
+| Yorum fazında pas | Serbest. Pas geçen yarışmaz, kart çekmez. |
+| Elinde yorum olmayan oyuncu | Gönüllü çekim hakkını kullanabilir; yorum gelirse oynayabilir, gelmezse pas geçer. Ek ceza yok. |
+| "Sonraki tur" | Engelle, Gölge ban ve Mavi tik, kartın oynandığı turdan sonraki turun tamamında geçerlidir. |
+| Özel hamle süresi | Oda ayarlarına eklenir (varsayılan sınırsız). Süre dolunca otomatik pas. |
+| Tweet destesi tükenmesi | Kullanılmış tweet'ler karıştırılıp yeniden deste olur. |
+
+## U dönüşü
+| Konu | Karar |
+|---|---|
+| Yön | Özel hamle yönünü tersine çevirir. |
+| Yeniden sıra | UNO'daki gibi: yön değişince bu fazda daha önce hamle etmiş oyuncular yeniden sıra alır. |
+| Kart hakkı | U dönüşü sonrasında alınan her yeni sıra yeni bir aktif kart hakkı verir. |
+| Faz sonu | Son U dönüşünden sonra her aktif oyuncu birer kez sıra alınca faz biter. |
+| İki aktif oyuncu | U dönüşünü oynayan hemen tekrar sıra alır. |
+
+## Özel kartlar
+| Kart | Karar |
+|---|---|
+| Saldırı zinciri | Yalnızca o anki hedef yanıt verir: kabul, +2/+4 ile yönlendirme veya Linç Savar. Kendine, derece almış oyuncuya veya Mavi tik korumasındaki oyuncuya yönlendiremez. Zincir önceki hedefe dönebilir. |
+| Mavi tik | Yalnızca oynayan oyuncuyu korur. Sonraki turda tüm hedefli olumsuz etkileri engeller: saldırı, Engelle, Gölge ban, DM kutusu, Hesap çalındı, Takipten çık, Topluluk notu. Korunan oyuncu hedef seçilemez; komut reddedilir, kart elde kalır. |
+| Gölge ban | Hedef sonraki turda kendi sırasında aktif özel kart oynayamaz; Linç Savar oynayabilir ve saldırıyı +2/+4 ile yönlendirebilir. |
+| Engelle | Hedef sonraki turda özel hamle sırasını ve yorum seçimini atlar; yorum çekme cezası almaz. Saldırıya hedef olabilir ve savunma yapabilir. |
+| Retweet | Aynı turdaki son geçerli özel kart etkisini kopyalar; hedefi Retweet'i oynayan seçer. Viral oldu, Retweet ve Linç Savar kopyalanamaz. Faz ve hedef doğrulaması kopyalanan etkiye göre yapılır. |
+| Topluluk notu | Hedefin seçilmiş yorumu atığa gider; hedef yeni yorumu gizlice seçer, sonra yeniden açıklanır. Alternatif yorum yoksa gönüllü çekim hakkını kullanır (kullanılmamışsa); yine yoksa eski yorumuyla devam eder. |
+| Klavye delikanlısı | Özel kart tüketilir, sanal yorum oluşturulur. Metin en fazla 200 karakter, düz metin. Kaybederse 1 kart çekilir; kazanırsa ek fiziksel yorum eksilmez. |
+| Başa sabitle | Tur kazanılırsa sonuç aşamasında elden herhangi bir kart (yorum veya özel) ek olarak atılır. |
+| Edit | Edit dışında tam 2 kart gerekir; seçilen 2 kart atılır, 2 kart çekilir. |
+| DM kutusu | Her iki elde en az 1 kart gerekir; birer rastgele kart takas edilir. |
+| Takipten çık | Herhangi bir kart verilebilir. El sıfırlanırsa bekleyen etkiler çözüldükten sonra derece alınır. |
+| Hesap çalındı | Atomik el değişimi; Son Yorum ve bitiş yeniden kontrol edilir. |
+
+## Son Yorum ve bitiş
+| Konu | Karar |
+|---|---|
+| Bildirim | El 1'e inince "Son Yorum!" bildirimi açılır. Oyuncu bildirene kadar her aktif oyuncu ihbar edebilir. İhbar penceresi bir sonraki faz geçişinde kapanır. Yakalanan oyuncu +2 çeker. |
+| Yanlış ihbar | İhbar eden +2 çeker (oyuncu zaten bildirmişse, eli 1 değilse veya pencere kapalıysa). |
+| Başkasının etkisi | Başkasının etkisiyle (örn. Hesap çalındı) eli 1'e inen oyuncu bildirmiş sayılır. |
+| Son kart | Bekleyen etkiler ve Son Yorum cezası çözülmeden derece verilmez. |
+| Eşzamanlı bitiş | Hamle sırasında önce olan oyuncu (etkiyi başlatan / sırada önce gelen) sıralamada üsttedir. |
+| Deste tükenmesi | Atık dahil kart kalmazsa olabildiği kadar çekilir; kalan borç silinir ve logda açıkça gösterilir. |
+
+## Oda ve bağlantı
+| Konu | Karar |
+|---|---|
+| Geç katılım | Sahip onayıyla sonraki turda 5 yorum + 1 özel. İlk derece verildikten sonra kapanır. Destede yeterli kart yoksa istek bekletilir/reddedilir. |
+| Sahip devri | Sahip koptuktan 30 saniye sonra otomatik: en erken katılan bağlı aktif oyuncu, yoksa bağlı seyirci. Eski sahip normal oyuncu olarak döner. Sahip yetkiyi elle de devredebilir. |
+| Kopuk oyuncu | Özel hamle sırası ve yorum seçimi otomatik pas; saldırı hedefiyse ceza otomatik kabul. El korunur. |
+| Tüm oyuncular kopuk | Oda duraklar (PAUSED). |
+| Oda ömrü (TTL) | Herkes koptuğunda oda 2 saat saklanır. |
+| Zaman aşımı | Özel hamlede pas, seçimde pas, saldırıda kabul. Tartışma süresi dolunca yalnızca uyarı; kararı oda sahibi verir. |
+| Seyirci | Yalnızca elini bitirip derece alan oyuncular; dışarıdan seyirci katılımı yok. Oyun komutu veremez; sahip yetkisi ayrıdır. |
+| Rövanş | Aynı oda ve ayarlar, sıfırlanmış oyun, karıştırılmış deste; sahip başlatır. |
+
+## Geliştirme
+| Konu | Karar |
+|---|---|
+| Yer tutucu içerik | Faz 7'ye kadar açıkça "TEST" işaretli yer tutucu tweet/yorumlar kullanılır; adetler katalogla aynıdır (100/240/66). |

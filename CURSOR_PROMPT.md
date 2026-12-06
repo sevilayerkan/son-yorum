@@ -1,0 +1,6 @@
+# Cursor Agent başlangıç promptu
+Son Yorum! adlı Türkçe multiplayer web kart oyununu bu repodaki dokümanlara göre geliştireceğiz. Önce README.md, GAME_DESIGN.md, CARD_CATALOG.md, CARD_INTERACTIONS.md, DECISIONS.md, OPEN_DECISIONS.md, TECHNICAL_DESIGN.md, UI_UX_DESIGN.md, TEST_PLAN.md ve IMPLEMENTATION_PLAN.md dosyalarının tamamını oku. .cursor/rules altındaki kurallara uy.
+
+İlk yanıtında kod yazma. Mevcut repo yapısını incele, onaylı kuralları özetle, doküman çelişkilerini ve OPEN_DECISIONS maddelerini listele, özellikle motoru bloke eden kararları bana sor. Önerileri kesinleşmiş kural kabul etme. Kararları onayladıktan sonra ilgili dokümanları güncelle ve IMPLEMENTATION_PLAN aşamalarına göre ilerle.
+
+React/TypeScript/Vite/Tailwind, Node/Socket.IO, PostgreSQL, Vitest ve Playwright kullan. Sunucu otoriter, motor saf ve deterministik olsun. Kartların gizliliğini koru, command idempotency ve reconnect tasarla. İlk çalışan hedef 3 oyunculu uçtan uca temel oyun; ardından 17 özel kart ve kalan kapsam. UI tasarımını dokümandaki masaüstü yerleşimine sadık tut. Türkçe kullanıcı metinleri, İngilizce kod isimleri. Her aşamada testleri çalıştır, sonuçlarını ve açık riskleri bildir. Yeni özellik veya kural uydurma. Secret commit etme. Tam içerik destesi henüz yok; seed üretimini ayrı görev olarak yap. Şimdilik yalnızca analiz ve karar soruları ile başla.

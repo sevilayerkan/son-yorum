@@ -1,0 +1,11 @@
+---
+description: Son Yorum project-wide rules
+alwaysApply: true
+---
+- Read project Markdown specifications before changes. OPEN_DECISIONS is not approved behavior; ask before implementing ambiguous rules.
+- Keep UI Turkish and code identifiers English. No scope creep.
+- Server authoritative; never send another player's hand or unrevealed selection to clients.
+- Pure deterministic game engine, injected clock/RNG, validated commands, atomic mutations, idempotency and card conservation.
+- Add tests for every rule change; run lint, typecheck and relevant tests. Report failures and unrun tests accurately.
+- Do not invent content counts, credentials, legal claims or deployment success. No secrets in git.
+- Update documentation when approved behavior changes; do not silently override specs.
