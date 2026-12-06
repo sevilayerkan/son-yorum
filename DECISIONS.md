@@ -58,15 +58,28 @@ Kullanıcı tarafından 6 Aralık 2026'da onaylanmıştır. Bu dosya OPEN_DECISI
 |---|---|
 | Geç katılım | Sahip onayıyla sonraki turda 5 yorum + 1 özel. İlk derece verildikten sonra kapanır. Destede yeterli kart yoksa istek bekletilir/reddedilir. |
 | Sahip devri | Sahip koptuktan 30 saniye sonra otomatik: en erken katılan bağlı aktif oyuncu, yoksa bağlı seyirci. Eski sahip normal oyuncu olarak döner. Sahip yetkiyi elle de devredebilir. |
-| Kopuk oyuncu | Özel hamle sırası ve yorum seçimi otomatik pas; saldırı hedefiyse ceza otomatik kabul. El korunur. |
+| Kopuk oyuncu | Kopmadan 30 saniye sonra: özel hamle sırası, Topluluk notu sırası ve yorum seçimi otomatik pas; saldırı hedefiyse ceza otomatik kabul; Topluluk notu hedefiyse eski yorum kalır; Başa sabitle ile kazandıysa rastgele bir kart atılır. El korunur. |
+| Katılım | Lobide dahil her katılım oda sahibinin onayını gerektirir (en fazla 16 oyuncu). Oyun başladıktan sonraki geç katılım da onaylıdır. |
+| Geç katılım kartları | 5 yorum + 1 özel çekme destesinden verilir; yetmezse atık karıştırılıp dahil edilir. İkisinde birlikte yeterli kart yoksa istek bekletilir. Yeni oyuncu oturma sırasının sonuna eklenir. |
+| Takma ad | 2–16 karakter, baş/son boşluk kırpılır, aynı odada büyük/küçük harf duyarsız benzersiz. |
+| Oda kodu | 6 karakter, büyük harf ve rakam; karışan karakterler (0/O, 1/I/L) hariç. Güvenli rastgele üretilir. |
 | Tüm oyuncular kopuk | Oda duraklar (PAUSED). |
 | Bilinçli ayrılma | DNF olarak işaretlenir, sıralamada en alta yazılır, eli atığa gider. |
 | Oda ömrü (TTL) | Herkes koptuğunda oda 2 saat saklanır. |
-| Zaman aşımı | Özel hamlede pas, seçimde pas, saldırıda kabul. Tartışma süresi dolunca yalnızca uyarı; kararı oda sahibi verir. |
+| Zaman aşımı | Özel hamlede pas, seçimde pas, saldırıda kabul. Topluluk notu sırası özel hamle süresini kullanır ve otomatik pas geçer. Topluluk notu hedefinin yeniden seçimi ve Başa sabitle ek atımı seçim süresini kullanır; süre dolunca sırasıyla eski yorum kalır / rastgele kart atılır. Tartışma süresi dolunca yalnızca uyarı; kararı oda sahibi verir. |
 | Seyirci | Yalnızca elini bitirip derece alan oyuncular; dışarıdan seyirci katılımı yok. Oyun komutu veremez; sahip yetkisi ayrıdır. |
 | Rövanş | Aynı oda ve ayarlar, sıfırlanmış oyun, karıştırılmış deste; sahip başlatır. |
+
+## Geçici yorumlar (playtest sonrası gözden geçirilecek)
+| Konu | Uygulama |
+|---|---|
+| Retweet'in "son etkisi" | Yalnızca sırayla açık oynanan kartlar (özel hamle kartları, zincir yanıtları, Topluluk notu) kayda geçer; seçimde gizli oynanan Klavye/Flood/Başa sabitle geçmez. Retweet yorum seçiminde oynanamaz. |
+| Klavye yorumuna Topluluk notu | Giriş normal yoruma dönüşür: kazanırsa yorum kartı da atılır, kaybederse 1 kart çekilir. |
+| İki oyunculu U dönüşü | "İki oyuncu", o tur sıraya giren (engellenmemiş) aktif oyuncu sayısıdır. |
+| İhbar hakkı | Engellenmiş oyuncular da Son Yorum ihbarı yapabilir. |
 
 ## Geliştirme
 | Konu | Karar |
 |---|---|
+| Veritabanı testleri | Yerelde Docker Compose ile gerçek PostgreSQL; CI'da PostgreSQL servisi. |
 | Yer tutucu içerik | Faz 7'ye kadar açıkça "TEST" işaretli yer tutucu tweet/yorumlar kullanılır; adetler katalogla aynıdır (100/240/66). |
