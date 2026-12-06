@@ -11,7 +11,17 @@
     "test": "vitest run"
   },
   "devDependencies": {
+    "@types/pg": "8.23.1",
+    "socket.io-client": "4.8.4",
     "tsup": "9.0.0",
     "tsx": "4.23.15"
+  },
+  "dependencies": {
+    "@son-yorum/content": "workspace:*",
+    "@son-yorum/engine": "workspace:*",
+    "@son-yorum/shared": "workspace:*",
+    "pg": "8.23.1",
+    "socket.io": "4.8.4",
+    "zod": "4.6.7"
   }
 }

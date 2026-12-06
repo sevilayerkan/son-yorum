@@ -1,16 +1,40 @@
 export interface ServerConfig {
   port: number;
   corsOrigins: string[];
+  databaseUrl: string;
+  /** How long a disconnected player is waited for before automatic actions and owner transfer. */
+  disconnectGraceMs: number;
+  /** How long a room with nobody connected is kept. */
+  roomTtlMs: number;
+  sweepIntervalMs: number;
+  /** Create/join/resume requests per IP and minute; friends often share one IP. */
+  entryRequestsPerMinute: number;
+}
+
+function intFromEnv(env: NodeJS.ProcessEnv, key: string, fallback: number): number {
+  const raw = env[key];
+  if (raw === undefined || raw === '') return fallback;
+  const value = Number(raw);
+  if (!Number.isInteger(value) || value < 0) throw new Error(`Invalid ${key}: ${raw}`);
+  return value;
 }
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): ServerConfig {
   const port = Number(env.PORT ?? 3001);
   if (!Number.isInteger(port) || port < 1 || port > 65535) {
-    throw new Error(`Invalid PORT: ${env.PORT}`);
+    throw new Error(`Invalid PORT: ${env.PORT ?? ''}`);
   }
   const corsOrigins = (env.CORS_ORIGINS ?? '')
     .split(',')
     .map((origin) => origin.trim())
     .filter((origin) => origin.length > 0);
-  return { port, corsOrigins };
+  return {
+    port,
+    corsOrigins,
+    databaseUrl: env.DATABASE_URL ?? '',
+    disconnectGraceMs: intFromEnv(env, 'DISCONNECT_GRACE_MS', 30_000),
+    roomTtlMs: intFromEnv(env, 'ROOM_TTL_MS', 2 * 60 * 60 * 1000),
+    sweepIntervalMs: intFromEnv(env, 'SWEEP_INTERVAL_MS', 60_000),
+    entryRequestsPerMinute: intFromEnv(env, 'ENTRY_REQUESTS_PER_MINUTE', 60),
+  };
 }

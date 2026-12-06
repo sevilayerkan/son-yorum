@@ -31,7 +31,11 @@ export type EngineErrorCode =
   | 'NO_NOTE_PENDING'
   | 'NO_PIN_PENDING'
   | 'CANNOT_CALL_LAST'
-  | 'INVALID_WINNER';
+  | 'INVALID_WINNER'
+  | 'JOIN_CLOSED'
+  | 'ROOM_FULL'
+  | 'OWNER_MUST_TRANSFER'
+  | 'NOTHING_TO_DO';
 
 export interface EngineError {
   code: EngineErrorCode;

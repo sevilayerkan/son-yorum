@@ -1,5 +1,6 @@
 import { discardCards } from './deck.js';
 import type { GameEvent } from './events.js';
+import { refreshAwait } from './lifecycle.js';
 import { setPhase } from './phase.js';
 import { activeInTurnOrder, activePlayerIds, isActive, ownedCardCount } from './players.js';
 import { skipFinishedCurrentPlayer } from './round.js';
@@ -18,6 +19,13 @@ function finishGame(state: GameState, context: CommandContext, events: GameEvent
   for (const playerId of activeInTurnOrder(state, state.roundStarterId)) {
     finishPlayer(state, playerId, events);
   }
+  for (const playerId of [...state.leftPlayerIds].reverse()) {
+    const player = state.players[playerId];
+    if (player === undefined) continue;
+    state.rankings.push(playerId);
+    player.rank = state.rankings.length;
+  }
+  state.pendingJoins = [];
   for (const entry of Object.values(state.table)) {
     discardCards(state, [...entry.commentIds, ...entry.specialIds]);
   }
@@ -58,18 +66,20 @@ export function settle(
   context: CommandContext,
   events: GameEvent[],
 ): void {
-  if (state.phase === 'FINISHED') return;
-  const order = [actorId, ...activeInTurnOrder(state, state.roundStarterId)];
-  for (const playerId of order) {
-    if (isActive(state, playerId) && ownedCardCount(state, playerId) === 0) {
-      finishPlayer(state, playerId, events);
+  if (state.phase !== 'FINISHED') {
+    const order = [actorId, ...activeInTurnOrder(state, state.roundStarterId)];
+    for (const playerId of order) {
+      if (isActive(state, playerId) && ownedCardCount(state, playerId) === 0) {
+        finishPlayer(state, playerId, events);
+      }
+    }
+    if (activePlayerIds(state).length <= 1) {
+      finishGame(state, context, events);
+      state.lastCalls = {};
+    } else {
+      skipFinishedCurrentPlayer(state, context, events);
+      updateLastCalls(state);
     }
   }
-  if (activePlayerIds(state).length <= 1) {
-    finishGame(state, context, events);
-    state.lastCalls = {};
-    return;
-  }
-  skipFinishedCurrentPlayer(state, context, events);
-  updateLastCalls(state);
+  refreshAwait(state, context.now);
 }

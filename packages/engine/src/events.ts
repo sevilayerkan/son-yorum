@@ -1,4 +1,4 @@
-import type { Phase, SpecialEffectId, StatusEffectType } from './types.js';
+import type { AwaitKind, Phase, SpecialEffectId, StatusEffectType } from './types.js';
 
 export type DrawReason =
   'voluntary' | 'exchange' | 'replacement' | 'attack' | 'edit' | 'lastCallPenalty' | 'falseReport';
@@ -57,4 +57,9 @@ export type GameEvent =
   | { type: 'lastCalled'; playerId: string }
   | { type: 'lastReported'; reporterId: string; targetId: string; correct: boolean }
   | { type: 'playerFinished'; playerId: string; rank: number }
-  | { type: 'gameFinished'; rankings: string[] };
+  | { type: 'gameFinished'; rankings: string[] }
+  | { type: 'joinQueued'; playerId: string; nickname: string }
+  | { type: 'playerJoined'; playerId: string }
+  | { type: 'playerLeft'; playerId: string }
+  | { type: 'ownerChanged'; ownerId: string }
+  | { type: 'autoActed'; playerId: string; kind: AwaitKind };

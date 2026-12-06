@@ -43,6 +43,11 @@ export type GameCommand =
   | { type: 'reportLast'; actorId: string; targetId: string }
   | { type: 'chooseWinner'; actorId: string; winnerId: string }
   | { type: 'skipWinner'; actorId: string }
-  | { type: 'nextRound'; actorId: string };
+  | { type: 'nextRound'; actorId: string }
+  | { type: 'approveJoin'; actorId: string; playerId: string; nickname: string }
+  | { type: 'leaveGame'; actorId: string }
+  | { type: 'transferOwner'; actorId: string; newOwnerId: string }
+  /** Issued by the server for a disconnected or timed-out player. */
+  | { type: 'autoAct'; actorId: string };
 
 export type GameCommandType = GameCommand['type'];

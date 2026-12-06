@@ -19,3 +19,5 @@ pnpm build
 ```
 
 Yapı: `apps/web` (React/Vite), `apps/server` (Node/Socket.IO), `packages/engine` (saf oyun motoru), `packages/shared` (sözleşmeler/şemalar), `packages/content` (kart içeriği).
+
+Sunucu testleri gerçek PostgreSQL ister: `DATABASE_URL` (veya kökteki `.env`) üzerinden bağlanır ve her çalıştırmada `son_yorum_test` veritabanını sıfırdan oluşturur. Sunucuyu yerelde çalıştırmak için `docker compose up -d` ardından `pnpm dev:server`.

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  autoActionFor,
   checkInvariants,
   reduce,
   toPrivateView,
@@ -73,6 +74,13 @@ function candidates(state: GameState, picker: Picker, policy: Policy): GameComma
     const comments = hand.filter((c) => c.kind === 'comment').map((c) => c.instanceId);
     const byEffect = (effect: SpecialEffectId): string | undefined =>
       hand.find((c) => c.effectId === effect)?.instanceId;
+
+    if (autoActionFor(state, playerId) !== null && randomInt(picker, 4) === 0) {
+      options.push({ type: 'autoAct', actorId: playerId });
+    }
+    if (policy.noisy && playerId !== state.ownerId && randomInt(picker, 300) === 0) {
+      options.push({ type: 'leaveGame', actorId: playerId });
+    }
 
     for (const action of view.allowedActions) {
       switch (action) {

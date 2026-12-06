@@ -73,7 +73,7 @@ export type Phase =
   | 'ROUND_END'
   | 'FINISHED';
 
-export type PlayerStatus = 'active' | 'finished';
+export type PlayerStatus = 'active' | 'finished' | 'left';
 
 export interface PlayerState {
   id: string;
@@ -159,6 +159,22 @@ export interface RoundResult {
   winnerId: string | null;
 }
 
+export interface PendingJoin {
+  id: string;
+  nickname: string;
+}
+
+/** What the game is waiting for; drives timers and automatic actions. */
+export type AwaitKind =
+  | 'specialTurn'
+  | 'attack'
+  | 'selection'
+  | 'noteTurn'
+  | 'noteReselect'
+  | 'discussion'
+  | 'pin'
+  | 'nextRound';
+
 export interface GameState {
   version: number;
   rngState: number;
@@ -194,6 +210,12 @@ export interface GameState {
   lastCalls: Record<string, LastCallRecord>;
   lastRoundResult: RoundResult | null;
   rankings: string[];
+  /** Approved late joiners who enter at the start of the next round. */
+  pendingJoins: PendingJoin[];
+  /** Players who left the game, in leaving order; ranked last when the game ends. */
+  leftPlayerIds: string[];
+  awaitKey: string;
+  awaitStartedAt: number;
 }
 
 export interface CommandContext {

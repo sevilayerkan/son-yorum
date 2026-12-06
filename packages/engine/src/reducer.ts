@@ -12,8 +12,10 @@ import {
 import { engineError, type EngineError } from './errors.js';
 import type { GameEvent } from './events.js';
 import { settle } from './finish.js';
-import { removeFromHand } from './phase.js';
+import { autoActionFor, canQueueJoin, removeLeavingPlayer } from './lifecycle.js';
+import { removeFromHand, setPhase } from './phase.js';
 import { isActive, isShadowBanned } from './players.js';
+import { randomInt } from './rng.js';
 import {
   completePinDiscard,
   completeTurn,
@@ -422,6 +424,135 @@ const specs: CommandSpecs = {
       requireOwner(state, actorId) ?? requirePhase(state, 'ROUND_END'),
     execute: (state, _command, context, events) => {
       startNextRound(state, context, events);
+    },
+  },
+
+  approveJoin: {
+    validate: (state, { actorId, playerId, nickname }) => {
+      const error = requireOwner(state, actorId);
+      if (error) return error;
+      if (state.phase === 'FINISHED' || state.rankings.length > 0) {
+        return engineError('JOIN_CLOSED', 'Late joining is closed');
+      }
+      if (!canQueueJoin(state)) return engineError('ROOM_FULL', 'The room is full');
+      if (
+        typeof playerId !== 'string' ||
+        playerId.length === 0 ||
+        Object.hasOwn(state.players, playerId) ||
+        state.pendingJoins.some((join) => join.id === playerId)
+      ) {
+        return engineError('INVALID_PLAYERS', 'Player already in the game');
+      }
+      if (typeof nickname !== 'string' || nickname.trim().length === 0) {
+        return engineError('INVALID_PLAYERS', 'Nickname required');
+      }
+      return undefined;
+    },
+    execute: (state, { playerId, nickname }, _context, events) => {
+      state.pendingJoins.push({ id: playerId, nickname });
+      events.push({ type: 'joinQueued', playerId, nickname });
+    },
+  },
+
+  leaveGame: {
+    validate: (state, { actorId }) => {
+      if (state.pendingJoins.some((join) => join.id === actorId)) return undefined;
+      const error = requireActivePlayer(state, actorId);
+      if (error) return error;
+      if (state.phase === 'FINISHED') return engineError('INVALID_PHASE', 'Game is over');
+      if (state.ownerId === actorId) {
+        return engineError('OWNER_MUST_TRANSFER', 'Transfer ownership before leaving');
+      }
+      return undefined;
+    },
+    execute: (state, { actorId }, context, events) => {
+      if (!Object.hasOwn(state.players, actorId)) {
+        state.pendingJoins = state.pendingJoins.filter((join) => join.id !== actorId);
+        return;
+      }
+      const attack = state.pendingAttack;
+      const wasNoteTarget = state.noteReselect?.targetId === actorId;
+      const wasPinWinner = state.pendingPinPlayerId === actorId;
+      removeLeavingPlayer(state, actorId);
+      events.push({ type: 'playerLeft', playerId: actorId });
+      if (attack?.targetId === actorId) {
+        discardCards(state, attack.cardIds);
+        state.pendingAttack = null;
+        completeTurn(state, context, events);
+      }
+      if (wasNoteTarget) {
+        state.noteReselect = null;
+        completeTurn(state, context, events);
+      }
+      if (wasPinWinner) {
+        state.pendingPinPlayerId = null;
+        setPhase(state, 'ROUND_END', context, events);
+      }
+      if (state.phase === 'COMMENT_SELECTION') revealIfSelectionComplete(state, context, events);
+    },
+  },
+
+  transferOwner: {
+    validate: (state, { actorId, newOwnerId }) => {
+      const error = requireOwner(state, actorId);
+      if (error) return error;
+      if (
+        typeof newOwnerId !== 'string' ||
+        newOwnerId === actorId ||
+        !Object.hasOwn(state.players, newOwnerId) ||
+        state.players[newOwnerId]?.status === 'left'
+      ) {
+        return engineError('INVALID_TARGET', 'Invalid new owner');
+      }
+      return undefined;
+    },
+    execute: (state, { newOwnerId }, _context, events) => {
+      state.ownerId = newOwnerId;
+      events.push({ type: 'ownerChanged', ownerId: newOwnerId });
+    },
+  },
+
+  autoAct: {
+    validate: (state, { actorId }) =>
+      Object.hasOwn(state.players, actorId) && autoActionFor(state, actorId) !== null
+        ? undefined
+        : engineError('NOTHING_TO_DO', 'Nothing to do for this player'),
+    execute: (state, { actorId }, context, events) => {
+      const kind = autoActionFor(state, actorId);
+      if (kind === null) return;
+      events.push({ type: 'autoActed', playerId: actorId, kind });
+      switch (kind) {
+        case 'specialTurn':
+          specs.passSpecial.execute(state, { type: 'passSpecial', actorId }, context, events);
+          break;
+        case 'attack':
+          executeAttackResponse(
+            state,
+            { type: 'respondAttack', actorId, action: 'accept' },
+            context,
+            events,
+          );
+          break;
+        case 'selection':
+          specs.passComment.execute(state, { type: 'passComment', actorId }, context, events);
+          break;
+        case 'noteTurn':
+          specs.passNote.execute(state, { type: 'passNote', actorId }, context, events);
+          break;
+        case 'noteReselect':
+          events.push({ type: 'noteKept', playerId: actorId });
+          state.noteReselect = null;
+          completeTurn(state, context, events);
+          break;
+        case 'pin': {
+          const hand = state.hands[actorId] ?? [];
+          const card = hand[randomInt(state, hand.length)];
+          if (card !== undefined) completePinDiscard(state, actorId, card, context, events);
+          break;
+        }
+        default:
+          break;
+      }
     },
   },
 };

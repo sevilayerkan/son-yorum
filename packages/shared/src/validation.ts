@@ -1,0 +1,66 @@
+import { z } from 'zod';
+
+export const NICKNAME_MIN = 2;
+export const NICKNAME_MAX = 16;
+export const ROOM_CODE_LENGTH = 6;
+/** Uppercase letters and digits without look-alikes (0/O, 1/I/L). */
+export const ROOM_CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+export const TIMER_MIN_SECONDS = 10;
+export const TIMER_MAX_SECONDS = 3600;
+
+export function normalizeNickname(raw: string): string {
+  return raw.trim().replace(/\s+/g, ' ');
+}
+
+export function nicknameKey(nickname: string): string {
+  return normalizeNickname(nickname).toLocaleLowerCase('tr');
+}
+
+const characterLength = (text: string): number =>
+  Array.from(new Intl.Segmenter('tr', { granularity: 'grapheme' }).segment(text)).length;
+
+// eslint-disable-next-line no-control-regex
+const CONTROL_CHARS = /[\u0000-\u001f\u007f]/;
+
+export const nicknameSchema = z
+  .string()
+  .max(64)
+  .transform(normalizeNickname)
+  .refine((value) => !CONTROL_CHARS.test(value), 'invalid characters')
+  .refine(
+    (value) => characterLength(value) >= NICKNAME_MIN && characterLength(value) <= NICKNAME_MAX,
+    `${String(NICKNAME_MIN)}-${String(NICKNAME_MAX)} characters`,
+  );
+
+export const roomCodeSchema = z
+  .string()
+  .trim()
+  .transform((value) => value.toUpperCase())
+  .refine(
+    (value) =>
+      value.length === ROOM_CODE_LENGTH &&
+      Array.from(value).every((c) => ROOM_CODE_ALPHABET.includes(c)),
+    'invalid room code',
+  );
+
+export const idSchema = z.string().min(1).max(64);
+export const tokenSchema = z.string().min(16).max(128);
+export const commandIdSchema = z
+  .string()
+  .min(8)
+  .max(64)
+  .regex(/^[A-Za-z0-9_-]+$/);
+
+const timerSchema = z
+  .number()
+  .int()
+  .min(TIMER_MIN_SECONDS * 1000)
+  .max(TIMER_MAX_SECONDS * 1000)
+  .nullable();
+
+export const timerSettingsSchema = z.strictObject({
+  specialTurnMs: timerSchema,
+  selectionMs: timerSchema,
+  attackResponseMs: timerSchema,
+  discussionMs: timerSchema,
+});

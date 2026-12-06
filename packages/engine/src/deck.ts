@@ -6,7 +6,7 @@ export function availableDrawCount(state: GameState): number {
   return state.drawPile.length + state.discardPile.length;
 }
 
-function reshuffleDiscardIntoDrawPile(state: GameState, events: GameEvent[]): void {
+export function reshuffleDiscardIntoDrawPile(state: GameState, events: GameEvent[]): void {
   if (state.discardPile.length === 0) return;
   const count = state.discardPile.length;
   state.drawPile.push(...state.discardPile);

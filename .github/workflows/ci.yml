@@ -8,6 +8,22 @@ on:
 jobs:
   check:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: son_yorum
+          POSTGRES_PASSWORD: ci-only-password
+          POSTGRES_DB: son_yorum
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U son_yorum"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgres://son_yorum:ci-only-password@localhost:5432/son_yorum
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4

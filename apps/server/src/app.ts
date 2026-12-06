@@ -1,10 +1,20 @@
 import { createServer, type Server } from 'node:http';
 
-export function createAppServer(): Server {
+/** Plain HTTP server for the health endpoint; Socket.IO attaches to the same server. */
+export function createAppServer(checkDatabase?: () => Promise<void>): Server {
   return createServer((req, res) => {
     if (req.method === 'GET' && req.url === '/health') {
-      res.writeHead(200, { 'content-type': 'application/json' });
-      res.end(JSON.stringify({ status: 'ok' }));
+      const check = checkDatabase ? checkDatabase() : Promise.resolve();
+      check.then(
+        () => {
+          res.writeHead(200, { 'content-type': 'application/json' });
+          res.end(JSON.stringify({ status: 'ok' }));
+        },
+        () => {
+          res.writeHead(503, { 'content-type': 'application/json' });
+          res.end(JSON.stringify({ status: 'unavailable' }));
+        },
+      );
       return;
     }
     res.writeHead(404, { 'content-type': 'application/json' });

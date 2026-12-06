@@ -1,6 +1,7 @@
 import type { GameCommand } from './commands.js';
 import { resolvePlayContext } from './effects.js';
 import type { RevealedEntry } from './events.js';
+import { awaitedActions, type AwaitedAction } from './lifecycle.js';
 import { isActive } from './players.js';
 import { validateCommand } from './reducer.js';
 import { revealedEntry } from './round.js';
@@ -48,6 +49,9 @@ export interface PublicGameView {
   lastRoundResult: RoundResult | null;
   rankings: string[];
   settings: GameSettings;
+  awaiting: AwaitedAction[];
+  awaitStartedAt: number;
+  pendingJoins: { id: string; nickname: string }[];
 }
 
 export interface HandCardView {
@@ -149,6 +153,9 @@ export function toPublicView(state: GameState): PublicGameView {
     lastRoundResult: state.lastRoundResult,
     rankings: [...state.rankings],
     settings: state.settings,
+    awaiting: awaitedActions(state),
+    awaitStartedAt: state.awaitStartedAt,
+    pendingJoins: state.pendingJoins.map((join) => ({ ...join })),
   };
 }
 

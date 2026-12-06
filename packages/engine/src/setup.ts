@@ -1,5 +1,7 @@
 import { engineError, type EngineError } from './errors.js';
 import type { GameEvent } from './events.js';
+import { refreshAwait } from './lifecycle.js';
+import { INITIAL_COMMENTS, INITIAL_SPECIALS, MAX_PLAYERS, MIN_PLAYERS } from './limits.js';
 import { normalizeSeed, shuffleInPlace } from './rng.js';
 import { startRound } from './round.js';
 import {
@@ -14,10 +16,7 @@ import {
   type TweetInstance,
 } from './types.js';
 
-export const MIN_PLAYERS = 2;
-export const MAX_PLAYERS = 16;
-export const INITIAL_COMMENTS = 5;
-export const INITIAL_SPECIALS = 1;
+export { INITIAL_COMMENTS, INITIAL_SPECIALS, MAX_PLAYERS, MIN_PLAYERS };
 
 export interface NewPlayer {
   id: string;
@@ -206,6 +205,10 @@ export function createGame(input: CreateGameInput, context: CommandContext): Cre
     lastCalls: {},
     lastRoundResult: null,
     rankings: [],
+    pendingJoins: [],
+    leftPlayerIds: [],
+    awaitKey: '',
+    awaitStartedAt: context.now,
   };
 
   shuffleInPlace(state, commentIds);
@@ -223,6 +226,7 @@ export function createGame(input: CreateGameInput, context: CommandContext): Cre
   const firstStarter = playerIds[0];
   if (firstStarter === undefined) throw new Error('No players');
   startRound(state, firstStarter, context, events);
+  refreshAwait(state, context.now);
   state.version = 1;
   return { ok: true, state, events };
 }

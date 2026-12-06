@@ -1,5 +1,6 @@
 import { discardCards, drawCards, openNextTweet } from './deck.js';
 import type { GameEvent, RevealedEntry } from './events.js';
+import { admitPendingJoins } from './lifecycle.js';
 import { removeFromHand, setPhase } from './phase.js';
 import {
   isParticipant,
@@ -234,6 +235,7 @@ export function startNextRound(
   context: CommandContext,
   events: GameEvent[],
 ): void {
+  admitPendingJoins(state, events);
   const starter = nextActiveAfter(state, state.roundStarterId);
   if (starter === null) throw new Error('No active player to start the round');
   startRound(state, starter, context, events);
