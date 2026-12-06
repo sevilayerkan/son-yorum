@@ -12,6 +12,7 @@ import type {
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { io, type Socket } from 'socket.io-client';
 import { errorText } from './labels';
+import { SERVER_URL } from './serverUrl';
 import { clearSession, saveSession } from './session';
 
 type GameSocket = Socket<ServerToClientEvents, ClientToServerEvents>;
@@ -40,8 +41,6 @@ interface Bridge {
   setClosed: (closed: string | null) => void;
   setConnected: (connected: boolean) => void;
 }
-
-const SERVER_URL = import.meta.env.VITE_SERVER_URL ?? 'http://localhost:3001';
 
 let socket: GameSocket | null = null;
 let session: SessionInfo | null = null;

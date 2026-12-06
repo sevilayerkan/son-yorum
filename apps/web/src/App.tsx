@@ -1,13 +1,22 @@
 import { useEffect, type ReactNode } from 'react';
-import { BrowserRouter, Link, Navigate, Outlet, Route, Routes, useLocation, useNavigate, useParams } from 'react-router';
+import { BrowserRouter, Link, Outlet, Route, Routes, useLocation, useNavigate, useParams } from 'react-router';
 import { GameProvider, useGame } from './game/GameContext';
 import { loadSession } from './game/session';
+import { AboutPage } from './pages/AboutPage';
+import { CardsPage } from './pages/CardsPage';
+import { ChangelogPage } from './pages/ChangelogPage';
+import { ContactPage } from './pages/ContactPage';
 import { CreatePage } from './pages/CreatePage';
+import { FaqPage } from './pages/FaqPage';
 import { HomePage } from './pages/HomePage';
 import { JoinPage } from './pages/JoinPage';
 import { LobbyPage } from './pages/LobbyPage';
+import { NotFoundPage } from './pages/NotFoundPage';
 import { PlayPage } from './pages/PlayPage';
+import { PrivacyPage } from './pages/PrivacyPage';
 import { ResultsPage } from './pages/ResultsPage';
+import { RulesPage } from './pages/RulesPage';
+import { TermsPage } from './pages/TermsPage';
 
 function RoomGate({ children }: { children: ReactNode }) {
   const { code } = useParams();
@@ -73,6 +82,14 @@ export function App() {
       <BrowserRouter>
         <Routes>
           <Route path="/" element={<HomePage />} />
+          <Route path="/rules" element={<RulesPage />} />
+          <Route path="/cards" element={<CardsPage />} />
+          <Route path="/faq" element={<FaqPage />} />
+          <Route path="/about" element={<AboutPage />} />
+          <Route path="/contact" element={<ContactPage />} />
+          <Route path="/privacy" element={<PrivacyPage />} />
+          <Route path="/terms" element={<TermsPage />} />
+          <Route path="/changelog" element={<ChangelogPage />} />
           <Route path="/create" element={<CreatePage />} />
           <Route path="/join" element={<JoinPage />} />
           <Route path="/room/:code" element={<RoomLayout />}>
@@ -80,7 +97,7 @@ export function App() {
             <Route path="play" element={<PlayPage />} />
             <Route path="results" element={<ResultsPage />} />
           </Route>
-          <Route path="*" element={<Navigate to="/" replace />} />
+          <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </BrowserRouter>
     </GameProvider>

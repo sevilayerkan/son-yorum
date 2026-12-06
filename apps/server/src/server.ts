@@ -4,8 +4,10 @@ import type pg from 'pg';
 import { createAppServer } from './app.js';
 import type { ServerConfig } from './config.js';
 import { migrate } from './persistence/db.js';
+import { insertFeedback } from './persistence/feedback.js';
 import { RoomStore } from './persistence/store.js';
 import { RoomManager } from './rooms/manager.js';
+import { KeyedRateLimiter } from './security/rateLimit.js';
 import { createSocketServer, type GameServer } from './transport/socket.js';
 
 export interface RunningServer {
@@ -26,8 +28,14 @@ export async function startServer(options: StartOptions): Promise<RunningServer>
   const { config, pool } = options;
   await migrate(pool);
   const store = new RoomStore(pool);
-  const httpServer = createAppServer(async () => {
-    await pool.query('SELECT 1');
+  const feedbackLimiter = new KeyedRateLimiter(5, 5 / 60, options.now ?? Date.now);
+  const httpServer = createAppServer({
+    checkDatabase: async () => {
+      await pool.query('SELECT 1');
+    },
+    corsOrigins: config.corsOrigins,
+    saveFeedback: (input) => insertFeedback(pool, input),
+    allowFeedback: (ip) => feedbackLimiter.take(ip),
   });
   const { io, attach, channel } = createSocketServer(httpServer, {
     corsOrigins: config.corsOrigins,

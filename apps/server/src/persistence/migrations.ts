@@ -38,4 +38,16 @@ export const MIGRATIONS: Migration[] = [
       );
     `,
   },
+  {
+    id: '002_feedback',
+    sql: `
+      CREATE TABLE feedback (
+        id uuid PRIMARY KEY,
+        category text NOT NULL CHECK (category IN ('bug', 'card', 'feature', 'content', 'other')),
+        email text,
+        message text NOT NULL,
+        created_at timestamptz NOT NULL DEFAULT now()
+      );
+    `,
+  },
 ];

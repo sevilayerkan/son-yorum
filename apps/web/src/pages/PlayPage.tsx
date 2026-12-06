@@ -1,8 +1,9 @@
 import type { HandCardView, SpecialEffectId } from '@son-yorum/engine';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useGame } from '../game/GameContext';
 import { cardText } from '../game/content';
 import { describeEvent, effectName, phaseName } from '../game/labels';
+import { RulesContent } from '../site/RulesContent';
 
 const TARGETED = new Set<SpecialEffectId>([
   'attack_two',
@@ -30,6 +31,7 @@ export function PlayPage() {
   const [exchangeOn, setExchangeOn] = useState(false);
   const [redirectId, setRedirectId] = useState<string | null>(null);
   const [reporting, setReporting] = useState(false);
+  const rulesRef = useRef<HTMLDialogElement>(null);
   const [comments, setComments] = useState<string[]>([]);
   const [keyboardText, setKeyboardText] = useState('');
   const [useKeyboard, setUseKeyboard] = useState(false);
@@ -170,9 +172,20 @@ export function PlayPage() {
               {room.paused ? ' · oda duraklatıldı' : ''}
             </p>
           </div>
-          <button className="btn-ghost" type="button" onClick={() => { void send('room:leave', {}); }}>
-            Ayrıl
-          </button>
+          <div className="flex gap-2">
+            <button
+              className="btn-ghost"
+              type="button"
+              onClick={() => {
+                rulesRef.current?.showModal();
+              }}
+            >
+              Kurallar
+            </button>
+            <button className="btn-ghost" type="button" onClick={() => { void send('room:leave', {}); }}>
+              Ayrıl
+            </button>
+          </div>
         </header>
 
         <article className="rounded-2xl border border-neutral-700 bg-neutral-900 p-4">
@@ -537,6 +550,15 @@ export function PlayPage() {
         {allowed.has('pinDiscard') ? <p className="mt-2 text-sm">Başa sabitle kazandın: atacağın karta bas.</p> : null}
         {allowed.has('reselectComment') ? <p className="mt-2 text-sm">Yeni yorumun için bir yorum kartına bas.</p> : null}
       </section>
+      <dialog ref={rulesRef} className="w-[min(40rem,calc(100%-2rem))] rounded-2xl border border-neutral-700 bg-neutral-950 p-6 text-neutral-100">
+        <h2 className="mb-4 text-2xl font-bold">Kurallar</h2>
+        <RulesContent />
+        <form method="dialog" className="mt-6">
+          <button className="btn-primary" type="submit">
+            Kapat
+          </button>
+        </form>
+      </dialog>
     </div>
   );
 }

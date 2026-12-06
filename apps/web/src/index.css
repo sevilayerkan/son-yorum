@@ -12,6 +12,16 @@
   @apply rounded-xl border border-neutral-700 bg-neutral-900 px-3 py-2 text-neutral-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-300;
 }
 
+dialog {
+  color: inherit;
+  max-height: calc(100vh - 2rem);
+  overflow: auto;
+}
+
+dialog::backdrop {
+  background: rgb(0 0 0 / 0.72);
+}
+
 body {
   margin: 0;
   min-height: 100vh;

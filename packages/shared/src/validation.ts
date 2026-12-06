@@ -64,3 +64,24 @@ export const timerSettingsSchema = z.strictObject({
   attackResponseMs: timerSchema,
   discussionMs: timerSchema,
 });
+
+export const FEEDBACK_CATEGORIES = ['bug', 'card', 'feature', 'content', 'other'] as const;
+
+export const feedbackSchema = z.strictObject({
+  category: z.enum(FEEDBACK_CATEGORIES),
+  email: z
+    .string()
+    .max(200)
+    .transform((value) => value.trim())
+    .refine((value) => value === '' || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value), 'invalid email')
+    .transform((value) => (value === '' ? null : value)),
+  message: z
+    .string()
+    .max(8000)
+    .transform((value) => value.trim())
+    .refine((value) => !CONTROL_CHARS.test(value), 'invalid characters')
+    .refine(
+      (value) => characterLength(value) >= 2 && characterLength(value) <= 2000,
+      '2-2000 characters',
+    ),
+});
