@@ -12,8 +12,12 @@ Kesin kurallar `DECISIONS.md`, açık konular `OPEN_DECISIONS.md` dosyasındadı
 | Retweet ve Viral oldu / Retweet / Linç Savar | Kopyalanamaz |
 | Gölge ban ve saldırı | Linç Savar ve +2/+4 yönlendirmesi serbest |
 | Gündem değişti | Yalnızca özel hamle fazında, yorum seçiminden önce |
-| Topluluk notu ve alternatif yok | Çekim hakkı varsa çeker; yine yoksa eski yorum kalır |
+| Topluluk notu ve alternatif yok | Çekim hakkı kullanılmamışsa otomatik çekilir; yine yorum yoksa eski yorum kalır |
+| Topluluk notu ve Klavye yorumu | Hedef sanal yorum yerine elinden gerçek yorum seçer; giriş artık normal yorum sayılır |
 | Flood ve Başa sabitle | Birlikte oynanabilir (Başa sabitle limit dışı); kazanırsa iki yorum + bir ek kart atılır |
+| Başa sabitle ve kayıp | Kart tüketilir, yerine kart çekilmez |
+| Retweet ve Retweet | İkinci Retweet, ilkinin kopyaladığı etkiyi kopyalar |
+| Son kartla saldırı | Saldıran o an derece alır; zincir başka hedeflerle sürer |
 | Engelle ve ceza | Atlanan tur için yorum çekme cezası yok; saldırıya hedef olabilir ve savunabilir |
 | Hesap çalındı / DM / Takipten çık | Atomik el değişimi; Son Yorum ve bitiş yeniden kontrol edilir. Başkasının etkisiyle eli 1'e inen bildirmiş sayılır |
 | U dönüşü | Yön değişir; hamle etmiş oyuncular yeniden sıra alır ve yeni aktif kart hakkı kazanır; iki oyuncuda oynayan tekrar sıra alır |

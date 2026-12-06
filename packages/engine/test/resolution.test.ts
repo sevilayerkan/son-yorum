@@ -15,14 +15,12 @@ import {
 describe('round resolution', () => {
   it('T05: winner loses the played card; losers replace theirs', () => {
     const state = playToDiscussion(startGame(3));
-    const played = { ...state.table };
+    const played = Object.values(state.table).flatMap((entry) => entry.commentIds);
     const next = apply(state, { type: 'chooseWinner', actorId: 'p1', winnerId: 'p2' });
     expect(handSize(next, 'p2')).toBe(5);
     expect(handSize(next, 'p1')).toBe(6);
     expect(handSize(next, 'p3')).toBe(6);
-    expect(next.discardPile).toEqual(
-      expect.arrayContaining([...(played.p1 ?? []), ...(played.p2 ?? []), ...(played.p3 ?? [])]),
-    );
+    expect(next.discardPile).toEqual(expect.arrayContaining(played));
     expect(next.phase).toBe('ROUND_END');
     expect(next.lastRoundResult).toEqual({ winnerId: 'p2' });
   });
@@ -119,7 +117,7 @@ describe('next round', () => {
     state = apply(state, { type: 'nextRound', actorId: 'p1' });
     expect(state.round).toBe(2);
     expect(state.phase).toBe('SPECIAL_TURNS');
-    expect(state.specialTurn.currentPlayerId).toBe('p2');
+    expect(state.turn.currentPlayerId).toBe('p2');
     expect(state.currentTweetId).not.toBe(previousTweet);
     expect(state.usedTweets).toContain(previousTweet);
     expect(state.voluntaryDrawUsedBy).toEqual([]);

@@ -64,7 +64,14 @@ export interface TweetInstance {
   contentId: string;
 }
 
-export type Phase = 'SPECIAL_TURNS' | 'COMMENT_SELECTION' | 'DISCUSSION' | 'ROUND_END' | 'FINISHED';
+export type Phase =
+  | 'SPECIAL_TURNS'
+  | 'COMMENT_SELECTION'
+  | 'NOTE_WINDOW'
+  | 'DISCUSSION'
+  | 'RESOLUTION'
+  | 'ROUND_END'
+  | 'FINISHED';
 
 export type PlayerStatus = 'active' | 'finished';
 
@@ -87,16 +94,65 @@ export interface GameSettings {
   timers: TimerSettings;
 }
 
-export interface SpecialTurnState {
-  roundStarterId: string;
+/** Turn state of the sequential windows (special turns and the community note window). */
+export interface TurnState {
   currentPlayerId: string | null;
   actedPlayerIds: string[];
 }
 
+export type StatusEffectType = 'blocked' | 'shadowBanned' | 'verified';
+
+export interface StatusEffect {
+  type: StatusEffectType;
+  playerId: string;
+  /** The round in which the effect applies. */
+  round: number;
+}
+
+export interface PendingAttack {
+  initiatorId: string;
+  targetId: string;
+  total: number;
+  /** Cards played in the chain; discarded when the chain resolves. */
+  cardIds: string[];
+}
+
+export interface KeyboardDraft {
+  instanceId: string;
+  text: string;
+}
+
 export interface Selection {
-  instanceIds: string[];
+  commentIds: string[];
+  keyboard: KeyboardDraft | null;
+  floodId: string | null;
+  pinId: string | null;
   locked: boolean;
   passed: boolean;
+}
+
+/** A revealed contest entry. All its cards have left the hand and wait for resolution. */
+export interface TableEntry {
+  commentIds: string[];
+  keyboardText: string | null;
+  /** Keyboard, flood and pin cards; consumed whatever the result. */
+  specialIds: string[];
+  flood: boolean;
+  pinned: boolean;
+}
+
+export interface NoteReselect {
+  playedById: string;
+  targetId: string;
+  /** Comment instance being replaced, or null when replacing a keyboard comment. */
+  replaceId: string | null;
+}
+
+export type LastCallStatus = 'pending' | 'called' | 'expired';
+
+export interface LastCallRecord {
+  status: LastCallStatus;
+  openedPhaseSeq: number;
 }
 
 export interface RoundResult {
@@ -109,6 +165,7 @@ export interface GameState {
   settings: GameSettings;
   ownerId: string;
   phase: Phase;
+  phaseSeq: number;
   phaseStartedAt: number;
   round: number;
   direction: 1 | -1;
@@ -122,10 +179,19 @@ export interface GameState {
   tweetDeck: string[];
   usedTweets: string[];
   currentTweetId: string | null;
-  specialTurn: SpecialTurnState;
+  roundStarterId: string;
+  turn: TurnState;
   voluntaryDrawUsedBy: string[];
+  activeCardUsedBy: string[];
+  /** Effect of the last special card played this round, as Retweet sees it. */
+  lastEffect: SpecialEffectId | null;
+  statuses: StatusEffect[];
+  pendingAttack: PendingAttack | null;
   selections: Record<string, Selection>;
-  table: Record<string, string[]>;
+  table: Record<string, TableEntry>;
+  noteReselect: NoteReselect | null;
+  pendingPinPlayerId: string | null;
+  lastCalls: Record<string, LastCallRecord>;
   lastRoundResult: RoundResult | null;
   rankings: string[];
 }

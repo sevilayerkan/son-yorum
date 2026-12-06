@@ -1,12 +1,17 @@
 import type { GameCommand } from './commands.js';
+import { resolvePlayContext } from './effects.js';
+import type { RevealedEntry } from './events.js';
+import { isActive } from './players.js';
 import { validateCommand } from './reducer.js';
+import { revealedEntry } from './round.js';
 import type {
   GameSettings,
+  GameState,
   Phase,
   PlayerStatus,
   RoundResult,
   SpecialEffectId,
-  GameState,
+  StatusEffect,
 } from './types.js';
 
 export type SelectionStatus = 'pending' | 'locked' | 'passed';
@@ -17,13 +22,10 @@ export interface PublicPlayerView {
   status: PlayerStatus;
   rank: number | null;
   handCount: number;
-  hasActedSpecial: boolean;
+  hasActed: boolean;
   selectionStatus: SelectionStatus | null;
-}
-
-export interface RevealedEntryView {
-  playerId: string;
-  cards: { instanceId: string; contentId: string }[];
+  /** Only set while the player holds exactly one card. */
+  lastCall: 'called' | 'notCalled' | null;
 }
 
 export interface PublicGameView {
@@ -37,7 +39,12 @@ export interface PublicGameView {
   players: PublicPlayerView[];
   drawPileCount: number;
   discardPileCount: number;
-  revealedEntries: RevealedEntryView[];
+  statuses: StatusEffect[];
+  lastEffect: SpecialEffectId | null;
+  pendingAttack: { initiatorId: string; targetId: string; total: number } | null;
+  revealedEntries: RevealedEntry[];
+  noteTargetId: string | null;
+  pendingPinPlayerId: string | null;
   lastRoundResult: RoundResult | null;
   rankings: string[];
   settings: GameSettings;
@@ -53,9 +60,17 @@ export interface HandCardView {
 export type AllowedAction =
   | 'passSpecial'
   | 'drawCard'
+  | 'exchangeSpecial'
+  | 'playSpecial'
+  | 'respondAttack'
   | 'selectComment'
   | 'lockComment'
   | 'passComment'
+  | 'passNote'
+  | 'reselectComment'
+  | 'pinDiscard'
+  | 'callLast'
+  | 'reportLast'
   | 'chooseWinner'
   | 'skipWinner'
   | 'nextRound';
@@ -63,8 +78,16 @@ export type AllowedAction =
 export interface PrivateGameView {
   playerId: string;
   hand: HandCardView[];
-  selectedInstanceIds: string[];
+  selection: {
+    commentIds: string[];
+    keyboard: { instanceId: string; text: string } | null;
+    floodId: string | null;
+    pinId: string | null;
+  } | null;
   voluntaryDrawUsed: boolean;
+  activeCardUsed: boolean;
+  /** Specials that may be played right now (targets are validated on submit). */
+  playableSpecialIds: string[];
   allowedActions: AllowedAction[];
 }
 
@@ -76,19 +99,13 @@ function selectionStatus(state: GameState, playerId: string): SelectionStatus | 
   return selection.locked ? 'locked' : 'pending';
 }
 
+const REVEALED_PHASES: ReadonlySet<Phase> = new Set(['NOTE_WINDOW', 'DISCUSSION']);
+const TURN_PHASES: ReadonlySet<Phase> = new Set(['SPECIAL_TURNS', 'NOTE_WINDOW']);
+
 /** Everything every client may see. Never contains hand contents or unrevealed selections. */
 export function toPublicView(state: GameState): PublicGameView {
   const tweet = state.currentTweetId === null ? undefined : state.tweets[state.currentTweetId];
-  const revealedEntries: RevealedEntryView[] =
-    state.phase === 'DISCUSSION'
-      ? Object.entries(state.table).map(([playerId, instanceIds]) => ({
-          playerId,
-          cards: instanceIds.map((instanceId) => ({
-            instanceId,
-            contentId: state.cards[instanceId]?.contentId ?? '',
-          })),
-        }))
-      : [];
+  const attack = state.pendingAttack;
   return {
     version: state.version,
     phase: state.phase,
@@ -96,10 +113,11 @@ export function toPublicView(state: GameState): PublicGameView {
     direction: state.direction,
     ownerId: state.ownerId,
     tweetContentId: tweet?.contentId ?? null,
-    currentPlayerId: state.phase === 'SPECIAL_TURNS' ? state.specialTurn.currentPlayerId : null,
+    currentPlayerId: TURN_PHASES.has(state.phase) ? state.turn.currentPlayerId : null,
     players: state.seatOrder.flatMap((id) => {
       const player = state.players[id];
       if (player === undefined) return [];
+      const record = state.lastCalls[id];
       return [
         {
           id,
@@ -107,15 +125,27 @@ export function toPublicView(state: GameState): PublicGameView {
           status: player.status,
           rank: player.rank,
           handCount: state.hands[id]?.length ?? 0,
-          hasActedSpecial:
-            state.phase === 'SPECIAL_TURNS' && state.specialTurn.actedPlayerIds.includes(id),
+          hasActed: TURN_PHASES.has(state.phase) && state.turn.actedPlayerIds.includes(id),
           selectionStatus: selectionStatus(state, id),
+          lastCall:
+            record === undefined ? null : record.status === 'called' ? 'called' : 'notCalled',
         },
       ];
     }),
     drawPileCount: state.drawPile.length,
     discardPileCount: state.discardPile.length,
-    revealedEntries,
+    statuses: state.statuses.filter((status) => status.round >= state.round),
+    lastEffect: state.lastEffect,
+    pendingAttack: attack
+      ? { initiatorId: attack.initiatorId, targetId: attack.targetId, total: attack.total }
+      : null,
+    revealedEntries: REVEALED_PHASES.has(state.phase)
+      ? Object.entries(state.table).map(([playerId, entry]) =>
+          revealedEntry(state, playerId, entry),
+        )
+      : [],
+    noteTargetId: state.noteReselect?.targetId ?? null,
+    pendingPinPlayerId: state.pendingPinPlayerId,
     lastRoundResult: state.lastRoundResult,
     rankings: [...state.rankings],
     settings: state.settings,
@@ -126,53 +156,88 @@ function canRun(state: GameState, command: GameCommand): boolean {
   return validateCommand(state, command) === undefined;
 }
 
-function allowedActions(state: GameState, playerId: string): AllowedAction[] {
+function allowedActions(
+  state: GameState,
+  playerId: string,
+  playableSpecialIds: string[],
+): AllowedAction[] {
   const actions: AllowedAction[] = [];
   const simple = [
     'passSpecial',
     'drawCard',
     'lockComment',
     'passComment',
+    'passNote',
+    'callLast',
     'skipWinner',
     'nextRound',
   ] as const;
   for (const type of simple) {
     if (canRun(state, { type, actorId: playerId })) actions.push(type);
   }
+  const hand = state.hands[playerId] ?? [];
+  const specials = hand.filter((id) => state.cards[id]?.kind === 'special');
+  if (
+    specials.some((instanceId) =>
+      canRun(state, { type: 'exchangeSpecial', actorId: playerId, instanceId }),
+    )
+  ) {
+    actions.push('exchangeSpecial');
+  }
+  if (playableSpecialIds.length > 0) actions.push('playSpecial');
+  if (canRun(state, { type: 'respondAttack', actorId: playerId, action: 'accept' })) {
+    actions.push('respondAttack');
+  }
   const selection = state.selections[playerId];
   if (
     state.phase === 'COMMENT_SELECTION' &&
-    state.players[playerId]?.status === 'active' &&
+    isActive(state, playerId) &&
     selection !== undefined &&
     !selection.locked &&
     !selection.passed
   ) {
     actions.push('selectComment');
   }
-  if (state.phase === 'DISCUSSION' && state.ownerId === playerId) {
-    actions.push('chooseWinner');
+  if (state.phase === 'NOTE_WINDOW' && state.noteReselect?.targetId === playerId) {
+    actions.push('reselectComment');
   }
+  if (state.phase === 'RESOLUTION' && state.pendingPinPlayerId === playerId) {
+    actions.push('pinDiscard');
+  }
+  if (isActive(state, playerId) && state.phase !== 'FINISHED') actions.push('reportLast');
+  if (state.phase === 'DISCUSSION' && state.ownerId === playerId) actions.push('chooseWinner');
   return actions;
 }
 
 /** What a single player may see on top of the public view: only their own cards. */
 export function toPrivateView(state: GameState, playerId: string): PrivateGameView {
   const hand = state.hands[playerId] ?? [];
+  const selection = state.selections[playerId];
+  const playableSpecialIds = hand.filter(
+    (instanceId) =>
+      state.cards[instanceId]?.kind === 'special' &&
+      !('code' in resolvePlayContext(state, playerId, instanceId)),
+  );
   return {
     playerId,
     hand: hand.flatMap((instanceId) => {
       const card = state.cards[instanceId];
       if (card === undefined) return [];
-      const view: HandCardView = {
-        instanceId,
-        contentId: card.contentId,
-        kind: card.kind,
-      };
+      const view: HandCardView = { instanceId, contentId: card.contentId, kind: card.kind };
       if (card.effectId !== undefined) view.effectId = card.effectId;
       return [view];
     }),
-    selectedInstanceIds: [...(state.selections[playerId]?.instanceIds ?? [])],
+    selection: selection
+      ? {
+          commentIds: [...selection.commentIds],
+          keyboard: selection.keyboard ? { ...selection.keyboard } : null,
+          floodId: selection.floodId,
+          pinId: selection.pinId,
+        }
+      : null,
     voluntaryDrawUsed: state.voluntaryDrawUsedBy.includes(playerId),
-    allowedActions: allowedActions(state, playerId),
+    activeCardUsed: state.activeCardUsedBy.includes(playerId),
+    playableSpecialIds,
+    allowedActions: allowedActions(state, playerId, playableSpecialIds),
   };
 }

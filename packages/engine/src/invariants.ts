@@ -1,3 +1,4 @@
+import { isActive, ownedCardCount } from './players.js';
 import type { GameState } from './types.js';
 
 /** Returns human-readable invariant violations; an empty array means the state is consistent. */
@@ -16,9 +17,10 @@ export function checkInvariants(state: GameState): string[] {
   for (const [playerId, hand] of Object.entries(state.hands)) {
     for (const id of hand) place(id, `hand:${playerId}`);
   }
-  for (const [playerId, played] of Object.entries(state.table)) {
-    for (const id of played) place(id, `table:${playerId}`);
+  for (const [playerId, entry] of Object.entries(state.table)) {
+    for (const id of [...entry.commentIds, ...entry.specialIds]) place(id, `table:${playerId}`);
   }
+  for (const id of state.pendingAttack?.cardIds ?? []) place(id, 'attackChain');
   for (const id of state.drawPile) place(id, 'drawPile');
   for (const id of state.discardPile) place(id, 'discardPile');
   const totalCards = Object.keys(state.cards).length;
@@ -36,33 +38,45 @@ export function checkInvariants(state: GameState): string[] {
     violations.push(`Tweet conservation broken: ${tweetZones.length}/${totalTweets}`);
   }
 
-  for (const [playerId, selection] of Object.entries(state.selections)) {
-    const hand = state.hands[playerId] ?? [];
-    if (state.phase === 'COMMENT_SELECTION') {
-      for (const id of selection.instanceIds) {
+  if (state.phase === 'COMMENT_SELECTION') {
+    for (const [playerId, selection] of Object.entries(state.selections)) {
+      const hand = state.hands[playerId] ?? [];
+      const ids = [
+        ...selection.commentIds,
+        ...[selection.keyboard?.instanceId, selection.floodId, selection.pinId].filter(
+          (id): id is string => typeof id === 'string',
+        ),
+      ];
+      for (const id of ids) {
         if (!hand.includes(id)) violations.push(`Selected card ${id} not in hand of ${playerId}`);
       }
     }
   }
 
-  const ranks = state.rankings.map((id) => state.players[id]?.rank);
-  ranks.forEach((rank, index) => {
-    if (rank !== index + 1) violations.push(`Rank mismatch at position ${index + 1}`);
+  state.rankings.forEach((id, index) => {
+    if (state.players[id]?.rank !== index + 1) {
+      violations.push(`Rank mismatch at position ${index + 1}`);
+    }
   });
   for (const player of Object.values(state.players)) {
     if (player.status === 'finished' && !state.rankings.includes(player.id)) {
       violations.push(`Finished player ${player.id} has no ranking`);
     }
+    if (player.status === 'active' && ownedCardCount(state, player.id) === 0) {
+      violations.push(`Active player ${player.id} has no cards`);
+    }
   }
 
-  const current = state.specialTurn.currentPlayerId;
-  if (state.phase === 'SPECIAL_TURNS' && (current === null || !isActivePlayer(state, current))) {
-    violations.push('Current special turn player is not active');
+  const current = state.turn.currentPlayerId;
+  const waitingOnTurn =
+    (state.phase === 'SPECIAL_TURNS' && state.pendingAttack === null) ||
+    (state.phase === 'NOTE_WINDOW' && state.noteReselect === null);
+  if (waitingOnTurn && (current === null || !isActive(state, current))) {
+    violations.push(`Current turn player is not active in ${state.phase}`);
+  }
+  if (state.pendingAttack && !isActive(state, state.pendingAttack.targetId)) {
+    violations.push('Attack target is not active');
   }
 
   return violations;
-}
-
-function isActivePlayer(state: GameState, playerId: string): boolean {
-  return state.players[playerId]?.status === 'active';
 }

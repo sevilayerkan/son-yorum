@@ -7,7 +7,7 @@ Kullanıcı tarafından 6 Aralık 2026'da onaylanmıştır. Bu dosya OPEN_DECISI
 | Özel hamle fazı sonu | Her aktif oyuncu bir kez oynayınca ya da pas geçince biter (U dönüşü istisnası aşağıda). |
 | Aktif özel kart limiti | Oyuncu başına turda 1 aktif özel kart. Saldırı zincirine yanıt (Linç, Viral oldu ile yönlendirme) ve Linç Savar limit dışıdır. Başa sabitle her zaman limit dışıdır; başka bir aktif kartla (örn. Flood) birlikte oynanabilir. Seçim ve geç faz kartları aynı limiti kullanır. |
 | Kart zamanlaması | Gündem değişti ve diğer aktif kartlar özel hamle fazında. Klavye delikanlısı, Flood ve Başa sabitle yorum seçiminde, seçimle birlikte gizli. Topluluk notu açıklamadan sonra. |
-| Geç faz penceresi | Açıklamadan sonra Topluluk notu için ayrı oyna/geç penceresi; normal sıra yönüyle her aktif oyuncu bir kez sıra alır; aktif kart limiti geçerlidir. |
+| Geç faz penceresi | Açıklamadan sonra Topluluk notu için ayrı oyna/geç penceresi; normal sıra yönüyle her aktif oyuncu bir kez sıra alır; aktif kart limiti geçerlidir. Pencere yalnızca açıklanmış en az bir yorum varsa ve engellenmemiş bir oyuncunun elinde Topluluk notu varsa açılır; aksi halde atlanır. Açıldığında herkes elle oynar veya pas geçer (otomatik pas yok). |
 | Gönüllü çekim / takas | Hem özel hamle fazında (kendi sırasında) hem yorum seçiminde yapılabilir; tur başına toplam 1 hak (çekim veya takas). |
 | Takas doğrulaması | Oyuncu istediği özel kartı takas edebilir; motor kartın kullanılabilirliğini kontrol etmez. |
 | Yorum fazında pas | Serbest. Pas geçen yarışmaz, kart çekmez. |
@@ -31,12 +31,12 @@ Kullanıcı tarafından 6 Aralık 2026'da onaylanmıştır. Bu dosya OPEN_DECISI
 |---|---|
 | Saldırı zinciri | Yalnızca o anki hedef yanıt verir: kabul, +2/+4 ile yönlendirme veya Linç Savar. Kendine, derece almış oyuncuya veya Mavi tik korumasındaki oyuncuya yönlendiremez. Zincir önceki hedefe dönebilir. Zincir çözülünce zinciri başlatan oyuncunun hamlesi tamamlanmış sayılır; sıra ondan sonraki oyuncuya geçer. |
 | Mavi tik | Yalnızca oynayan oyuncuyu korur. Sonraki turda tüm hedefli olumsuz etkileri engeller: saldırı, Engelle, Gölge ban, DM kutusu, Hesap çalındı, Takipten çık, Topluluk notu. Korunan oyuncu hedef seçilemez; komut reddedilir, kart elde kalır. |
-| Gölge ban | Hedef sonraki turda kendi sırasında aktif özel kart oynayamaz; Linç Savar oynayabilir ve saldırıyı +2/+4 ile yönlendirebilir. |
-| Engelle | Hedef sonraki turda özel hamle sırasını ve yorum seçimini atlar; yorum çekme cezası almaz. Saldırıya hedef olabilir ve savunma yapabilir. |
-| Retweet | Aynı turdaki son geçerli özel kart etkisini kopyalar; hedefi Retweet'i oynayan seçer. Viral oldu, Retweet ve Linç Savar kopyalanamaz. Faz ve hedef doğrulaması kopyalanan etkiye göre yapılır. |
-| Topluluk notu | Hedefin seçilmiş yorumu atığa gider; hedef yeni yorumu gizlice seçer, sonra yeniden açıklanır. Alternatif yorum yoksa gönüllü çekim hakkını kullanır (kullanılmamışsa); yine yoksa eski yorumuyla devam eder. Flood oynamış hedefte hangi yorumun değişeceğini Topluluk notunu oynayan seçer. |
+| Gölge ban | Hedef sonraki turda Linç Savar ve zincirde +2/+4 yönlendirme dışında hiçbir özel kart oynayamaz (Klavye delikanlısı, Flood, Başa sabitle ve Topluluk notu dahil). Takas ve gönüllü çekim serbesttir. |
+| Engelle | Hedef sonraki turda özel hamle sırasını, yorum seçimini ve Topluluk notu penceresini atlar; yorum çekme cezası almaz. Saldırıya hedef olabilir ve savunma yapabilir. |
+| Retweet | Aynı turdaki son geçerli özel kart etkisini kopyalar; hedefi Retweet'i oynayan seçer. Viral oldu, Retweet ve Linç Savar kopyalanamaz. Faz ve hedef doğrulaması kopyalanan etkiye göre yapılır. Retweet, kopyaladığı etki olarak kayda geçer; sonraki Retweet o etkiyi kopyalayabilir. Yalnızca kendi sırasında oynanır, saldırı zincirine yanıt olamaz. |
+| Topluluk notu | Hedef, kendisi dışında açıklanmış yorumu olan bir oyuncudur; Klavye delikanlısı yorumu da hedeflenebilir (hedef yerine elinden gerçek bir yorum seçer). Hedefin seçilmiş yorumu atığa gider; hedef yeni yorumu gizlice seçer, sonra yeniden açıklanır. Alternatif yorum yoksa gönüllü çekim hakkı (kullanılmamışsa) otomatik kullanılır; yine yoksa eski yorumuyla devam eder. Flood oynamış hedefte hangi yorumun değişeceğini Topluluk notunu oynayan seçer. |
 | Klavye delikanlısı | Özel kart tüketilir, sanal yorum oluşturulur. Metin en fazla 200 karakter, düz metin. Kaybederse 1 kart çekilir; kazanırsa ek fiziksel yorum eksilmez. |
-| Başa sabitle | Tur kazanılırsa sonuç aşamasında elden herhangi bir kart (yorum veya özel) ek olarak atılır. |
+| Başa sabitle | Tur kazanılırsa sonuç aşamasında elden herhangi bir kart (yorum veya özel) ek olarak atılır. Kazanılamazsa (veya kazanan yoksa) kart yine tüketilir; yerine kart çekilmez. |
 | Edit | Edit dışında tam 2 kart gerekir; seçilen 2 kart atılır, 2 kart çekilir. |
 | DM kutusu | Her iki elde en az 1 kart gerekir; birer rastgele kart takas edilir. |
 | Takipten çık | Herhangi bir kart verilebilir. El sıfırlanırsa bekleyen etkiler çözüldükten sonra derece alınır. |
@@ -48,7 +48,8 @@ Kullanıcı tarafından 6 Aralık 2026'da onaylanmıştır. Bu dosya OPEN_DECISI
 | Bildirim | El 1'e inince "Son Yorum!" bildirimi açılır. Oyuncu bildirene kadar her aktif oyuncu ihbar edebilir. İhbar penceresi bir sonraki faz geçişinde kapanır. Yakalanan oyuncu +2 çeker. |
 | Yanlış ihbar | İhbar eden +2 çeker (oyuncu zaten bildirmişse, eli 1 değilse veya pencere kapalıysa). |
 | Başkasının etkisi | Başkasının etkisiyle (örn. Hesap çalındı) eli 1'e inen oyuncu bildirmiş sayılır. |
-| Son kart | Bekleyen etkiler ve Son Yorum cezası çözülmeden derece verilmez. |
+| Son kart | Eli sıfıra inen oyuncu, o hamle biter bitmez derece alır ve seyirci olur; saldırı zinciri sürse bile artık hedef seçilemez. Masada sonucu beklenen yorumu olan oyuncu bitirmiş sayılmaz (kartı ancak turu kazanırsa elinden çıkar). |
+| Kart sayımı | Son Yorum ve bitiş için oyuncunun kartları = elindekiler + masada çözülmeyi bekleyen kendi kartları. |
 | Eşzamanlı bitiş | Hamle sırasında önce olan oyuncu (etkiyi başlatan / sırada önce gelen) sıralamada üsttedir. |
 | Deste tükenmesi | Atık dahil kart kalmazsa olabildiği kadar çekilir; kalan borç silinir ve logda açıkça gösterilir. |
 

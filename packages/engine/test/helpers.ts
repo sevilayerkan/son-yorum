@@ -1,6 +1,8 @@
 import { expect } from 'vitest';
 import {
+  SPECIAL_EFFECT_IDS,
   checkInvariants,
+  cloneState,
   createGame,
   reduce,
   type ContentCatalog,
@@ -8,7 +10,56 @@ import {
   type GameCommand,
   type GameEvent,
   type GameState,
+  type SpecialEffectId,
+  type StatusEffectType,
 } from '../src/index.js';
+
+/** Every special effect with `copies` copies each, plus plenty of comments. */
+export function fullCatalog(copies = 4): ContentCatalog {
+  const base = buildCatalog({ tweets: 20, comments: 200, specials: 0 });
+  return {
+    ...base,
+    specials: SPECIAL_EFFECT_IDS.map((effectId) => ({
+      id: effectId,
+      type: 'special' as const,
+      text: effectId,
+      tags: [],
+      effectId,
+      copyCount: copies,
+    })),
+  };
+}
+
+/** Moves one card with the given effect (or a comment) from the draw pile into the hand. */
+export function give(
+  state: GameState,
+  playerId: string,
+  what: SpecialEffectId | 'comment',
+): { state: GameState; id: string } {
+  const next = cloneState(state);
+  const index = next.drawPile.findIndex((id) => {
+    const card = next.cards[id];
+    return what === 'comment' ? card?.kind === 'comment' : card?.effectId === what;
+  });
+  const id = next.drawPile[index];
+  if (id === undefined) throw new Error(`No ${what} left in draw pile`);
+  next.drawPile.splice(index, 1);
+  next.hands[playerId]?.push(id);
+  return { state: next, id };
+}
+
+/** Keeps only `keep` in the player's hand; everything else goes to the discard pile. */
+export function keepOnly(state: GameState, playerId: string, keep: string[]): GameState {
+  const next = cloneState(state);
+  const hand = next.hands[playerId] ?? [];
+  next.discardPile.push(...hand.filter((id) => !keep.includes(id)));
+  next.hands[playerId] = hand.filter((id) => keep.includes(id));
+  return next;
+}
+
+export function commentsOf(state: GameState, playerId: string): string[] {
+  return (state.hands[playerId] ?? []).filter((id) => state.cards[id]?.kind === 'comment');
+}
 
 export const NOW = 1_700_000_000_000;
 export const ctx = { now: NOW };
@@ -108,7 +159,7 @@ export function deepFreeze<T>(value: T): T {
 export function passAllSpecials(state: GameState): GameState {
   let current = state;
   while (current.phase === 'SPECIAL_TURNS') {
-    const actorId = current.specialTurn.currentPlayerId;
+    const actorId = current.turn.currentPlayerId;
     if (actorId === null) throw new Error('No current player');
     current = apply(current, { type: 'passSpecial', actorId });
   }
@@ -130,14 +181,57 @@ export function lockFirstComment(state: GameState, playerId: string): GameState 
   return apply(selected, { type: 'lockComment', actorId: playerId });
 }
 
-/** Passes specials and has every active player lock their first comment, reaching DISCUSSION. */
-export function playToDiscussion(state: GameState): GameState {
-  let current = passAllSpecials(state);
-  for (const playerId of current.seatOrder) {
-    if (current.selections[playerId] !== undefined) current = lockFirstComment(current, playerId);
+export function passAllNotes(state: GameState): GameState {
+  let current = state;
+  while (current.phase === 'NOTE_WINDOW') {
+    const actorId = current.turn.currentPlayerId;
+    if (actorId === null) throw new Error('No current player');
+    current = apply(current, { type: 'passNote', actorId });
   }
+  return current;
+}
+
+/** Locks every selecting player's first comment; stops at the note window or discussion. */
+export function lockAll(state: GameState): GameState {
+  let current = state;
+  for (const playerId of current.seatOrder) {
+    if (current.phase !== 'COMMENT_SELECTION') break;
+    const selection = current.selections[playerId];
+    if (selection && !selection.locked && !selection.passed) {
+      current = lockFirstComment(current, playerId);
+    }
+  }
+  return current;
+}
+
+/** Passes specials, locks every active player's first comment and passes notes. */
+export function playToDiscussion(state: GameState): GameState {
+  const current = passAllNotes(lockAll(passAllSpecials(state)));
   expect(current.phase).toBe('DISCUSSION');
   return current;
+}
+
+/** Finishes the round without changing hands (everyone passes) and starts the next one. */
+export function skipToNextRound(state: GameState): GameState {
+  let current = passAllSpecials(state);
+  for (const playerId of current.seatOrder) {
+    if (current.phase === 'COMMENT_SELECTION' && current.selections[playerId]) {
+      current = apply(current, { type: 'passComment', actorId: playerId });
+    }
+  }
+  current = apply(current, { type: 'skipWinner', actorId: current.ownerId });
+  return apply(current, { type: 'nextRound', actorId: current.ownerId });
+}
+
+export function withStatus(
+  state: GameState,
+  type: StatusEffectType,
+  playerId: string,
+  round = state.round,
+): GameState {
+  const next = cloneState(state);
+  next.statuses.push({ type, playerId, round });
+  return next;
 }
 
 export function handSize(state: GameState, playerId: string): number {

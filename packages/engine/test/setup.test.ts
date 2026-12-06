@@ -32,7 +32,7 @@ describe('createGame', () => {
     expect(state.phase).toBe('SPECIAL_TURNS');
     expect(state.round).toBe(1);
     expect(state.currentTweetId).not.toBeNull();
-    expect(state.specialTurn.currentPlayerId).toBe('p1');
+    expect(state.turn.currentPlayerId).toBe('p1');
     expect(state.version).toBe(1);
   });
 

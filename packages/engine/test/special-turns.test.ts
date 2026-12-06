@@ -12,11 +12,11 @@ import {
 describe('special turns', () => {
   it('goes around once in seat order and then opens comment selection', () => {
     let state = startGame(3);
-    expect(state.specialTurn.currentPlayerId).toBe('p1');
+    expect(state.turn.currentPlayerId).toBe('p1');
     state = apply(state, { type: 'passSpecial', actorId: 'p1' });
-    expect(state.specialTurn.currentPlayerId).toBe('p2');
+    expect(state.turn.currentPlayerId).toBe('p2');
     state = apply(state, { type: 'passSpecial', actorId: 'p2' });
-    expect(state.specialTurn.currentPlayerId).toBe('p3');
+    expect(state.turn.currentPlayerId).toBe('p3');
     state = apply(state, { type: 'passSpecial', actorId: 'p3' });
     expect(state.phase).toBe('COMMENT_SELECTION');
     expect(Object.keys(state.selections).sort()).toEqual(['p1', 'p2', 'p3']);
@@ -40,7 +40,7 @@ describe('voluntary draw', () => {
     const state = startGame(3);
     const { state: next, events } = applyWithEvents(state, { type: 'drawCard', actorId: 'p1' });
     expect(handSize(next, 'p1')).toBe(7);
-    expect(next.specialTurn.currentPlayerId).toBe('p1');
+    expect(next.turn.currentPlayerId).toBe('p1');
     expect(events).toContainEqual({
       type: 'cardsDrawn',
       playerId: 'p1',
@@ -70,7 +70,7 @@ describe('voluntary draw', () => {
     expect(state.cards[drawn]?.kind).toBe('comment');
     state = apply(state, { type: 'selectComment', actorId: 'p2', instanceIds: [drawn] });
     state = apply(state, { type: 'lockComment', actorId: 'p2' });
-    expect(state.selections.p2).toMatchObject({ instanceIds: [drawn], locked: true });
+    expect(state.selections.p2).toMatchObject({ commentIds: [drawn], locked: true });
   });
 
   it('rejects drawing after the selection is locked', () => {

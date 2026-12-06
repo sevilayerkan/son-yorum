@@ -76,7 +76,7 @@ describe('comment selection', () => {
       actorId: 'p1',
       instanceIds: [comments[1] ?? ''],
     });
-    expect(state.selections.p1?.instanceIds).toEqual([comments[1]]);
+    expect(state.selections.p1?.commentIds).toEqual([comments[1]]);
     state = apply(state, { type: 'lockComment', actorId: 'p1' });
     expectRejected(
       state,
@@ -163,7 +163,12 @@ describe('privacy projections', () => {
 
   it('lists allowed actions for the current situation', () => {
     const state = startGame(3);
-    expect(toPrivateView(state, 'p1').allowedActions).toEqual(['passSpecial', 'drawCard']);
-    expect(toPrivateView(state, 'p2').allowedActions).toEqual([]);
+    expect(toPrivateView(state, 'p1').allowedActions).toEqual([
+      'passSpecial',
+      'drawCard',
+      'exchangeSpecial',
+      'reportLast',
+    ]);
+    expect(toPrivateView(state, 'p2').allowedActions).toEqual(['reportLast']);
   });
 });
