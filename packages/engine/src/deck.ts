@@ -1,9 +1,32 @@
 import type { DrawReason, GameEvent } from './events.js';
-import { shuffleInPlace } from './rng.js';
-import type { GameState } from './types.js';
+import { randomInt, shuffleInPlace } from './rng.js';
+import type {
+  CardInstance,
+  GameState,
+  MintTemplate,
+  PlayableCardKind,
+  SpecialEffectId,
+} from './types.js';
 
-export function availableDrawCount(state: GameState): number {
-  return state.drawPile.length + state.discardPile.length;
+const VIRAL_CAP = 2;
+
+export function handOf(state: GameState, playerId: string): string[] {
+  return state.hands[playerId] ?? [];
+}
+
+export function removeFromHand(
+  state: GameState,
+  playerId: string,
+  instanceIds: readonly string[],
+): void {
+  const hand = state.hands[playerId];
+  if (hand === undefined) return;
+  state.hands[playerId] = hand.filter((id) => !instanceIds.includes(id));
+}
+
+export function discardCards(state: GameState, instanceIds: readonly string[]): void {
+  if (instanceIds.length === 0) return;
+  state.discardPile.push(...instanceIds);
 }
 
 export function reshuffleDiscardIntoDrawPile(state: GameState, events: GameEvent[]): void {
@@ -15,37 +38,92 @@ export function reshuffleDiscardIntoDrawPile(state: GameState, events: GameEvent
   events.push({ type: 'discardReshuffled', count });
 }
 
-/**
- * Draws up to `count` cards into the player's hand, reshuffling the discard pile when the draw
- * pile runs out. A shortfall is not carried as debt; it is reported via `drawShortfall`.
- */
-export function drawCards(
+function viralCount(state: GameState): number {
+  return Object.values(state.cards).filter((card) => card.effectId === 'attack_four').length;
+}
+
+function takeFromPile(state: GameState, prefer: 'any' | PlayableCardKind): string | null {
+  if (prefer === 'any') return state.drawPile.pop() ?? null;
+  for (let index = state.drawPile.length - 1; index >= 0; index--) {
+    const id = state.drawPile[index];
+    if (id !== undefined && state.cards[id]?.kind === prefer) {
+      state.drawPile.splice(index, 1);
+      return id;
+    }
+  }
+  return null;
+}
+
+function mint(
+  state: GameState,
+  prefer: 'any' | PlayableCardKind,
+  events: GameEvent[],
+): string | null {
+  const viral = viralCount(state) >= VIRAL_CAP;
+  const pool = state.mintPool.filter((template) => {
+    if (prefer !== 'any' && template.kind !== prefer) return false;
+    if (viral && template.effectId === 'attack_four') return false;
+    return true;
+  });
+  if (pool.length === 0) return null;
+  const template = pool[randomInt(state, pool.length)];
+  if (template === undefined) return null;
+  const instanceId = `card-m-${String(state.nextCardSerial++)}`;
+  const card: CardInstance = {
+    instanceId,
+    contentId: template.contentId,
+    kind: template.kind,
+    ...(template.effectId === undefined ? {} : { effectId: template.effectId }),
+  };
+  state.cards[instanceId] = card;
+  events.push({ type: 'cardsMinted', count: 1 });
+  return instanceId;
+}
+
+/** Draws one card. `prefer` searches the pile, then the recycled discard, then mints. */
+export function drawOne(
+  state: GameState,
+  prefer: 'any' | PlayableCardKind,
+  events: GameEvent[],
+): string | null {
+  let card = takeFromPile(state, prefer);
+  if (card === null) {
+    reshuffleDiscardIntoDrawPile(state, events);
+    card = takeFromPile(state, prefer);
+  }
+  if (card === null) card = mint(state, prefer, events);
+  return card;
+}
+
+export function giveDrawn(
+  state: GameState,
+  playerId: string,
+  prefer: 'any' | PlayableCardKind,
+  reason: DrawReason,
+  events: GameEvent[],
+): string | null {
+  const card = drawOne(state, prefer, events);
+  if (card === null) return null;
+  handOf(state, playerId).push(card);
+  events.push({ type: 'cardsDrawn', playerId, count: 1, reason });
+  return card;
+}
+
+export function giveDrawnCount(
   state: GameState,
   playerId: string,
   count: number,
   reason: DrawReason,
   events: GameEvent[],
 ): number {
-  const hand = state.hands[playerId];
-  if (hand === undefined || count <= 0) return 0;
   let drawn = 0;
-  while (drawn < count) {
-    if (state.drawPile.length === 0) reshuffleDiscardIntoDrawPile(state, events);
-    const card = state.drawPile.pop();
-    if (card === undefined) break;
-    hand.push(card);
+  for (let i = 0; i < count; i++) {
+    if (giveDrawn(state, playerId, 'any', reason, events) === null) break;
     drawn++;
   }
-  if (drawn > 0) events.push({ type: 'cardsDrawn', playerId, count: drawn, reason });
-  if (drawn < count) events.push({ type: 'drawShortfall', playerId, requested: count, drawn });
   return drawn;
 }
 
-export function discardCards(state: GameState, instanceIds: readonly string[]): void {
-  state.discardPile.push(...instanceIds);
-}
-
-/** Opens the next tweet. On reshuffle the outgoing tweet is kept out so it cannot repeat at once. */
 export function openNextTweet(state: GameState, events: GameEvent[]): string {
   const previous = state.currentTweetId;
   if (state.tweetDeck.length === 0 && state.usedTweets.length > 0) {
@@ -60,4 +138,27 @@ export function openNextTweet(state: GameState, events: GameEvent[]): string {
   if (previous !== null && previous !== tweetId) state.usedTweets.push(previous);
   state.currentTweetId = tweetId;
   return tweetId;
+}
+
+export function effectOf(state: GameState, instanceId: string): SpecialEffectId | null {
+  return state.cards[instanceId]?.effectId ?? null;
+}
+
+export function isComment(state: GameState, instanceId: string): boolean {
+  return state.cards[instanceId]?.kind === 'comment';
+}
+
+export function templatesFromCards(cards: Record<string, CardInstance>): MintTemplate[] {
+  const seen = new Set<string>();
+  const pool: MintTemplate[] = [];
+  for (const card of Object.values(cards)) {
+    if (seen.has(card.contentId)) continue;
+    seen.add(card.contentId);
+    pool.push({
+      contentId: card.contentId,
+      kind: card.kind,
+      ...(card.effectId === undefined ? {} : { effectId: card.effectId }),
+    });
+  }
+  return pool;
 }

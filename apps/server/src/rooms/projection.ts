@@ -1,35 +1,22 @@
-import {
-  toPublicView,
-  type AwaitKind,
-  type GameState,
-  type TimerSettings,
-} from '@son-yorum/engine';
+import { awaitedActions, toPublicView, type GameState } from '@son-yorum/engine';
 import type { PublicGameMessage, RoomView } from '@son-yorum/shared';
 import { roomStatus, type RoomSnapshot } from './types.js';
 
-export function timerFor(kind: AwaitKind, timers: TimerSettings): number | null {
-  switch (kind) {
-    case 'specialTurn':
-    case 'noteTurn':
-      return timers.specialTurnMs;
-    case 'attack':
-      return timers.attackResponseMs;
-    case 'selection':
-    case 'noteReselect':
-    case 'pin':
-      return timers.selectionMs;
-    case 'discussion':
-      return timers.discussionMs;
-    case 'nextRound':
-      return null;
-  }
+export function connectedActiveCount(game: GameState, connectedIds: ReadonlySet<string>): number {
+  return game.seatOrder.filter(
+    (id) => game.players[id]?.status === 'active' && connectedIds.has(id),
+  ).length;
 }
 
+/** Soonest running deadline, including the host's evaluation reminder. */
 export function deadlineOf(game: GameState): number | null {
-  const kind = toPublicView(game).awaiting[0]?.kind;
-  if (kind === undefined) return null;
-  const timer = timerFor(kind, game.settings.timers);
-  return timer === null ? null : game.awaitStartedAt + timer;
+  let best: number | null = null;
+  for (const action of awaitedActions(game)) {
+    if (action.durationMs === null) continue;
+    const at = action.startedAt + action.durationMs;
+    if (best === null || at < best) best = at;
+  }
+  return best;
 }
 
 export function roomView(
@@ -37,6 +24,7 @@ export function roomView(
   selfId: string,
   connectedIds: ReadonlySet<string>,
 ): RoomView {
+  const playing = room.game !== null && roomStatus(room) === 'playing';
   return {
     code: room.code,
     version: room.version,
@@ -53,7 +41,9 @@ export function roomView(
         connected: connectedIds.has(m.id),
       })),
     selfId,
-    paused: connectedIds.size === 0,
+    paused: playing
+      ? connectedActiveCount(room.game as GameState, connectedIds) < 2
+      : connectedIds.size === 0,
   };
 }
 

@@ -80,6 +80,10 @@ function ensureSocket(): GameSocket {
     bridge?.pushEvents(message.events);
   });
   next.on('room:closed', (reason) => {
+    if (reason === 'replaced') {
+      bridge?.setClosed('Bu hesap başka bir sekmede açıldı.');
+      return;
+    }
     if (session) clearSession(session.roomCode);
     session = null;
     bridge?.setClosed(reason === 'rejected' ? 'Katılım isteğin reddedildi.' : 'Odadan ayrıldın.');

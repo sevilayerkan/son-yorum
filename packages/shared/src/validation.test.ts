@@ -28,15 +28,18 @@ describe('room code', () => {
 
 describe('payloads', () => {
   it('limits timers to 10 s - 60 min or unlimited', () => {
-    const base = {
-      specialTurnMs: null,
-      selectionMs: null,
-      attackResponseMs: null,
-      discussionMs: null,
-    };
+    const base = { normalTurnMs: null, reactionMs: null, evaluationMs: null };
     expect(timerSettingsSchema.safeParse(base).success).toBe(true);
-    expect(timerSettingsSchema.safeParse({ ...base, selectionMs: 9_999 }).success).toBe(false);
-    expect(timerSettingsSchema.safeParse({ ...base, selectionMs: 3_600_001 }).success).toBe(false);
+    expect(timerSettingsSchema.safeParse({ ...base, reactionMs: 9_999 }).success).toBe(false);
+    expect(timerSettingsSchema.safeParse({ ...base, evaluationMs: 3_600_001 }).success).toBe(false);
+    expect(
+      timerSettingsSchema.safeParse({
+        specialTurnMs: null,
+        selectionMs: null,
+        attackResponseMs: null,
+        discussionMs: null,
+      }).success,
+    ).toBe(false);
   });
 
   it('rejects unknown keys and malformed envelopes', () => {

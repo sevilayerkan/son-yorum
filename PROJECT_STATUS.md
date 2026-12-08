@@ -1,6 +1,28 @@
 # Son Yorum! proje durum raporu
 
-Denetim tarihi: 6 Aralık 2026
+## Oynanabilir V1 (8 Aralık 2026)
+
+Canlı oyun sıra motorudur. Fazlar `TURN`, `EVALUATION`, `PIN_BONUS` ve `FINISHED`. Faz reducer’ı, eski soket komutları ve o komutları anlatan motor testleri kaldırıldı. Yeni odalar `schemaVersion: 1` ile yazılır. Damgasız, şema 0 veya eski fazlı bir kayıt reddedilir; satır silinmez ve üzerine yazılmaz.
+
+Katalog bu playtest için değişmedi: 100 tweet, 240 yorum, 66 özel kart. Ağırlık ayarı sonraki iterasyondadır.
+
+8 Aralık 2026 doğrulaması, PostgreSQL ayaktayken (`son-yorum-postgres-1`, `127.0.0.1:5432`):
+
+| Komut | Sonuç |
+|---|---|
+| `pnpm format:check` | Geçti. |
+| `pnpm lint` | Geçti. |
+| `pnpm typecheck` | Geçti. engine, shared, content, server, web. |
+| `pnpm test` | Geçti. 20 dosya, 110 test. Engine 21 (3 dosya), server 40 (7), web 34 (7), shared 10 (2), content 5 (1). |
+| `pnpm build` | Geçti. Web JS `index-s-gzFjtt.js` 494.53 kB (gzip 149.95 kB). CSS `index-CaQZUkN9.css` 27.93 kB (gzip 6.24 kB). Sunucu `dist/index.js` 180.23 kB. |
+
+Faz 1 taban çizgisi 30 dosyada 254 testti. Düşüş, faz oyununu anlatan motor testlerinin V1 testleriyle değiştirilmesinden gelir. Assertion’lar gevşetilmedi ve test kapatılmadı.
+
+Bilerek kaldırılan motor testleri: `specials`, `selection`, `lifecycle`, `special-turns`, `attack`, `ranking`, `resolution`, `setup`, `simulation`, `selection-specials`, `last-call`. Yerine `packages/engine/test/turn.test.ts` (14 test, 17 kartın belirleyici kapsaması) ve yeniden yazılan `snapshot.test.ts` geldi. `rng.test.ts` duruyor.
+
+Sunucu testlerinde eski faz akışı sıra akışıyla değiştirildi: gizli yorum, açıklama, yorum örneğiyle kazanan seçimi, otomatik sonraki tweet, iki kişide duraklatma, süre ve yeniden başlatma. `game:chooseWinner` artık `commentInstanceId` ister.
+
+Aşağıdaki 6 Aralık denetimi faz motorunun o tarihteki taban çizgisidir. Canlı kuralları anlatmaz.
 
 ## Yönetici özeti
 

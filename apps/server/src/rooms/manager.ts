@@ -2,6 +2,7 @@ import {
   autoActionFor,
   awaitedActions,
   toPrivateView,
+  type AwaitKind,
   type ContentCatalog,
   type GameCommand,
   type GameEvent,
@@ -27,7 +28,8 @@ import {
   tokenMatches,
 } from '../security/tokens.js';
 import * as logic from './logic.js';
-import { publicGameMessage, roomView, timerFor } from './projection.js';
+import { connectedActiveCount, publicGameMessage, roomView } from './projection.js';
+import { UnsupportedSnapshotError, playableSnapshot } from './snapshotGate.js';
 import { roomStatus, type RoomSnapshot } from './types.js';
 
 export interface Session {
@@ -43,7 +45,7 @@ export interface ClientChannel {
     ...args: Parameters<ServerToClientEvents[E]>
   ): void;
   /** Tells the connection it no longer belongs to the room and forgets its session. */
-  detach(socketId: string, reason: 'rejected' | 'removed' | 'expired'): void;
+  detach(socketId: string, reason: 'rejected' | 'removed' | 'expired' | 'replaced'): void;
 }
 
 export interface ManagerDeps {
@@ -67,7 +69,9 @@ interface Runtime {
 }
 
 type ScheduledAction =
-  { kind: 'autoAct'; playerId: string; at: number } | { kind: 'transferOwner'; at: number };
+  | { kind: 'autoAct'; playerId: string; at: number; awaitKind: AwaitKind }
+  | { kind: 'lapse'; playerId: string; at: number }
+  | { kind: 'transferOwner'; at: number };
 
 const MAX_SYSTEM_ACTIONS_PER_TICK = 64;
 
@@ -117,8 +121,9 @@ export class RoomManager {
     code: string,
     nickname: string,
   ): Promise<{ ack: Ack<SessionInfo>; session?: Session }> {
-    const runtime = await this.load(code);
-    if (runtime === null) return { ack: { ok: false, errorCode: 'ROOM_NOT_FOUND' } };
+    const loaded = await this.loadOrReject(code);
+    if (!loaded.ok) return { ack: { ok: false, errorCode: loaded.errorCode } };
+    const runtime = loaded.runtime;
     const memberId = generateId();
     const token = generateToken();
     return this.enqueue(runtime, async () => {
@@ -142,37 +147,19 @@ export class RoomManager {
     code: string,
     token: string,
   ): Promise<{ ack: Ack<{ playerId: string; version: number }>; session?: Session }> {
-    const runtime = await this.load(code);
-    if (runtime === null) return { ack: { ok: false, errorCode: 'ROOM_NOT_FOUND' } };
+    const loaded = await this.loadOrReject(code);
+    if (!loaded.ok) return { ack: { ok: false, errorCode: loaded.errorCode } };
+    const runtime = loaded.runtime;
     return this.enqueue(runtime, async () => {
       const found = runtime.room.members.find((m) => tokenMatches(token, m.tokenHash));
       if (found === undefined) return { ack: { ok: false, errorCode: 'INVALID_TOKEN' } };
-      const wasEmpty = this.connectedIds(runtime).size === 0;
+      const connectedBefore = this.connectedIds(runtime);
+      const wasPaused = this.gamePaused(runtime, connectedBefore);
+      const wasAway = runtime.disconnectedAt.has(found.id);
+      const wasEmpty = connectedBefore.size === 0;
       this.bind(runtime, found.id, socketId);
-      if (wasEmpty) {
-        // A paused room restarts everyone's grace period instead of acting for them at once.
-        const now = this.now();
-        for (const memberId of runtime.disconnectedAt.keys()) {
-          runtime.disconnectedAt.set(memberId, now);
-        }
-        const pausedMs = Math.max(0, now - (runtime.pausedAt ?? now));
-        runtime.pausedAt = null;
-        await this.deps.store.setEmptySince(runtime.room.id, null);
-        const game = runtime.room.game;
-        const hasRunningTimer =
-          game !== null &&
-          roomStatus(runtime.room) === 'playing' &&
-          awaitedActions(game).some(({ kind }) => timerFor(kind, game.settings.timers) !== null);
-        if (hasRunningTimer && pausedMs > 0) {
-          const resumed = logic.resumeAfterPause(runtime.room, pausedMs);
-          if (!resumed.ok) return { ack: { ok: false, errorCode: resumed.errorCode } };
-          await this.commit(runtime, resumed, null);
-          return {
-            ack: { ok: true, playerId: found.id, version: runtime.room.version },
-            session: { roomId: runtime.room.id, memberId: found.id },
-          };
-        }
-      }
+      const arrived = await this.finishArrival(runtime, found.id, wasPaused, wasAway, wasEmpty);
+      if (arrived !== null) return { ack: { ok: false, errorCode: arrived } };
       this.broadcast(runtime, []);
       this.reschedule(runtime);
       return {
@@ -191,10 +178,12 @@ export class RoomManager {
       if (sockets.size > 0) return;
       runtime.sockets.delete(session.memberId);
       runtime.disconnectedAt.set(session.memberId, this.now());
-      if (this.connectedIds(runtime).size === 0) {
-        const pausedAt = this.now();
-        runtime.pausedAt = pausedAt;
-        await this.deps.store.setEmptySince(runtime.room.id, new Date(pausedAt));
+      const connected = this.connectedIds(runtime);
+      if (connected.size === 0) {
+        runtime.pausedAt ??= this.now();
+        await this.deps.store.setEmptySince(runtime.room.id, new Date(runtime.pausedAt));
+      } else if (this.gamePaused(runtime, connected)) {
+        runtime.pausedAt ??= this.now();
       }
       this.broadcast(runtime, []);
       this.reschedule(runtime);
@@ -278,7 +267,7 @@ export class RoomManager {
       default: {
         const command = toEngineCommand(event, actorId, payload);
         if (command === null) return { ok: false, errorCode: 'INVALID_PAYLOAD' };
-        return logic.gameCommand(room, command, now);
+        return logic.gameCommand(room, command, now, this.connectedIds(runtime));
       }
     }
   }
@@ -322,7 +311,16 @@ export class RoomManager {
 
   private async reload(runtime: Runtime): Promise<void> {
     const fresh = await this.deps.store.findByCode(runtime.room.code);
-    if (fresh) runtime.room = fresh;
+    if (fresh === null) return;
+    try {
+      runtime.room = playableSnapshot(fresh);
+    } catch (error) {
+      if (error instanceof UnsupportedSnapshotError) {
+        console.error('Refusing to reload incompatible snapshot', runtime.room.code, error.reason);
+        return;
+      }
+      throw error;
+    }
   }
 
   private async closeRoom(runtime: Runtime, reason: 'removed' | 'expired'): Promise<void> {
@@ -388,10 +386,11 @@ export class RoomManager {
     now: number,
   ): { due: ScheduledAction | null; nextAt: number | null } {
     const connected = this.connectedIds(runtime);
-    if (connected.size === 0 || runtime.closed) return { due: null, nextAt: null };
+    if (runtime.closed) return { due: null, nextAt: null };
     const room = runtime.room;
     const grace = this.deps.config.disconnectGraceMs;
     const actions: ScheduledAction[] = [];
+    const paused = this.gamePaused(runtime, connected);
 
     const ownerAwayAt = runtime.disconnectedAt.get(room.ownerId);
     if (
@@ -402,16 +401,25 @@ export class RoomManager {
     }
 
     const game = room.game;
-    if (game && roomStatus(room) === 'playing') {
-      for (const { playerId, kind } of awaitedActions(game)) {
-        if (autoActionFor(game, playerId) === null) continue;
-        const timer = timerFor(kind, game.settings.timers);
-        const timerAt = timer === null ? Infinity : game.awaitStartedAt + timer;
+    if (game && roomStatus(room) === 'playing' && !paused) {
+      for (const action of awaitedActions(game)) {
+        const awayAt = runtime.disconnectedAt.get(action.playerId);
+        const disconnected = awayAt !== undefined;
+        if (disconnected && (action.kind === 'turn' || action.kind === 'drawDecision')) continue;
+        if (action.durationMs === null || autoActionFor(game, action) === null) continue;
+        actions.push({
+          kind: 'autoAct',
+          playerId: action.playerId,
+          awaitKind: action.kind,
+          at: action.startedAt + action.durationMs,
+        });
+      }
+      for (const playerId of game.seatOrder) {
+        if (game.players[playerId]?.status !== 'active') continue;
+        if (game.lapsedIds.includes(playerId)) continue;
         const awayAt = runtime.disconnectedAt.get(playerId);
-        const awayDue =
-          awayAt === undefined ? Infinity : Math.max(awayAt + grace, game.awaitStartedAt);
-        const at = Math.min(timerAt, awayDue);
-        if (at !== Infinity) actions.push({ kind: 'autoAct', playerId, at });
+        if (awayAt === undefined) continue;
+        actions.push({ kind: 'lapse', playerId, at: awayAt + grace });
       }
     }
 
@@ -445,13 +453,29 @@ export class RoomManager {
           const { due } = this.plan(runtime, now);
           if (due === null) break;
           const result =
-            due.kind === 'autoAct'
-              ? logic.autoAct(runtime.room, due.playerId, now)
-              : logic.autoTransferOwner(runtime.room, {
+            due.kind === 'transferOwner'
+              ? logic.autoTransferOwner(runtime.room, {
                   now,
                   connectedIds: this.connectedIds(runtime),
-                });
-          if (!result.ok) break;
+                })
+              : due.kind === 'lapse'
+                ? logic.connectionLapsed(
+                    runtime.room,
+                    due.playerId,
+                    now,
+                    this.connectedIds(runtime),
+                  )
+                : logic.autoAct(
+                    runtime.room,
+                    due.playerId,
+                    due.awaitKind,
+                    now,
+                    this.connectedIds(runtime),
+                  );
+          if (!result.ok) {
+            if (result.errorCode === 'NOTHING_TO_DO') continue;
+            break;
+          }
           await this.commit(runtime, result, null);
           if (runtime.closed) return;
         }
@@ -484,6 +508,24 @@ export class RoomManager {
     return runtime;
   }
 
+  private async loadOrReject(
+    code: string,
+  ): Promise<
+    | { ok: true; runtime: Runtime }
+    | { ok: false; errorCode: 'ROOM_NOT_FOUND' | 'UNSUPPORTED_SNAPSHOT' }
+  > {
+    try {
+      const runtime = await this.load(code);
+      if (runtime === null) return { ok: false, errorCode: 'ROOM_NOT_FOUND' };
+      return { ok: true, runtime };
+    } catch (error) {
+      if (error instanceof UnsupportedSnapshotError) {
+        return { ok: false, errorCode: 'UNSUPPORTED_SNAPSHOT' };
+      }
+      throw error;
+    }
+  }
+
   private async load(code: string): Promise<Runtime | null> {
     const id = this.codeToId.get(code);
     const cached = id === undefined ? undefined : this.rooms.get(id);
@@ -492,9 +534,18 @@ export class RoomManager {
     if (pending === undefined) {
       pending = this.deps.store
         .loadByCode(code)
-        .then((loaded) =>
-          loaded ? this.register(loaded.room, true, loaded.emptySince ?? this.now()) : null,
-        )
+        .then((loaded) => {
+          if (!loaded) return null;
+          try {
+            const room = playableSnapshot(loaded.room);
+            return this.register(room, true, loaded.emptySince ?? this.now());
+          } catch (error) {
+            if (error instanceof UnsupportedSnapshotError) {
+              console.error('Rejected room snapshot', code, error.reason);
+            }
+            throw error;
+          }
+        })
         .finally(() => this.loading.delete(code));
       this.loading.set(code, pending);
     }
@@ -507,8 +558,52 @@ export class RoomManager {
       sockets = new Set();
       runtime.sockets.set(memberId, sockets);
     }
+    for (const old of [...sockets]) {
+      if (old === socketId) continue;
+      sockets.delete(old);
+      this.deps.channel.detach(old, 'replaced');
+    }
     sockets.add(socketId);
     runtime.disconnectedAt.delete(memberId);
+  }
+
+  private gamePaused(runtime: Runtime, connected: ReadonlySet<string>): boolean {
+    const game = runtime.room.game;
+    if (game === null || roomStatus(runtime.room) !== 'playing') return false;
+    return connectedActiveCount(game, connected) < 2;
+  }
+
+  /** Restores frozen clocks when play can continue, and tells the engine the player is back. */
+  private async finishArrival(
+    runtime: Runtime,
+    memberId: string,
+    wasPaused: boolean,
+    wasAway: boolean,
+    wasEmpty: boolean,
+  ): Promise<ErrorCode | null> {
+    const now = this.now();
+    const connected = this.connectedIds(runtime);
+    if (wasEmpty) await this.deps.store.setEmptySince(runtime.room.id, null);
+    const nowPaused = this.gamePaused(runtime, connected);
+    if (wasPaused && !nowPaused && runtime.pausedAt !== null) {
+      const pausedMs = Math.max(0, now - runtime.pausedAt);
+      for (const [id, at] of runtime.disconnectedAt) runtime.disconnectedAt.set(id, at + pausedMs);
+      runtime.pausedAt = null;
+      if (pausedMs > 0) {
+        const resumed = logic.resumeAfterPause(runtime.room, pausedMs);
+        if (!resumed.ok) return resumed.errorCode;
+        await this.commit(runtime, resumed, null);
+      }
+    } else if (nowPaused) {
+      runtime.pausedAt ??= now;
+    }
+    if (wasAway) {
+      const restored = logic.playerReconnected(runtime.room, memberId, wasPaused, now, connected);
+      if (!restored.ok) {
+        if (restored.errorCode !== 'NOTHING_TO_DO') return restored.errorCode;
+      } else await this.commit(runtime, restored, null);
+    }
+    return null;
   }
 
   private enqueue<T>(runtime: Runtime, task: () => Promise<T>): Promise<T> {
@@ -560,19 +655,20 @@ export class RoomManager {
   }
 }
 
+function text(value: unknown): string {
+  return typeof value === 'string' ? value : '';
+}
+
 function defined<T extends Record<string, unknown>>(value: T): T {
   return Object.fromEntries(Object.entries(value).filter(([, v]) => v !== undefined)) as T;
 }
 
 const SIMPLE_COMMANDS: Partial<Record<MutationEvent, GameCommand['type']>> = {
-  'game:passSpecial': 'passSpecial',
   'game:draw': 'drawCard',
-  'game:lockComment': 'lockComment',
-  'game:passComment': 'passComment',
-  'game:passNote': 'passNote',
+  'game:keepDrawn': 'keepDrawn',
+  'game:playDrawn': 'playDrawn',
+  'game:cancelChoice': 'cancelChoice',
   'game:callLast': 'callLast',
-  'game:skipWinner': 'skipWinner',
-  'game:nextRound': 'nextRound',
 };
 
 /** Maps a validated socket payload to an engine command acting as the session's player. */
@@ -585,22 +681,40 @@ export function toEngineCommand(
   if (simple !== undefined) return { type: simple, actorId } as GameCommand;
   const body = defined(payload);
   switch (event) {
-    case 'game:exchange':
-      return { type: 'exchangeSpecial', actorId, instanceId: String(body.instanceId) };
     case 'game:playSpecial':
-      return { ...body, type: 'playSpecial', actorId } as GameCommand;
+      return { type: 'playSpecial', actorId, instanceId: text(body.instanceId) };
+    case 'game:confirmChoice':
+      return {
+        type: 'confirmChoice',
+        actorId,
+        ...(body.targetId === undefined ? {} : { targetId: text(body.targetId) }),
+        ...(body.cardIds === undefined ? {} : { cardIds: body.cardIds as string[] }),
+      };
+    case 'game:playComment':
+      return {
+        type: 'playComment',
+        actorId,
+        instanceIds: body.instanceIds as string[],
+        ...(body.floodId === undefined ? {} : { floodId: text(body.floodId) }),
+        ...(body.pinId === undefined ? {} : { pinId: text(body.pinId) }),
+      };
+    case 'game:submitKeyboard':
+      return {
+        type: 'submitKeyboard',
+        actorId,
+        instanceId: text(body.instanceId),
+        text: text(body.text),
+      };
+    case 'game:saveKeyboard':
+      return { type: 'saveKeyboard', actorId, text: text(body.text) };
     case 'game:attackRespond':
       return { ...body, type: 'respondAttack', actorId } as GameCommand;
-    case 'game:selectComment':
-      return { ...body, type: 'selectComment', actorId } as GameCommand;
-    case 'game:reselectComment':
-      return { type: 'reselectComment', actorId, instanceId: String(body.instanceId) };
     case 'game:pinDiscard':
-      return { type: 'pinDiscard', actorId, instanceId: String(body.instanceId) };
+      return { type: 'pinDiscard', actorId, instanceId: text(body.instanceId) };
     case 'game:reportLast':
-      return { type: 'reportLast', actorId, targetId: String(body.targetId) };
+      return { type: 'reportLast', actorId, targetId: text(body.targetId) };
     case 'game:chooseWinner':
-      return { type: 'chooseWinner', actorId, winnerId: String(body.winnerId) };
+      return { type: 'chooseWinner', actorId, commentInstanceId: text(body.commentInstanceId) };
     default:
       return null;
   }

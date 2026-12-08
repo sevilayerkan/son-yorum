@@ -2,32 +2,25 @@ import type { SpecialEffectId } from '@son-yorum/engine';
 
 /** Short effect text. Counts come from the content catalog, not from this map. */
 export const CARD_DETAILS: Record<SpecialEffectId, string> = {
-  attack_two:
-    'Hedefe +2 kart çektirir. Hedef kabul eder, Linç veya Viral oldu ile yönlendirir ya da Linç Savar oynar.',
-  attack_four: 'Hedefe +4 kart çektirir. Linç ile aynı zincire girer. Retweet bunu kopyalayamaz.',
-  shield:
-    'Açık saldırı zincirinin tamamını iptal eder. Aktif kart limitinin dışındadır. Retweet bunu kopyalayamaz.',
+  attack_two: 'Hedefe +2 çektirir. Hedef kabul eder, üstüne ekler veya Linç Savar oynar.',
+  attack_four: 'Hedefe +4 çektirir. Linç ile aynı zincire girer ve Retweet ile kopyalanabilir.',
+  shield: 'Açık saldırı zincirinin tamamını iptal eder. Kalıcı Retweet hafızasını değiştirmez.',
   block:
-    'Hedef sonraki tur özel kart penceresini, yorum seçimini ve Topluluk notu penceresini atlar. Saldırıya hedef olabilir ve savunma yapabilir.',
-  edit: 'Elindeki iki kartı atar, yerine iki kart çekersin.',
-  dm: 'DM kartı tüketildikten sonra hedefle, seçime ayrılmış kartlar dahil, rastgele birer kart takas edilir. Ayrılmış kart isabet ederse ilgili gizli seçim iptal edilir ve yeniden seçim yapılır.',
-  trend: 'Ortadaki tweeti değiştirir. Özel kart sırasında oynanır.',
-  keyboard:
-    'Yorum seçerken kendi metnini yazarsın, en fazla 200 karakter. Kaybedersen 1 kart çekersin.',
-  pin: 'Seçimle birlikte gizlice oynanır ve limit dışıdır. Turu kazanırsan elinden bir kart daha atarsın.',
-  shadow:
-    'Hedef sonraki tur Linç Savar ve zincir yönlendirmesi dışında özel kart oynayamaz. Çekme ve takas serbesttir.',
+    'Hedefin sonraki normal sırasını bir kez atlatır. Tepkileri engellemez. Tweet değişince de durur.',
+  edit: 'Elindeki en fazla iki kartı atar, aynı sayıda kart çekersin. Son kartınsa çekmezsin.',
+  dm: 'Hedefle rastgele birer kart değişir. Kilitli yorumlar karışmaz. Son kartınsa takas olmaz.',
+  trend:
+    'Yeni tweete geçilir. Kilitli yorumlar aktif oyunculara döner. Mavi tik ve gölge ban silinir.',
+  keyboard: 'Kendi yorumunu yazarsın, en fazla 280 karakter. Kaybedersen 1 kart çekersin.',
+  pin: 'Bir yorumla birlikte oynanır. O yorum kazanırsa elinden etkisiz bir kart daha atarsın.',
+  shadow: 'Bu tweette hedefin normal özel kart ve yorum desteği oynayamaz. Tepkiler serbesttir.',
   retweet:
-    'Bu tur açık oynanan son özel kartın etkisini kopyalar. Viral oldu, Linç Savar ve Retweet kopyalanamaz.',
-  unfollow:
-    'Seçime ayrılmış kart dahil elindeki bir kartı hedefe verirsin. Ayrılmış kart verilirse gizli seçimin iptal edilir ve yeniden seçim yaparsın.',
-  hacked:
-    'Kart tüketildikten sonra hedefle kalan bütün elleriniz değişir. İki tarafın mevcut gizli seçimi iptal edilir; aktif kart hakkı ve cezalar korunur.',
-  note: 'Açıklanmış bir yorumu değiştirir. Hedef gizlice yeni yorum seçer; yoksa eski yorum kalır.',
-  verified:
-    'Sonraki tur seni hedefli olumsuz kartlardan korur. Kart hedefte kalır, komut reddedilir.',
-  reverse:
-    'Sıra yönünü kalıcı olarak tersine çevirir. Yeni bir tur açmaz ve kart hakkını yenilemez.',
+    'Son çözülen özel etkiyi kopyalar. Kendini kopyalamaz. Saldırı zincirinde o anki saldırıyı kopyalar.',
+  unfollow: 'Elindeki bir kartı hedefe verirsin. Son kartınsa verme yapılmaz.',
+  hacked: 'Kalan eller değişir. Kilitli yorumlar yerinde kalır. Son kartınsa takas olmaz.',
+  note: 'Hedefin kilitli yorumunu geri verir ve onu yeniden sıraya sokar.',
+  verified: 'Bu tweette hedefli özel kartlar sana işlemez. Son Yorum ihbarını durdurmaz.',
+  reverse: 'Sıra yönünü çevirir. Tam iki rakip varsa bir kişiyi de atlatır.',
   flood:
-    'İki yorumla tek yarışmaya girersin. Kazanırsan ikisi de gider; kaybedersen ikisi de yenilenir.',
+    'İki yorum ayrı ayrı yarışır. Biri kazanırsa ikisi de gider. İkisi de kaybederse iki kart çekersin.',
 };

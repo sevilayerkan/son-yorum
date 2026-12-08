@@ -1,75 +1,99 @@
 # Son Yorum! — V1 Game Design Specification
 
-Status: agreed design baseline; implementation not yet verified. This specification supersedes conflicting legacy mechanics. Preserve the approved minimalist UI and existing working animations. Turkish player-facing text; English technical specification.
+Status: approved and implemented for the first playtest. The 8 December 2026 resolutions below override conflicting legacy documentation, including the phase-engine rules in `DECISIONS.md`. The live game is the sequential turn engine (`TURN`, `EVALUATION`, `PIN_BONUS`, `FINISHED`). Schema 0 rooms are not loaded. Turkish player-facing text; English technical specification.
+
+## Approved resolutions
+
+Recorded 8 December 2026. These are approved rules, not open questions.
+
+1. **Reconnect deadlock.** If the game is paused because fewer than two competitors are connected, a returning player may become eligible during the current tweet so the game can resume. Existing locked submissions stay locked.
+2. **Pause versus attack.** Pause takes precedence over automatic attack acceptance. Resolve the pending attack after resume.
+3. **Disconnect grace.** Keep the existing 30-second disconnect grace.
+4. **Disconnected submissions.** A comment that was already submitted stays in the contest.
+5. **Two-player reverse.** Count every active competitor, including players who have already submitted.
+6. **Retweet memory.** A successfully resolved attack chain commits its latest original attack type. A cancelled chain keeps the previous memory. A rejected action never updates memory.
+7. **Last-card transfers.** Playing DM kutusu, Takipten çık, or Hesap çalındı as the last card finishes that player. A transfer that cannot be completed is skipped. The target's hand stays as it was.
+8. **Comment support requirements.** Flood needs two physical comments. Başa sabitle needs one. The last-card rule does not waive those requirements. Klavye delikanlısı needs no physical comment.
+9. **Independent deadlines.** Son Yorum deadlines run on their own, separate from the normal turn and from card-selection deadlines.
+10. **Invalid reports.** Reject an invalid Son Yorum report. The reporter is not penalized.
+11. **Zero comments.** When no valid submission remains and every submission obligation is cleared, open the next tweet automatically.
+12. **Pause and drafts.** Freeze every deadline while the game is paused. Keep private drafts and restore the remaining durations on resume.
+13. **Character counting.** Klavye delikanlısı allows at most 280 grapheme clusters.
+14. **Deck composition.** The V1 target is 240 comments and 60 special cards. Exact special-card weights need a separate approval. Do not change the current catalog until that approval.
+15. **Late joining.** An approved new player may enter on the next tweet after the first competitor has finished, while the game is still running. A finished competitor cannot re-enter that game.
+16. **Retweet exclusions.** Viral oldu can be copied. Linç Savar cancels the chain and does not update permanent Retweet memory.
+17. **Automatic progression.** After the host's judgement and any Başa sabitle bonus, the next tweet starts on its own. There is no host confirmation button.
+18. **Gündem değişti.** The next tweet starts with the next eligible player after the actor, in the current direction.
+
+Approved technical safeguards, to be implemented in the phase that owns each one: serialized idempotent commands, server-authoritative deadlines, rejection of stale or invalid commands, no private data in an unauthorized payload, and latest-connection-wins for duplicate tabs. A refresh restores the authoritative snapshot. Animation is presentation only.
 
 ## Core rules
 - Private rooms, 2–16 players, no account; room code/link. Fixed host role independent of competitive status.
-- Start with five distinct comment cards and one guaranteed special per player. Mixed draw deck: 240 comments, 60 specials (80/20 initial composition); separate tweet deck, originally planned 100 tweets. Strong specials rarer; Viral oldu maximum two copies in circulation. Exact per-type weights require playtest.
+- Start with five distinct comment cards and one guaranteed special per player. The V1 composition target is 240 comments and 60 specials (80/20). The shipped catalog stays at 66 specials until weights are approved. Separate tweet deck, originally planned 100 tweets. Strong specials rarer; Viral oldu maximum two copies in circulation.
 - Random first player, clockwise direction. Direction persists across tweets. One normal action per turn: play comment, play special, or draw one card and either play only that newly drawn card or keep it and end turn. Drawing is allowed even with playable cards. If hand contains no comment, voluntary draw guarantees a comment; penalty draws are mixed/random.
-- Same tweet remains until all eligible competitors have submitted comments. Submitted players skip normal turns but may be targeted and react. Submitted cards are locked outside hand; excluded from swaps/transfers. Reveal all comments simultaneously, with owners, only after submissions complete. No host access to hidden comments before reveal.
-- Host selects exactly one winning comment, including own comment. Even a single comment requires host approval. No ties or voting. Winner discards submitted comment(s); losers discard submitted comments and draw one mixed replacement per submitted comment (custom comment counts as one). Finished players never receive replacements. Next tweet starts with winning player if eligible, otherwise next eligible seat in current direction.
-- Last card played means immediate, irreversible ranked finish, regardless of type. Last-card special is legal even if its usual self-hand requirements cannot be satisfied. Effects on remaining players continue when meaningful; effects that refill winner's hand do not. A finished player's submitted comment can still compete. Finished players cannot be targeted, penalized, or returned to competition. When only one competitor remains (excluding permanent departures, not temporary disconnects), assign final rank and end immediately; cancel pending effects.
+- Same tweet remains until all eligible competitors have submitted comments. Submitted players skip normal turns but may be targeted and react. Submitted cards are locked outside hand; excluded from swaps/transfers. Reveal all comments simultaneously, with owners, only after submissions complete. No host access to hidden comments before reveal. If no valid submission remains once every obligation is cleared, open the next tweet automatically.
+- Host selects exactly one winning comment, including own comment. Even a single comment requires host approval. No ties or voting. Winner discards submitted comment(s); losers discard submitted comments and draw one mixed replacement per submitted comment (custom comment counts as one). Finished players never receive replacements. After judgement and any pin bonus, the next tweet starts automatically with the winning player if eligible, otherwise the next eligible seat in the current direction.
+- Last card played means immediate, irreversible ranked finish, regardless of type. Last-card special is legal even if its usual self-hand requirements cannot be satisfied, except Flood and Başa sabitle, which still need two and one physical comments. Effects on remaining players continue when meaningful; effects that refill the winner's hand do not. A finished player's submitted comment can still compete. Finished players cannot be targeted, penalized, or returned to competition. When only one competitor remains (excluding permanent departures, not temporary disconnects), assign final rank and end immediately; cancel pending effects.
 - Public: total hand count, submission state, Son Yorum status, active effects, rank, connectivity. Private: hand contents/category counts and unrevealed comments. Host-only event history; no permanent history sidebar for regular players.
 
 ## Special cards and tutorial categories
 | Card | Category | Effect |
 |---|---|---|
 | Linç | Action / reaction | Target another eligible player; +2 attack, stackable. |
-| Viral oldu | Action / reaction | +4 attack, stackable. |
-| Linç Savar | Reaction | Cancel entire pending attack chain. |
+| Viral oldu | Action / reaction | +4 attack, stackable. Copyable by Retweet. |
+| Linç Savar | Reaction | Cancel entire pending attack chain. Does not update permanent Retweet memory. |
 | Engelle | Action | Skip target's next actual normal turn; persists across tweets, nonstacking; does not prevent reactions. |
 | Edit | Action | Choose up to two other hand cards, discard and draw equal mixed replacements. |
-| DM kutusu | Action | Randomly swap one remaining hand card with target. |
-| Gündem değişti | Action | Replace tweet, return locked physical comments to active owners, discard finished owners' comments; cancel support bonuses/custom text, consume specials; prior effects not rolled back; next normal player starts. |
-| Klavye delikanlısı | Comment support | Submit custom comment using this card alone; 280 characters, 90 seconds; win consumes it, loss draws one replacement. |
-| Başa sabitle | Comment support | Play with one comment as one action; if comment wins, choose and discard one extra hand card without triggering its effect. |
+| DM kutusu | Action | Randomly swap one remaining hand card with target. A last-card play that cannot swap finishes the player and leaves the target's hand unchanged. |
+| Gündem değişti | Action | Replace tweet, return locked physical comments to active owners, discard finished owners' comments; cancel support bonuses/custom text, consume specials; prior effects not rolled back. The next tweet starts with the next eligible player after the actor. |
+| Klavye delikanlısı | Comment support | Submit custom comment using this card alone; 280 grapheme clusters, 90 seconds; win consumes it, loss draws one replacement. |
+| Başa sabitle | Comment support | Play with one physical comment as one action; if comment wins, choose and discard one extra hand card without triggering its effect. Cannot be played without that comment. |
 | Gölge ban | Action | Target cannot use normal specials or comment support for current tweet; reactions remain allowed. |
-| Retweet | Dynamic joker | Copy last valid original special effect and its category/requirements; fresh target; never recursively copy itself. |
-| Takipten çık | Action | Give one chosen other hand card (any type) to target. |
-| Hesap çalındı | Action | Exchange remaining hands with target. |
+| Retweet | Dynamic joker | Copy last valid original special effect and its category/requirements; fresh target; never recursively copy itself. Viral oldu is copyable. |
+| Takipten çık | Action | Give one chosen other hand card (any type) to target. A last-card play that cannot give a card finishes the player and leaves the target's hand unchanged. |
+| Hesap çalındı | Action | Exchange remaining hands with target. A last-card play that cannot exchange finishes the player and leaves the target's hand unchanged. |
 | Topluluk notu | Action | Return target's submitted physical comment(s), remove custom text and support bonus; target rejoins normal rotation. |
 | Mavi tik | Action | Protect self from targeted special effects for current tweet; not global effects or Son Yorum penalties. |
-| U dönüşü | Action | Reverse direction; with two competitors acts as skip. |
-| Flood | Comment support | Play with two comments as one action; separately displayed and judged; either wins means both consumed, both lose means two replacements. |
+| U dönüşü | Action | Reverse direction. With two active competitors, counting players who have already submitted, it also skips. |
+| Flood | Comment support | Play with two physical comments as one action; separately displayed and judged; either wins means both consumed, both lose means two replacements. Cannot be played without those two comments. |
 
 Tutorial must explain three categories (normal action, reaction, comment support), dual-category attacks and dynamic Retweet. Desktop hover and mobile long press show explanations, current eligibility/reason, and Retweet's current copied effect. Do not clutter card faces.
 
 ## Special interactions
-- Attack chain pauses normal order. Target may stack +2/+4 (including Retweet), use Linç Savar, or accept cumulative penalty. Any other eligible target may be selected, including prior attackers still competing. Reactions do not consume normal turns; resume at original attacker's next eligible seat. Submitted comments stay locked. Multiple independent chains possible sequentially.
-- Retweet memory persists game-wide across tweets, resets on rematch. During a chain it may copy the latest attack immediately. Canceled/blocked effects do not update permanent memory; canceled chain leaves prior memory intact. On successful resolution, record last valid original effect. No valid context/target means unavailable, except last-card finish rule.
+- Attack chain pauses normal order. Target may stack +2/+4 (including Retweet), use Linç Savar, or accept cumulative penalty. Any other eligible target may be selected, including prior attackers still competing. Reactions do not consume normal turns; resume at original attacker's next eligible seat. Submitted comments stay locked. Multiple independent chains possible sequentially. A resolved chain commits its latest original attack type to Retweet memory. A cancelled chain does not.
+- Retweet memory persists game-wide across tweets, resets on rematch. During a chain it may copy the latest attack immediately. Canceled or rejected effects do not update permanent memory. On successful resolution, record the last valid original effect. No valid context/target means unavailable, except the last-card finish rule, which still does not waive Flood or Başa sabitle.
 - Mavi tik and Gölge ban nonstacking, expire on every new tweet including Gündem değişti. Protection does not undo previous penalties. Protected players cannot be targeted by targeted specials. Gölge ban permits reactions including reaction Retweet.
-- DM, Hesap and Takipten cannot target zero-hand players. Played special excluded from transfer; locked comments and statuses remain with owners. Normal DM requires a remaining card; normal Takipten requires another card. Last-card finish overrides self-hand requirements.
-- Topluluk notu targets submitted active players only. Gündem and Topluluk return physical comments but consume support specials and cancel bonuses; custom text disappears. Flood requires two physical comments; Başa sabitle requires one (subject to last-card finish precedence).
+- DM, Hesap and Takipten cannot target zero-hand players. Played special excluded from transfer; locked comments and statuses remain with owners. Normal DM requires a remaining card; normal Takipten requires another card. If the play is the player's last card and the transfer cannot happen, skip the transfer.
+- Topluluk notu targets submitted active players only. Gündem and Topluluk return physical comments but consume support specials and cancel bonuses; custom text disappears. Flood requires two physical comments; Başa sabitle requires one.
 - Engelle consumed only when player would otherwise have a normal turn. If all eligible players are blocked, consume skips and continue. No stacking. Reactions unaffected.
 
 ## Son Yorum
-Whenever hand transitions to exactly one card (including transfers, reactions, bonuses), start a fixed 10-second grace period. Player may call Son Yorum without spending a turn. After grace, other players can report for +2 once per incident. Late call is allowed until report wins race. Report eligibility persists across tweets until hand count changes, call succeeds or player finishes. Last card may be played without calling; finish closes report eligibility. Mavi tik does not protect against report. Server serializes competing operations.
+Whenever hand transitions to exactly one card (including transfers, reactions, bonuses), start a fixed 10-second grace period. The grace clock is independent of the turn clock and of any open card-selection clock. Player may call Son Yorum without spending a turn. After grace, other players can report for +2 once per incident. Late call is allowed until report wins race. An invalid report is rejected and does not penalize the reporter. Report eligibility persists across tweets until hand count changes, call succeeds or player finishes. Last card may be played without calling; finish closes report eligibility. Mavi tik does not protect against report. Server serializes competing operations.
 
 ## Timers and selections
 - Host configures optional normal, reaction and evaluation timers in lobby only; default unlimited. Settings locked during game, retained on host transfer, editable before rematch.
 - Normal expiry: auto draw and end. Reaction expiry: accept penalty. Evaluation expiry: reminder only, never auto-select winner. With normal timer enabled, voluntary draw grants fresh 10-second decision period; expiry keeps card and ends. No decision limit if normal timer disabled.
 - Mandatory 15 seconds for target selection, Edit selection, Başa sabitle bonus and Takipten target+card combined. Timeout/disconnect completes missing valid choices randomly. Başa sabitle bonus pauses progression; skip if finished/no cards. Discarded bonus special has no effect.
-- Klavye delikanlısı: mandatory 90 seconds, max 280 characters, early submit allowed; timeout submits valid draft, otherwise keep card and end turn.
+- Klavye delikanlısı: mandatory 90 seconds, max 280 grapheme clusters, early submit allowed; timeout submits valid draft, otherwise keep card and end turn.
 - Pre-confirmation selection may be canceled; card stays in hand, normal timer resumes from remaining time; reopening cannot grant extra time. Server must enforce selection deadlines. Post-confirmation effects cannot be canceled by player.
+- A game pause freezes every deadline, including Son Yorum, selection, and keyboard drafts. Resume restores the remaining duration and the private draft.
 
 ## Connectivity and room lifecycle
-- Temporary disconnect preserves hand and submitted comments; skip normal turn and remove outstanding submission obligation for current tweet. Reconnect resumes competition next tweet. Temporarily disconnected/ineligible players cannot be targeted. If current attack target disconnects, auto-accept pending penalty (unless game is paused/ended; precedence needs implementation clarification).
-- Fewer than two connected active competitors due to disconnect: automatic pause, preserve state and remaining timers; resume when at least two connected competitors available. Reconnect must restore authoritative snapshot. If all disconnected, pause.
+- Temporary disconnect preserves hand and submitted comments. After the 30-second grace, skip the normal turn and remove an outstanding submission obligation for the current tweet. A comment already submitted stays in the contest. Reconnect resumes competition on the next tweet, except when the room is paused for lack of connected competitors: a returning player may act during the current tweet so play can resume, and locked submissions stay locked. Temporarily disconnected players cannot be targeted until they are eligible again. If the current attack target's grace expires while the game is not paused, accept the pending penalty. If the disconnect pauses the game, do not auto-accept; resolve the attack after resume.
+- Fewer than two connected active competitors due to disconnect: automatic pause, preserve state, drafts, and remaining timers; resume when at least two connected competitors are available. Reconnect must restore the authoritative snapshot. If all disconnected, pause.
 - Permanent leave/kick: discard hand and remove submissions, mark left (not winner), end attack if departing player is current target, no penalty. Rejoin only as new player with host approval. One remaining competitor triggers game end, not pause.
-- Host may select winner, view history, kick and approve joins; cannot manually pause, end game, skip turns, cancel effects or change timers during game. Finished host remains judge and manager. On host disconnect transfer to connected participant; new host can complete pending evaluation.
-- Late joins: host approval, enter next tweet, initial 5+1 hand, no inherited effects, maximum 16 players. Finished player cannot rejoin same game as competitor.
+- Host may select winner, view history, kick and approve joins; cannot manually pause, end game, skip turns, cancel effects or change timers during game. Finished host remains judge and manager. On host disconnect, after the 30-second grace, transfer to a connected participant; the new host can complete a pending evaluation.
+- Late joins: host approval, enter next tweet, initial 5+1 hand, no inherited effects, maximum 16 players. Joining stays open after the first finish while the game is running. A finished player cannot rejoin the same game as a competitor.
 - Rematch resets game, decks, direction, ranks, statuses, Retweet memory; retains room code, participants, host and timer settings (editable before start). V1 independent games.
 
 ## Deck exhaustion
-Recycle discard when draw pile insufficient. If still insufficient, generate unique card instances from existing pool, never reuse cards in hands/locked submissions; Viral cap remains two. Tweet deck reshuffles used tweets after exhaustion; avoid immediate repeat when possible.
+Recycle discard when draw pile insufficient. If still insufficient, generate unique card instances from existing pool, never reuse cards in hands/locked submissions; Viral cap remains two. Tweet deck reshuffles used tweets after exhaustion; avoid immediate repeat when possible. Do not change the shipped 66-special catalog until a weight table is approved.
 
-## Proposed technical safeguards (not separately approved)
-- Server authoritative state machine, serialized/idempotent commands, reject stale/invalid actions, no private data in unauthorized payloads. Latest connection wins for duplicate tabs. Refresh restores snapshot. Animation is presentation only; no effect on state/timing/results.
-- If target becomes invalid during selection, reselect valid target or cancel if none; no comments after all obligations cleared means new tweet; host transfer preserves evaluation. These are proposed defaults, not independent user-approved rules.
-- Clarify before coding: pause/reconnect deadlock when returning player must wait for next tweet; precedence of pause vs attack auto-accept; final-card support without physical comments and targetless last-card effects; exact selection deadline persistence and draft synchronization; Son Yorum penalty during pending selections; Retweet memory commit ordering; two-player reverse with submitted players; exact deck weights and finite cap fallback. Do not silently invent resolutions. Report these in audit and propose minimal consistent behavior.
+## Technical safeguards
+Server-authoritative state machine, serialized and idempotent commands, reject stale or invalid actions, no private data in unauthorized payloads. Latest connection wins for duplicate tabs. Refresh restores the snapshot. Animation is presentation only and does not affect state, timing, or results. If a target becomes invalid during selection, reselect a valid target or cancel when none remains. Host transfer preserves a pending evaluation.
 
 ## V2 backlog (not V1)
 Confirmed: series with cumulative scoring/ranking; anonymous judging; configurable deck composition; configurable initial hand size. Suggested but not explicitly approved: disable individual special types. No V2 implementation during V1 refactor.
 
 ## Implementation constraints and verification
-Keep existing approved dark purple minimalist surface, left player list, central tweet/decks, fanned hand, simple SY backs, host-only history, existing routes and approved draw/play animations. No visual redesign, new dependencies or unrelated refactors without approval. Audit actual repository before edits. Existing historical baseline reported 219 tests passing, not verified against current checkout. Preserve unrelated tests; update obsolete phase-specific expectations explicitly. Add deterministic tests for every rule, 2/3/16 players, disconnect/reconnect, concurrent actions, privacy, timer expiry, rank/finish, card conservation and attack chains. Run project format/lint/typecheck/test/build commands and report actual results. UI testing at 1280×720, 1366×768, 1920×1080 and mobile; animation on/off. Implement in incremental reviewed phases, not one giant change.
+Keep the existing approved dark purple minimalist surface, left player list, central tweet/decks, fanned hand, simple SY backs, host-only history, existing routes, and approved draw/play animations. No visual redesign, new dependencies, or unrelated refactors without approval. Implement in incremental reviewed phases, not one giant change. Preserve unrelated tests until the phase that replaces them. The verified pre-change baseline is 239 tests across 27 files.

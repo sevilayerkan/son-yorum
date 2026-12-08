@@ -35,7 +35,11 @@ export type EngineErrorCode =
   | 'JOIN_CLOSED'
   | 'ROOM_FULL'
   | 'OWNER_MUST_TRANSFER'
-  | 'NOTHING_TO_DO';
+  | 'NOTHING_TO_DO'
+  | 'CHOICE_PENDING'
+  | 'NO_OPEN_CHOICE'
+  | 'DRAW_DECISION_PENDING'
+  | 'NOT_REPORTABLE';
 
 export interface EngineError {
   code: EngineErrorCode;

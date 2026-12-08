@@ -27,12 +27,9 @@ export function effectName(effect: SpecialEffectId): string {
 }
 
 const PHASES: Record<Phase, string> = {
-  SPECIAL_TURNS: 'Tur',
-  COMMENT_SELECTION: 'Kalan yorumlar',
-  NOTE_WINDOW: 'Topluluk notu',
-  DISCUSSION: 'Tartışma',
-  RESOLUTION: 'Başa sabitle',
-  ROUND_END: 'Tur sonu',
+  TURN: 'Sıra',
+  EVALUATION: 'Değerlendirme',
+  PIN_BONUS: 'Başa sabitle',
   FINISHED: 'Oyun bitti',
 };
 
@@ -53,6 +50,7 @@ const ERRORS: Partial<Record<ErrorCode, string>> = {
   NOT_IN_LOBBY: 'Oyun başladıktan sonra ayar değişmez.',
   NOT_ENOUGH_PLAYERS: 'Başlamak için en az 2 oyuncu gerekir.',
   STALE_VERSION: 'Masa güncellendi, hamleni tekrar dene.',
+  UNSUPPORTED_SNAPSHOT: 'Bu oda bu sürümle açılamıyor.',
   JOIN_CLOSED: 'Geç katılım kapandı.',
   NOT_YOUR_TURN: 'Sıra sende değil.',
   ATTACK_PENDING: 'Önce saldırı yanıtlanmalı.',
@@ -60,13 +58,16 @@ const ERRORS: Partial<Record<ErrorCode, string>> = {
   NO_CARDS_AVAILABLE: 'Çekilecek kart kalmadı.',
   CARD_NOT_IN_HAND: 'Bu kart elinde değil.',
   ACTIVE_LIMIT_REACHED: 'Bu tur aktif kart hakkın bitti.',
+  NOTHING_TO_COPY: 'Kopyalanacak bir etki yok.',
+  INVALID_TEXT: 'Yorum 1 ile 280 karakter arasında olmalı.',
+  NOT_REPORTABLE: 'Bu ihbar geçersiz. Ceza uygulanmadı.',
+  CHOICE_PENDING: 'Önce açık seçimi bitir.',
+  NO_OPEN_CHOICE: 'Açık bir seçim yok.',
+  DRAW_DECISION_PENDING: 'Önce çektiğin karta karar ver.',
+  TARGET_PROTECTED: 'Bu oyuncu mavi tik ile korunuyor.',
   SHADOW_BANNED: 'Gölge ban yüzünden bu kartı oynayamazsın.',
-  INVALID_TARGET: 'Bu hedefe oynayamazsın.',
-  TARGET_PROTECTED: 'Hedef mavi tik ile korunuyor.',
-  NOTHING_TO_COPY: 'Bu tur kopyalanacak bir kart yok.',
+  INVALID_TARGET: 'Bu hedef seçilemez.',
   INVALID_SELECTION: 'Seçim bu karta uymuyor.',
-  NO_SELECTION: 'Önce bir yorum kartı seç.',
-  INVALID_TEXT: 'Yorum 1 ile 200 karakter arasında olmalı.',
   SELECTION_LOCKED: 'Seçimini kilitledin.',
   NOT_ENOUGH_CARDS: 'Bu kart için elde yeterli kart yok.',
   CANNOT_CALL_LAST: 'Şu an Son Yorum diyemezsin.',
@@ -117,7 +118,11 @@ export function describeEvent(event: GameEvent, nameOf: (id: string) => string):
     case 'attackShielded':
       return `${name(event.playerId)} Linç Savar oynadı, zincir iptal.`;
     case 'statusApplied':
-      return `${name(event.playerId)} sonraki tur ${event.status === 'blocked' ? 'engelli' : event.status === 'shadowBanned' ? 'gölge banlı' : 'mavi tikli'}.`;
+      return `${name(event.playerId)} ${event.status === 'blocked' ? 'engellendi' : event.status === 'shadowBanned' ? 'gölge banlandı' : 'mavi tik aldı'}.`;
+    case 'cardsMinted':
+      return 'Deste yeni kartlarla tamamlandı.';
+    case 'sonYorumOpened':
+      return `${name(event.playerId)} için Son Yorum süresi başladı.`;
     case 'handsSwapped':
       return `${name(event.playerId)} ile ${name(event.targetId)} ellerini değiştirdi.`;
     case 'randomCardsSwapped':

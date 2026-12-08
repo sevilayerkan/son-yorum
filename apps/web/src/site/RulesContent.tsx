@@ -3,45 +3,42 @@ const SECTIONS: { title: string; points: string[] }[] = [
     title: 'Hızlı başlangıç',
     points: [
       '2–16 kişi. Hesap yok; takma ad ve oda kodu yeterli. Her katılımı oda sahibi onaylar.',
-      'Herkese 5 yorum ve 1 özel kart dağıtılır. Ortada bir tweet vardır.',
-      'Oda sahibi oyunu başlatır, kazananı işaretler ve turu ilerletir. Başkasının elini göremez.',
+      'Herkese 5 yorum ve 1 özel kart dağıtılır. Ortada bir tweet vardır. İlk oyuncu rastgele seçilir.',
+      'Oyun sıra sıra ilerler. Oda sahibi başkasının elini ve kilitlenmemiş yorumunu göremez.',
     ],
   },
   {
-    title: 'Tur',
+    title: 'Sıra',
     points: [
-      'Tweet açılır. Mor özel kart ve yeşil yorum elden, aynı anda atılır. Sıra yok. Yorum gizli kalır. Mor kart oynamayacaksan pas geçersin. Turda bir aktif özel kart hakkın vardır.',
-      'Herkes özel kartını oynayınca veya pas geçince, yorumunu atmamış olanlar seçer. Klavye delikanlısı, Flood ve Başa sabitle yorumla birlikte gizlice oynanır.',
-      'Yorumlar isimleriyle açılır. Elinde Topluluk notu olan varsa, o kart için ayrı bir oyna/geç sırası gelir.',
-      'Grup sesli tartışır. Oda sahibi kazananı seçer veya kazanan yok der.',
-      'Kazananın yorumu atılır, yerine kart gelmez. Kaybedenler oynadıkları yorum kadar kart çeker. Kazanan yoksa oynanan yorumların hepsi yenilenir.',
-      'Tur başına bir kez kart çekebilir veya bir özel kartı takas edebilirsin. Çekme destesi biterse atık karışır; eldeki ve masadaki kartlar karışıma girmez.',
+      'Sıran geldiğinde bir kart oynarsın ya da bir kart çekersin. Çektiğin kartı hemen oynayabilir veya elde tutup sırayı bitirebilirsin.',
+      'Yorumunu yollayan oyuncu normal sırayı pas geçer. Yine de saldırıya cevap verebilir ve hedef olabilir.',
+      'Yorumlar, o tweet için yorum borcu kalmayınca birlikte açılır. Oda sahibi bir yorum seçer. Süre dolunca kazanan kendiliğinden seçilmez.',
+      'Kazananın yorumu atılır, yerine kart gelmez. Kaybedenler yolladıkları yorum kadar kart çeker. Sonraki tweet kendiliğinden açılır.',
+      'Elin boşalırsa o anda derece alırsın. Son rakip kalınca oyun biter.',
     ],
   },
   {
     title: 'Saldırılar',
     points: [
-      'Linç +2, Viral oldu +4 çektirir. Yalnızca o anki hedef yanıtlar: kabul, başka birine yönlendirme veya Linç Savar.',
-      'Kendine, oyunu bitirmiş birine veya Mavi tik korumasındaki birine yönlendiremezsin. Zincir önceki hedefe dönebilir.',
-      'Linç Savar bütün zinciri iptal eder. Etmezse son hedef toplamı çeker.',
+      'Linç +2, Viral oldu +4 çektirir. Hedef kabul eder, başka birine yönlendirir veya Linç Savar oynar.',
+      'Linç Savar bütün zinciri iptal eder ve Retweet hafızasını değiştirmez. Kabul edilen zincir son saldırı türünü hafızaya yazar.',
+      'Retweet son geçerli etkiyi kopyalar. Kendini kopyalamaz. Viral oldu kopyalanabilir.',
     ],
   },
   {
     title: 'Son Yorum',
     points: [
-      'Elinde ve masada bekleyen kartlarınla birlikte tam 1 kartın kaldığında Son Yorum demen gerekir.',
-      'Demeden önce bir sonraki aşamaya geçilirse, doğru ihbar sana +2 çektirir. Yanlış ihbar edene +2 çektirir.',
-      'Elin boşalınca o anda derece alırsın ve seyirci olursun; artık hedef seçilemezsin. Son aktif oyuncu kalınca oyun biter.',
+      'Elinde tam 1 kart kaldığında 10 saniyelik Son Yorum süresi başlar. Bu süre sıradan bağımsızdır.',
+      'Süre bitmeden Son Yorum dersen ihbar edilemezsin. Süre bitince başkası bir kez +2 çektirebilir. Yanlış ihbarın cezası yoktur.',
+      'Son kartını oynaman ihbarı kapatır. Başkası elini 1 karta indirirse bu kendiliğinden Son Yorum sayılmaz.',
     ],
   },
   {
     title: 'Ev kuralları',
     points: [
-      'Süreler varsayılan olarak sınırsızdır. Oda sahibi lobide özel kart, yorum seçimi, saldırı yanıtı ve tartışma sürelerini ayarlayabilir.',
-      'Tartışma süresi dolunca oyun kendi kendine ilerlemez; kararı oda sahibi verir.',
-      'Geç katılım sahip onayından sonra sonraki turda olur. İlk derece verilince kapanır.',
-      'Kopan oyuncu elini korur. 30 saniye sonra sırası otomatik pas geçer; sahip koptuysa yetki devredilir. Herkes koparsa oda durur.',
-      'Ayrılan oyuncu sıralamada en sonda yer alır. Rövanşı oda sahibi, aynı ayarlarla başlatır.',
+      'Normal sıra, saldırı yanıtı ve değerlendirme süreleri lobide ayarlanır. Varsayılan sınırsızdır. Oyun başlayınca kilitlenir.',
+      'Hedef, Edit ve Başa sabitle seçimi 15 saniyedir. Klavye delikanlısı 90 saniye ve en fazla 280 karakterdir.',
+      'Bağlantı kopunca 30 saniye beklenir. İki kişiden az bağlı rakip kalırsa oyun durur. Oda sahibi 30 saniye sonra devredilir.',
     ],
   },
 ];
@@ -51,8 +48,8 @@ export function RulesContent() {
     <div className="flex flex-col gap-8">
       {SECTIONS.map((section) => (
         <section key={section.title}>
-          <h2 className="mb-3 text-xl font-semibold">{section.title}</h2>
-          <ul className="flex list-disc flex-col gap-2 pl-5 text-neutral-300">
+          <h2 className="mb-3 text-xl font-bold">{section.title}</h2>
+          <ul className="list-disc space-y-2 pl-5 text-sm leading-6">
             {section.points.map((point) => (
               <li key={point}>{point}</li>
             ))}

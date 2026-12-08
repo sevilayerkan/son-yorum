@@ -64,14 +64,7 @@ export interface TweetInstance {
   contentId: string;
 }
 
-export type Phase =
-  | 'SPECIAL_TURNS'
-  | 'COMMENT_SELECTION'
-  | 'NOTE_WINDOW'
-  | 'DISCUSSION'
-  | 'RESOLUTION'
-  | 'ROUND_END'
-  | 'FINISHED';
+export type Phase = 'TURN' | 'EVALUATION' | 'PIN_BONUS' | 'FINISHED';
 
 export type PlayerStatus = 'active' | 'finished' | 'left';
 
@@ -84,96 +77,93 @@ export interface PlayerState {
 }
 
 export interface TimerSettings {
-  specialTurnMs: number | null;
-  selectionMs: number | null;
-  attackResponseMs: number | null;
-  discussionMs: number | null;
+  normalTurnMs: number | null;
+  reactionMs: number | null;
+  evaluationMs: number | null;
 }
 
 export interface GameSettings {
   timers: TimerSettings;
 }
 
-/** Round participation state; only the community note window uses currentPlayerId sequentially. */
-export interface TurnState {
-  currentPlayerId: string | null;
-  actedPlayerIds: string[];
-}
-
 export type StatusEffectType = 'blocked' | 'shadowBanned' | 'verified';
 
-export interface StatusEffect {
-  type: StatusEffectType;
-  playerId: string;
-  /** The round in which the effect applies. */
-  round: number;
-}
+export type AttackEffect = 'attack_two' | 'attack_four';
 
 export interface PendingAttack {
   initiatorId: string;
   targetId: string;
   total: number;
-  /** Cards played in the chain; discarded when the chain resolves. */
   cardIds: string[];
+  resumeAfterId: string;
+  latestAttack: AttackEffect;
 }
 
-export interface KeyboardDraft {
-  instanceId: string;
-  text: string;
-}
-
-export interface Selection {
-  commentIds: string[];
-  keyboard: KeyboardDraft | null;
-  floodId: string | null;
-  pinId: string | null;
-  locked: boolean;
-  passed: boolean;
-}
-
-/** A revealed contest entry. All its cards have left the hand and wait for resolution. */
-export interface TableEntry {
+/** A comment locked outside the hand. Support cards are already spent. */
+export interface Submission {
   commentIds: string[];
   keyboardText: string | null;
-  /** Keyboard, flood and pin cards; consumed whatever the result. */
-  specialIds: string[];
+  supportIds: string[];
   flood: boolean;
   pinned: boolean;
 }
 
-export interface NoteReselect {
-  playedById: string;
-  targetId: string;
-  /** Comment instance being replaced, or null when replacing a keyboard comment. */
-  replaceId: string | null;
+export type ChoiceKind = 'target' | 'edit' | 'unfollow' | 'flood' | 'pin';
+
+/** A selection that has not been confirmed. The card is still in the hand. */
+export interface OpenChoice {
+  playerId: string;
+  instanceId: string;
+  effect: SpecialEffectId;
+  viaRetweet: boolean;
+  kind: ChoiceKind;
 }
 
-export type LastCallStatus = 'pending' | 'called' | 'expired';
+export interface KeyboardDraft {
+  playerId: string;
+  instanceId: string;
+  viaRetweet: boolean;
+  text: string;
+}
 
-export interface LastCallRecord {
-  status: LastCallStatus;
-  openedPhaseSeq: number;
+export interface DrawDecision {
+  playerId: string;
+  instanceId: string;
+  startedAt: number;
+}
+
+export interface PinBonus {
+  playerId: string;
+  startedAt: number;
+}
+
+export type SonYorumStatus = 'grace' | 'reportable' | 'called';
+
+export interface SonYorumIncident {
+  status: SonYorumStatus;
+  openedAt: number;
+  graceUntil: number;
+}
+
+export interface MintTemplate {
+  contentId: string;
+  kind: PlayableCardKind;
+  effectId?: SpecialEffectId;
 }
 
 export interface RoundResult {
-  winnerId: string | null;
+  winnerId: string;
+  commentInstanceId: string;
 }
 
 export interface PendingJoin {
   id: string;
   nickname: string;
+  joinOrder: number;
 }
 
-/** What the game is waiting for; drives timers and automatic actions. */
 export type AwaitKind =
-  | 'specialTurn'
-  | 'attack'
-  | 'selection'
-  | 'noteTurn'
-  | 'noteReselect'
-  | 'discussion'
-  | 'pin'
-  | 'nextRound';
+  'turn' | 'drawDecision' | 'choice' | 'keyboard' | 'attack' | 'evaluation' | 'pin' | 'sonYorum';
 
 export interface GameState {
   version: number;
@@ -195,29 +185,48 @@ export interface GameState {
   tweetDeck: string[];
   usedTweets: string[];
   currentTweetId: string | null;
-  roundStarterId: string;
-  turn: TurnState;
-  voluntaryDrawUsedBy: string[];
-  activeCardUsedBy: string[];
-  /** Effect of the last special card played this round, as Retweet sees it. */
-  lastEffect: SpecialEffectId | null;
-  statuses: StatusEffect[];
+  turnPlayerId: string | null;
+  submissions: Record<string, Submission>;
+  /** Active players whose missing comment no longer blocks this tweet. */
+  excused: string[];
+  /** Disconnect grace already applied. A later reconnect clears this. */
+  lapsedIds: string[];
+  /** One upcoming normal-turn skip per id. Not cleared by a new tweet. */
+  blocks: string[];
+  shadowBanned: string[];
+  verified: string[];
+  /** Last successfully resolved original effect. Never `retweet` or `shield`. */
+  retweetMemory: SpecialEffectId | null;
+  /** Most recently spent special, for the table animation. */
+  lastPlayedEffect: SpecialEffectId | null;
   pendingAttack: PendingAttack | null;
-  selections: Record<string, Selection>;
-  table: Record<string, TableEntry>;
-  noteReselect: NoteReselect | null;
-  pendingPinPlayerId: string | null;
-  lastCalls: Record<string, LastCallRecord>;
+  attackStartedAt: number | null;
+  choice: OpenChoice | null;
+  /** Set the first time a 15s selection opens this turn. Reopening does not move it. */
+  choiceWindowStartedAt: number | null;
+  keyboard: KeyboardDraft | null;
+  keyboardWindowStartedAt: number | null;
+  drawDecision: DrawDecision | null;
+  /** Set once a voluntary draw has happened this turn, even if the decision was cancelled. */
+  drawnCardId: string | null;
+  pin: PinBonus | null;
+  sonYorum: Record<string, SonYorumIncident>;
+  revealed: boolean;
   lastRoundResult: RoundResult | null;
   rankings: string[];
-  /** Approved late joiners who enter at the start of the next round. */
   pendingJoins: PendingJoin[];
-  /** Players who left the game, in leaving order; ranked last when the game ends. */
   leftPlayerIds: string[];
+  turnStartedAt: number;
+  /** Remaining normal-turn milliseconds frozen while a selection clock runs. */
+  turnFrozenMs: number | null;
   awaitKey: string;
   awaitStartedAt: number;
+  mintPool: MintTemplate[];
+  nextCardSerial: number;
 }
 
 export interface CommandContext {
   now: number;
+  /** When omitted, every seated player counts as connected. The server always passes the live set. */
+  connectedIds?: ReadonlySet<string>;
 }

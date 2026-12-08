@@ -40,25 +40,6 @@ import { TweetPost } from '../game/table/TweetPost';
 import { RulesContent } from '../site/RulesContent';
 import { CARD_DETAILS } from '../site/cardDetails';
 
-const TARGETED = new Set<SpecialEffectId>([
-  'attack_two',
-  'attack_four',
-  'block',
-  'dm',
-  'shadow',
-  'unfollow',
-  'hacked',
-  'note',
-]);
-
-interface PlayDraft {
-  instanceId: string;
-  effect: SpecialEffectId;
-  cardIds: string[];
-  targetId: string | null;
-  noteCommentId: string | null;
-}
-
 function elementBox(el: HTMLElement | null): FlightBox | null {
   if (el === null) return null;
   const box = boxFromRect(el.getBoundingClientRect());
@@ -79,8 +60,6 @@ function createPlayFlight(partial: Omit<PlayFlight, 'id' | 'active'>): PlayFligh
 export function PlayPage() {
   const { room, table, hand, events, notice, connected, send, clearNotice } = useGame();
   const [now, setNow] = useState(() => Date.now());
-  const [draft, setDraft] = useState<PlayDraft | null>(null);
-  const [exchangeOn, setExchangeOn] = useState(false);
   const [redirectId, setRedirectId] = useState<string | null>(null);
   const [reporting, setReporting] = useState(false);
   const [hint, setHint] = useState<string | null>(null);
@@ -90,6 +69,8 @@ export function PlayPage() {
   const [useKeyboard, setUseKeyboard] = useState(false);
   const [floodId, setFloodId] = useState<string | null>(null);
   const [pinId, setPinId] = useState<string | null>(null);
+  const [choiceTarget, setChoiceTarget] = useState<string | null>(null);
+  const [choiceCards, setChoiceCards] = useState<string[]>([]);
   const [motionOn, setMotionOn] = useState(() => {
     const stored = sessionStorage.getItem('son-yorum:motion');
     if (stored === 'on') return true;
@@ -340,8 +321,8 @@ export function PlayPage() {
       setPlayFlights([]);
     } else if (
       prev.phase !== table.phase &&
-      table.phase !== 'SPECIAL_TURNS' &&
-      table.phase !== 'COMMENT_SELECTION'
+      table.phase !== 'TURN' &&
+      table.phase !== 'EVALUATION'
     ) {
       setPlayFlights((current) => current.filter((flight) => flight.kind === 'special'));
     }
@@ -424,23 +405,16 @@ export function PlayPage() {
       setPinId((current) => (current !== null && ids.has(current) ? current : null));
     }
 
-    setDraft((current) => {
-      if (
-        current === null ||
-        roundChanged ||
-        !ids.has(current.instanceId) ||
-        (table.phase !== 'SPECIAL_TURNS' && table.phase !== 'NOTE_WINDOW')
-      ) {
-        return null;
-      }
-      const cardIds = current.cardIds.filter((id) => ids.has(id));
-      return cardIds.length === current.cardIds.length ? current : { ...current, cardIds };
-    });
+    if (table.openChoice?.playerId === room?.selfId) {
+      setChoiceCards((current) => current.filter((id) => ids.has(id)));
+    } else {
+      setChoiceCards([]);
+      setChoiceTarget(null);
+    }
     setRedirectId((current) => (current !== null && ids.has(current) ? current : null));
-    if (!hand.allowedActions.includes('exchangeSpecial')) setExchangeOn(false);
     if (!hand.allowedActions.includes('reportLast')) setReporting(false);
     if (roundChanged) setHint(null);
-  }, [hand, selectionKey, table]);
+  }, [hand, room?.selfId, selectionKey, table]);
   /* eslint-enable react-hooks/set-state-in-effect */
 
   if (room === null || table === null || hand === null) {
@@ -489,7 +463,10 @@ export function PlayPage() {
 
   const resolvedEffect = (card: HandCardView): SpecialEffectId | null => {
     if (card.effectId === undefined) return null;
-    if (card.effectId === 'retweet') return table.lastEffect;
+    if (card.effectId === 'retweet') {
+      if (table.pendingAttack) return table.pendingAttack.latestAttack;
+      return table.retweetMemory;
+    }
     return card.effectId;
   };
 
@@ -588,64 +565,22 @@ export function PlayPage() {
     ]);
   };
 
-  const startPlay = (card: HandCardView): void => {
-    const effect = resolvedEffect(card);
-    if (effect === null) return;
-    clearNotice();
-    if (effect === 'edit' || effect === 'unfollow' || TARGETED.has(effect)) {
-      setDraft({
-        instanceId: card.instanceId,
-        effect,
-        cardIds: [],
-        targetId: null,
-        noteCommentId: null,
-      });
+  const commitSelection = (instanceIds: string[]): void => {
+    if (useKeyboard) {
+      const keyboardCard = hand.hand.find((card) => card.effectId === 'keyboard');
+      if (keyboardCard === undefined) return;
+      snapshotComments([]);
+      void send('game:submitKeyboard', {
+        instanceId: keyboardCard.instanceId,
+        text: keyboardText,
+      }).then(launchCommentFlight);
       return;
     }
-    snapshotSpecial(card.instanceId, specialDiscardAfterPlay(effect));
-    void send('game:playSpecial', { instanceId: card.instanceId }).then(launchSpecialFlight);
-  };
-
-  const confirmPlay = (): void => {
-    if (draft === null) return;
-    const payload: {
-      instanceId: string;
-      targetId?: string;
-      cardIds?: string[];
-      noteCommentId?: string;
-    } = { instanceId: draft.instanceId };
-    if (draft.targetId) payload.targetId = draft.targetId;
-    if (draft.cardIds.length > 0) payload.cardIds = draft.cardIds;
-    if (draft.noteCommentId) payload.noteCommentId = draft.noteCommentId;
-    snapshotSpecial(draft.instanceId, specialDiscardAfterPlay(draft.effect));
-    void send('game:playSpecial', payload).then((ok) => {
-      if (ok) setDraft(null);
-      launchSpecialFlight(ok);
-    });
-  };
-
-  const commitSelection = (instanceIds: string[]): void => {
-    const keyboardCard = hand.hand.find((card) => card.effectId === 'keyboard');
-    const payload: {
-      instanceIds: string[];
-      keyboard?: { instanceId: string; text: string };
-      floodId?: string;
-      pinId?: string;
-    } = { instanceIds: useKeyboard ? [] : instanceIds };
-    if (useKeyboard && keyboardCard) {
-      payload.keyboard = { instanceId: keyboardCard.instanceId, text: keyboardText };
-    }
-    if (!useKeyboard && floodId) payload.floodId = floodId;
+    const payload: { instanceIds: string[]; floodId?: string; pinId?: string } = { instanceIds };
+    if (floodId) payload.floodId = floodId;
     if (pinId) payload.pinId = pinId;
     snapshotComments(instanceIds);
-    void send('game:selectComment', payload).then((saved) => {
-      if (!saved) {
-        pendingCommentsRef.current = [];
-        skipRemoteCommentRef.current = false;
-        return;
-      }
-      void send('game:lockComment', {}).then(launchCommentFlight);
-    });
+    void send('game:playComment', payload).then(launchCommentFlight);
   };
 
   const toggleComment = (id: string): void => {
@@ -658,30 +593,13 @@ export function PlayPage() {
     });
   };
 
-  const playReady = (): boolean => {
-    if (draft === null) return false;
-    if (draft.effect === 'edit') return draft.cardIds.length === 2;
-    if (draft.effect === 'unfollow') return draft.cardIds.length === 1 && draft.targetId !== null;
-    if (TARGETED.has(draft.effect)) {
-      if (draft.targetId === null) return false;
-      const entry = table.revealedEntries.find((item) => item.playerId === draft.targetId);
-      if (draft.effect === 'note' && entry?.flood) return draft.noteCommentId !== null;
-      return true;
-    }
-    return true;
-  };
-
   const targetIds = new Set<string>();
-  if (draft !== null && TARGETED.has(draft.effect)) {
-    for (const player of table.players) {
-      if (player.id === me || player.status !== 'active') continue;
-      if (
-        draft.effect === 'note' &&
-        !table.revealedEntries.some((entry) => entry.playerId === player.id)
-      )
-        continue;
-      targetIds.add(player.id);
-    }
+  if (
+    table.openChoice?.playerId === me &&
+    (table.openChoice.kind === 'target' || table.openChoice.kind === 'unfollow') &&
+    choiceTarget !== null
+  ) {
+    targetIds.add(choiceTarget);
   } else if (redirectId !== null) {
     for (const player of table.players) {
       if (player.id !== me && player.status === 'active') targetIds.add(player.id);
@@ -703,9 +621,7 @@ export function PlayPage() {
     disconnected: table.disconnectedPlayerIds.includes(player.id),
     effect: table.statuses.find((item) => item.playerId === player.id)?.type ?? null,
   }));
-  const hasSpecial = hand.hand.some((card) => card.kind === 'special');
-  const drawOptional = table.phase === 'SPECIAL_TURNS' && !hasSpecial && allowed.has('passSpecial');
-  const guide = phaseNotice(table.phase, { hasSpecial: !drawOptional });
+  const guide = phaseNotice(table.phase);
 
   return (
     <div
@@ -903,15 +819,29 @@ export function PlayPage() {
                   {entry.flood ? 'Flood · ' : ''}
                   {entry.pinned ? 'Sabitlendi' : ''}
                 </p>
-                {allowed.has('chooseWinner') ? (
+                {allowed.has('chooseWinner')
+                  ? entry.cards.map((card) => (
+                      <button
+                        key={card.instanceId}
+                        className="btn-play mt-2 px-3 py-1"
+                        type="button"
+                        onClick={() => {
+                          void send('game:chooseWinner', { commentInstanceId: card.instanceId });
+                        }}
+                      >
+                        Bu yorum kazansın
+                      </button>
+                    ))
+                  : null}
+                {allowed.has('chooseWinner') && entry.keyboardId ? (
                   <button
                     className="btn-play mt-2 px-3 py-1"
                     type="button"
                     onClick={() => {
-                      void send('game:chooseWinner', { winnerId: entry.playerId });
+                      void send('game:chooseWinner', { commentInstanceId: entry.keyboardId ?? '' });
                     }}
                   >
-                    Kazanan seç
+                    Bu yazı kazansın
                   </button>
                 ) : null}
               </article>
@@ -949,27 +879,76 @@ export function PlayPage() {
             {hint}
           </p>
         ) : null}
-        {draft ? (
+        {useKeyboard ||
+        (table.openChoice?.playerId === me && table.openChoice.kind === 'keyboard') ? (
+          <label className="mx-auto mb-3 flex w-full max-w-lg flex-col gap-1 text-center text-sm">
+            Klavye delikanlısı
+            <textarea
+              className="field min-h-20"
+              maxLength={280}
+              value={keyboardText}
+              onChange={(e) => {
+                setKeyboardText(e.target.value);
+              }}
+              onBlur={() => {
+                if (table.openChoice?.kind !== 'keyboard' || table.openChoice.playerId !== me)
+                  return;
+                void send('game:saveKeyboard', { text: keyboardText });
+              }}
+            />
+            {table.openChoice?.kind === 'keyboard' && table.openChoice.playerId === me ? (
+              <button
+                className="btn-play"
+                type="button"
+                onClick={() => {
+                  const instanceId =
+                    hand.selection?.keyboard?.instanceId ??
+                    hand.hand.find(
+                      (card) => card.effectId === 'keyboard' || card.effectId === 'retweet',
+                    )?.instanceId;
+                  if (instanceId === undefined) return;
+                  snapshotComments([]);
+                  void send('game:submitKeyboard', { instanceId, text: keyboardText }).then(
+                    launchCommentFlight,
+                  );
+                }}
+              >
+                Yorumu gönder
+              </button>
+            ) : null}
+          </label>
+        ) : null}
+        {table.openChoice?.playerId === me ? (
           <div className="mb-3 rounded-xl bg-elevated p-3 text-sm">
-            <p className="mb-2 font-semibold">{effectName(draft.effect)}</p>
-            {draft.effect === 'edit' ? <p>Elinde iki kart daha seç.</p> : null}
-            {draft.effect === 'unfollow' ? <p>Bir kart ve bir hedef seç.</p> : null}
-            {TARGETED.has(draft.effect) ? (
-              <div className="mt-2 flex flex-wrap gap-2">
+            <p className="mb-2 font-semibold">{effectName(table.openChoice.effect)}</p>
+            <p className="mb-2 text-muted">
+              {table.openChoice.kind === 'edit'
+                ? 'Değiştireceğin kartlara bas. Hiç seçmeden de onaylayabilirsin.'
+                : table.openChoice.kind === 'flood'
+                  ? 'İki yorum seç.'
+                  : table.openChoice.kind === 'pin'
+                    ? 'Bir yorum seç.'
+                    : table.openChoice.kind === 'unfollow'
+                      ? 'Vereceğin karta ve hedefe bas.'
+                      : 'Bir hedef seç.'}
+            </p>
+            {table.openChoice.kind === 'target' || table.openChoice.kind === 'unfollow' ? (
+              <div className="mb-2 flex flex-wrap gap-2">
                 {table.players
-                  .filter((player) => player.id !== me && player.status === 'active')
                   .filter(
                     (player) =>
-                      draft.effect !== 'note' ||
-                      table.revealedEntries.some((entry) => entry.playerId === player.id),
+                      player.id !== me &&
+                      player.status === 'active' &&
+                      !table.disconnectedPlayerIds.includes(player.id) &&
+                      (table.openChoice?.effect !== 'note' || player.selectionStatus === 'locked'),
                   )
                   .map((player) => (
                     <button
                       key={player.id}
-                      className={draft.targetId === player.id ? 'btn-play' : 'btn-quiet'}
+                      className={choiceTarget === player.id ? 'btn-play' : 'btn-quiet'}
                       type="button"
                       onClick={() => {
-                        setDraft({ ...draft, targetId: player.id, noteCommentId: null });
+                        setChoiceTarget(player.id);
                       }}
                     >
                       {player.nickname}
@@ -977,38 +956,31 @@ export function PlayPage() {
                   ))}
               </div>
             ) : null}
-            {draft.effect === 'note' && draft.targetId ? (
-              <div className="mt-2 flex flex-wrap gap-2">
-                {table.revealedEntries
-                  .find((entry) => entry.playerId === draft.targetId)
-                  ?.cards.map((card) => (
-                    <button
-                      key={card.instanceId}
-                      className={draft.noteCommentId === card.instanceId ? 'btn-play' : 'btn-quiet'}
-                      type="button"
-                      onClick={() => {
-                        setDraft({ ...draft, noteCommentId: card.instanceId });
-                      }}
-                    >
-                      {cardText(card.contentId)}
-                    </button>
-                  ))}
-              </div>
-            ) : null}
-            <div className="mt-3 flex gap-2">
+            <div className="flex gap-2">
               <button
                 className="btn-play"
                 type="button"
-                disabled={!playReady()}
-                onClick={confirmPlay}
+                onClick={() => {
+                  const payload: { targetId?: string; cardIds?: string[] } = {};
+                  if (choiceTarget) payload.targetId = choiceTarget;
+                  if (choiceCards.length > 0) payload.cardIds = choiceCards;
+                  void send('game:confirmChoice', payload).then((ok) => {
+                    if (!ok) return;
+                    setChoiceTarget(null);
+                    setChoiceCards([]);
+                  });
+                }}
               >
-                Oyna
+                Onayla
               </button>
               <button
                 className="btn-quiet"
                 type="button"
                 onClick={() => {
-                  setDraft(null);
+                  void send('game:cancelChoice', {}).then(() => {
+                    setChoiceTarget(null);
+                    setChoiceCards([]);
+                  });
                 }}
               >
                 Vazgeç
@@ -1016,40 +988,15 @@ export function PlayPage() {
             </div>
           </div>
         ) : null}
-
-        {allowed.has('selectComment') && useKeyboard ? (
-          <label className="mx-auto mb-3 flex w-full max-w-lg flex-col gap-1 text-center text-sm">
-            Klavye delikanlısı
-            <textarea
-              className="field min-h-20"
-              maxLength={200}
-              value={keyboardText}
-              onChange={(e) => {
-                setKeyboardText(e.target.value);
-              }}
-            />
-          </label>
-        ) : null}
         {floodId ? (
           <p className="mb-2 text-center text-sm text-ink">Flood: iki yorum seç.</p>
         ) : null}
         {pinId ? <p className="mb-2 text-center text-sm text-ink">Başa sabitle seçili.</p> : null}
 
         <div className="mb-3 flex flex-wrap justify-center gap-2">
-          {allowed.has('passSpecial') && drawOptional ? (
-            <button
-              className="btn-play"
-              type="button"
-              onClick={() => {
-                void send('game:passSpecial', {});
-              }}
-            >
-              Pas
-            </button>
-          ) : null}
           {allowed.has('drawCard') ? (
             <button
-              className={drawOptional ? 'btn-quiet' : 'btn-play'}
+              className="btn-play"
               type="button"
               onClick={() => {
                 const origin = hand.hand.map((card) => card.instanceId);
@@ -1065,40 +1012,29 @@ export function PlayPage() {
               Çek
             </button>
           ) : null}
-          {allowed.has('passSpecial') && !drawOptional ? (
+          {allowed.has('keepDrawn') ? (
             <button
               className="btn-quiet"
               type="button"
               onClick={() => {
-                void send('game:passSpecial', {});
+                void send('game:keepDrawn', {});
               }}
             >
-              Pas
+              Elde tut
             </button>
           ) : null}
-          {allowed.has('passNote') ? (
+          {allowed.has('playDrawn') ? (
             <button
-              className="btn-quiet"
+              className="btn-play"
               type="button"
               onClick={() => {
-                void send('game:passNote', {});
+                void send('game:playDrawn', {});
               }}
             >
-              Not oynama
+              Çekilen kartı oyna
             </button>
           ) : null}
-          {allowed.has('exchangeSpecial') ? (
-            <button
-              className="btn-quiet"
-              type="button"
-              onClick={() => {
-                setExchangeOn((on) => !on);
-              }}
-            >
-              Takas
-            </button>
-          ) : null}
-          {allowed.has('selectComment') &&
+          {allowed.has('playComment') &&
           (useKeyboard || floodId !== null || comments.length > 0) ? (
             <button
               className="btn-play"
@@ -1108,17 +1044,6 @@ export function PlayPage() {
               }}
             >
               Yorumu oyna
-            </button>
-          ) : null}
-          {allowed.has('passComment') ? (
-            <button
-              className="btn-quiet"
-              type="button"
-              onClick={() => {
-                void send('game:passComment', {});
-              }}
-            >
-              Yorum pas
             </button>
           ) : null}
           {allowed.has('callLast') ? (
@@ -1143,28 +1068,6 @@ export function PlayPage() {
               Son Yorum ihbarı
             </button>
           ) : null}
-          {allowed.has('skipWinner') ? (
-            <button
-              className="btn-quiet"
-              type="button"
-              onClick={() => {
-                void send('game:skipWinner', {});
-              }}
-            >
-              Kazanan yok
-            </button>
-          ) : null}
-          {allowed.has('nextRound') ? (
-            <button
-              className="btn-play"
-              type="button"
-              onClick={() => {
-                void send('game:nextRound', {});
-              }}
-            >
-              Sonraki tur
-            </button>
-          ) : null}
           {allowed.has('respondAttack') ? (
             <button
               className="btn-play"
@@ -1180,7 +1083,9 @@ export function PlayPage() {
 
         {reporting ? (
           <div className="mb-3 rounded-xl bg-elevated p-3 text-sm">
-            <p className="mb-2">Yanlış ihbar 2 kart çektirir.</p>
+            <p className="mb-2">
+              Geçerli ihbar hedefe 2 kart çektirir. Geçersiz ihbarın cezası yoktur.
+            </p>
             <div className="flex flex-wrap gap-2">
               {table.players
                 .filter((player) => player.id !== me && player.status === 'active')
@@ -1202,35 +1107,32 @@ export function PlayPage() {
           </div>
         ) : null}
 
-        {exchangeOn ? (
-          <p className="mb-2 text-sm text-muted">Takas etmek için bir özel karta bas.</p>
-        ) : null}
-
         <div className="hand-fan">
           {fanCards.map((card, index) => {
             const playable = hand.playableSpecialIds.includes(card.instanceId);
             const selected =
               comments.includes(card.instanceId) ||
-              draft?.cardIds.includes(card.instanceId) === true ||
-              draft?.instanceId === card.instanceId ||
+              choiceCards.includes(card.instanceId) ||
               floodId === card.instanceId ||
               pinId === card.instanceId ||
               (useKeyboard && card.effectId === 'keyboard');
-            const pickingExtra =
-              draft !== null &&
-              (draft.effect === 'edit' || draft.effect === 'unfollow') &&
-              card.instanceId !== draft.instanceId;
+            const choosingCards =
+              table.openChoice?.playerId === me &&
+              (table.openChoice.kind === 'edit' ||
+                table.openChoice.kind === 'flood' ||
+                table.openChoice.kind === 'pin' ||
+                table.openChoice.kind === 'unfollow');
             const action = interpretCardClick({
               kind: card.kind,
               ...(card.effectId === undefined ? {} : { effectId: card.effectId }),
               playable,
               resolvedEffect: resolvedEffect(card),
-              selecting: allowed.has('selectComment'),
+              selecting: allowed.has('playComment'),
               multiComment: floodId !== null,
               keyboardOn: useKeyboard,
-              exchangeOn,
+              exchangeOn: false,
               pinDiscard: allowed.has('pinDiscard'),
-              reselectComment: allowed.has('reselectComment'),
+              reselectComment: false,
               respondAttack: allowed.has('respondAttack'),
             });
             const title =
@@ -1246,10 +1148,8 @@ export function PlayPage() {
                 ? CARD_BLURB[card.effectId]
                 : '';
             const selectionTool =
-              allowed.has('selectComment') &&
-              !exchangeOn &&
+              allowed.has('playComment') &&
               !allowed.has('pinDiscard') &&
-              !allowed.has('reselectComment') &&
               !allowed.has('respondAttack') &&
               (card.effectId === 'flood' ||
                 card.effectId === 'pin' ||
@@ -1264,7 +1164,7 @@ export function PlayPage() {
                 body={body}
                 spoken={spoken}
                 selected={selected}
-                quiet={!selectionTool && !pickingExtra && action.kind === 'ignore'}
+                quiet={!selectionTool && !choosingCards && action.kind === 'ignore'}
                 fan={(index - (fanCards.length - 1) / 2) * spread}
                 arriving={arrivingIds.includes(card.instanceId)}
                 ref={(el) => {
@@ -1273,16 +1173,21 @@ export function PlayPage() {
                 }}
                 onClick={() => {
                   setHint(null);
-                  if (
-                    draft !== null &&
-                    (draft.effect === 'edit' || draft.effect === 'unfollow') &&
-                    card.instanceId !== draft.instanceId
-                  ) {
-                    const limit = draft.effect === 'edit' ? 2 : 1;
-                    const next = draft.cardIds.includes(card.instanceId)
-                      ? draft.cardIds.filter((id) => id !== card.instanceId)
-                      : [...draft.cardIds, card.instanceId].slice(0, limit);
-                    setDraft({ ...draft, cardIds: next });
+                  clearNotice();
+                  if (choosingCards) {
+                    const commentsOnly =
+                      table.openChoice?.kind === 'flood' || table.openChoice?.kind === 'pin';
+                    if (commentsOnly && card.kind !== 'comment') return;
+                    const limit =
+                      table.openChoice?.kind === 'flood' || table.openChoice?.kind === 'edit'
+                        ? 2
+                        : 1;
+                    setChoiceCards((current) => {
+                      if (current.includes(card.instanceId)) {
+                        return current.filter((id) => id !== card.instanceId);
+                      }
+                      return [...current, card.instanceId].slice(0, limit);
+                    });
                     return;
                   }
                   if (selectionTool && card.effectId === 'flood') {
@@ -1303,15 +1208,11 @@ export function PlayPage() {
                   }
                   switch (action.kind) {
                     case 'exchange':
-                      void send('game:exchange', { instanceId: card.instanceId }).then((ok) => {
-                        if (ok) setExchangeOn(false);
-                      });
                       return;
                     case 'pin-discard':
                       void send('game:pinDiscard', { instanceId: card.instanceId });
                       return;
                     case 'reselect':
-                      void send('game:reselectComment', { instanceId: card.instanceId });
                       return;
                     case 'redirect':
                       setRedirectId(card.instanceId);
@@ -1324,16 +1225,13 @@ export function PlayPage() {
                       }).then(launchSpecialFlight);
                       return;
                     case 'play-special':
-                      if (action.needsChooser) startPlay(card);
-                      else {
-                        snapshotSpecial(
-                          card.instanceId,
-                          specialDiscardAfterPlay(resolvedEffect(card)),
-                        );
-                        void send('game:playSpecial', { instanceId: card.instanceId }).then(
-                          launchSpecialFlight,
-                        );
-                      }
+                      snapshotSpecial(
+                        card.instanceId,
+                        specialDiscardAfterPlay(resolvedEffect(card)),
+                      );
+                      void send('game:playSpecial', { instanceId: card.instanceId }).then(
+                        launchSpecialFlight,
+                      );
                       return;
                     case 'play-comment':
                       commitSelection([card.instanceId]);
@@ -1351,9 +1249,12 @@ export function PlayPage() {
                             : 'Yorum kartı bu aşamada oynanmaz.';
                       } else if (action.because === 'keyboard-on') {
                         message = 'Klavye açıkken yorum kartı seçilmez.';
-                      } else if (card.effectId === 'retweet' && table.lastEffect === null) {
-                        message =
-                          'Retweet için bu turda kopyalanacak bir kart yok. Başka bir özel kart oyna ya da pas geç.';
+                      } else if (
+                        card.effectId === 'retweet' &&
+                        table.retweetMemory === null &&
+                        !table.pendingAttack
+                      ) {
+                        message = 'Kopyalanacak bir etki yok. Son kartınsa yine de bitirebilirsin.';
                       }
                       setHint(message);
                       return;
@@ -1393,9 +1294,6 @@ export function PlayPage() {
         ) : null}
         {allowed.has('pinDiscard') ? (
           <p className="mt-2 text-sm">Başa sabitle kazandın: atacağın karta bas.</p>
-        ) : null}
-        {allowed.has('reselectComment') ? (
-          <p className="mt-2 text-sm">Yeni yorumun için bir yorum kartına bas.</p>
         ) : null}
       </section>
       {motionOn && flyer ? (

@@ -1,8 +1,11 @@
 import {
   MAX_PLAYERS,
   MIN_PLAYERS,
+  V1_SNAPSHOT_SCHEMA,
   createGame,
   reduce,
+  shiftClocks,
+  type AwaitKind,
   type ContentCatalog,
   type GameCommand,
   type GameEvent,
@@ -30,10 +33,9 @@ export type LogicResult =
   | { ok: false; errorCode: ErrorCode };
 
 const DEFAULT_TIMERS: TimerSettings = {
-  specialTurnMs: null,
-  selectionMs: null,
-  attackResponseMs: null,
-  discussionMs: null,
+  normalTurnMs: null,
+  reactionMs: null,
+  evaluationMs: null,
 };
 const MAX_PENDING_REQUESTS = 16;
 
@@ -92,6 +94,7 @@ export function createRoom(input: {
   now: number;
 }): RoomSnapshot {
   return {
+    schemaVersion: V1_SNAPSHOT_SCHEMA,
     id: input.id,
     code: input.code,
     version: 1,
@@ -150,9 +153,18 @@ export function requestJoin(
   return done(next);
 }
 
-function applyEngine(room: RoomSnapshot, command: GameCommand, now: number): LogicResult {
+function applyEngine(
+  room: RoomSnapshot,
+  command: GameCommand,
+  now: number,
+  connectedIds?: ReadonlySet<string>,
+): LogicResult {
   if (room.game === null) return fail('GAME_NOT_RUNNING');
-  const result = reduce(room.game, command, { now });
+  const result = reduce(
+    room.game,
+    command,
+    connectedIds === undefined ? { now } : { now, connectedIds },
+  );
   if (!result.ok) return fail(result.error.code);
   const next = clone(room);
   next.game = result.state;
@@ -266,7 +278,12 @@ export function leave(room: RoomSnapshot, actorId: string, context: LogicContext
 
   const status = engineStatus(current, actorId);
   if (roomStatus(current) === 'playing' && (status === 'active' || status === 'queued')) {
-    const left = applyEngine(current, { type: 'leaveGame', actorId }, context.now);
+    const left = applyEngine(
+      current,
+      { type: 'leaveGame', actorId },
+      context.now,
+      context.connectedIds,
+    );
     if (!left.ok) return left;
     current = left.room;
     events = [...events, ...left.events];
@@ -342,23 +359,55 @@ export function rematch(
 }
 
 /** A player's game command; the engine does all rule checks. */
-export function gameCommand(room: RoomSnapshot, command: GameCommand, now: number): LogicResult {
+export function gameCommand(
+  room: RoomSnapshot,
+  command: GameCommand,
+  now: number,
+  connectedIds: ReadonlySet<string>,
+): LogicResult {
   if (roomStatus(room) !== 'playing') return fail('GAME_NOT_RUNNING');
   if (member(room, command.actorId)?.role !== 'player') return fail('NOT_A_PLAYER');
-  return applyEngine(room, command, now);
+  return applyEngine(room, command, now, connectedIds);
 }
 
-export function autoAct(room: RoomSnapshot, playerId: string, now: number): LogicResult {
+export function autoAct(
+  room: RoomSnapshot,
+  playerId: string,
+  kind: AwaitKind,
+  now: number,
+  connectedIds: ReadonlySet<string>,
+): LogicResult {
   if (roomStatus(room) !== 'playing') return fail('GAME_NOT_RUNNING');
-  return applyEngine(room, { type: 'autoAct', actorId: playerId }, now);
+  return applyEngine(room, { type: 'autoAct', actorId: playerId, kind }, now, connectedIds);
 }
 
-/** Moves the current wait anchors forward by a fully disconnected interval. */
+export function connectionLapsed(
+  room: RoomSnapshot,
+  playerId: string,
+  now: number,
+  connectedIds: ReadonlySet<string>,
+): LogicResult {
+  if (roomStatus(room) !== 'playing') return fail('GAME_NOT_RUNNING');
+  return applyEngine(room, { type: 'connectionLapsed', actorId: playerId }, now, connectedIds);
+}
+
+export function playerReconnected(
+  room: RoomSnapshot,
+  playerId: string,
+  restore: boolean,
+  now: number,
+  connectedIds: ReadonlySet<string>,
+): LogicResult {
+  if (roomStatus(room) !== 'playing' || room.game === null) return done(clone(room));
+  if (room.game.players[playerId] === undefined) return done(clone(room));
+  return applyEngine(room, { type: 'reconnect', actorId: playerId, restore }, now, connectedIds);
+}
+
+/** Moves every running clock forward by a paused interval. */
 export function resumeAfterPause(room: RoomSnapshot, pausedMs: number): LogicResult {
   const next = clone(room);
   if (pausedMs > 0 && next.game !== null && roomStatus(next) === 'playing') {
-    next.game.awaitStartedAt += pausedMs;
-    next.game.phaseStartedAt += pausedMs;
+    shiftClocks(next.game, pausedMs);
   }
   return done(next);
 }

@@ -1,9 +1,9 @@
 import { engineError, type EngineError } from './errors.js';
 import type { GameEvent } from './events.js';
-import { refreshAwait } from './lifecycle.js';
+import { templatesFromCards } from './deck.js';
+import { beginTweet, syncWait } from './flow.js';
 import { INITIAL_COMMENTS, INITIAL_SPECIALS, MAX_PLAYERS, MIN_PLAYERS } from './limits.js';
-import { normalizeSeed, shuffleInPlace } from './rng.js';
-import { startRound } from './round.js';
+import { normalizeSeed, randomInt, shuffleInPlace } from './rng.js';
 import {
   SPECIAL_EFFECT_IDS,
   type CardInstance,
@@ -24,7 +24,6 @@ export interface NewPlayer {
 }
 
 export interface CreateGameInput {
-  /** Players in join order. */
   players: NewPlayer[];
   ownerId: string;
   catalog: ContentCatalog;
@@ -36,22 +35,19 @@ export type CreateGameResult =
   { ok: true; state: GameState; events: GameEvent[] } | { ok: false; error: EngineError };
 
 const DEFAULT_TIMERS: TimerSettings = {
-  specialTurnMs: null,
-  selectionMs: null,
-  attackResponseMs: null,
-  discussionMs: null,
+  normalTurnMs: null,
+  reactionMs: null,
+  evaluationMs: null,
 };
 
 function isPositiveInteger(value: unknown): value is number {
   return typeof value === 'number' && Number.isInteger(value) && value > 0;
 }
 
-/** Catalog data comes from JSON at runtime, so its `type` is checked as a plain string. */
 function hasType(definition: { type: string }, expected: string): boolean {
   return definition.type === expected;
 }
 
-/** Returns a description of the first problem in the catalog, or null when it is valid. */
 export function validateCatalog(catalog: ContentCatalog): string | null {
   const ids = new Set<string>();
   const all = [...catalog.tweets, ...catalog.comments, ...catalog.specials];
@@ -72,9 +68,7 @@ export function validateCatalog(catalog: ContentCatalog): string | null {
   }
   for (const special of catalog.specials) {
     if (!hasType(special, 'special')) return `Invalid special type: ${special.id}`;
-    if (!SPECIAL_EFFECT_IDS.includes(special.effectId)) {
-      return `Unknown effectId: ${special.id}`;
-    }
+    if (!SPECIAL_EFFECT_IDS.includes(special.effectId)) return `Unknown effectId: ${special.id}`;
     if (!isPositiveInteger(special.copyCount)) return `Invalid copyCount: ${special.id}`;
   }
   if (catalog.tweets.length === 0) return 'At least one tweet is required';
@@ -93,7 +87,6 @@ function buildInstances(catalog: ContentCatalog): {
   const specialIds: string[] = [];
   let counter = 0;
   const nextCardId = (): string => `card-${String(++counter)}`;
-
   for (const comment of catalog.comments) {
     for (let copy = 0; copy < (comment.copyCount ?? 1); copy++) {
       const instanceId = nextCardId();
@@ -113,7 +106,6 @@ function buildInstances(catalog: ContentCatalog): {
       specialIds.push(instanceId);
     }
   }
-
   const tweets: Record<string, TweetInstance> = {};
   const tweetIds = catalog.tweets.map((tweet, index) => {
     const instanceId = `tweet-${String(index + 1)}`;
@@ -142,19 +134,15 @@ export function createGame(input: CreateGameInput, context: CommandContext): Cre
     return { ok: false, error: engineError('INVALID_PLAYERS', 'Owner must be a player') };
   }
   const catalogError = validateCatalog(catalog);
-  if (catalogError !== null) {
+  if (catalogError !== null)
     return { ok: false, error: engineError('INVALID_CONTENT', catalogError) };
-  }
 
   const { cards, commentIds, specialIds, tweets, tweetIds } = buildInstances(catalog);
   if (
     commentIds.length < players.length * INITIAL_COMMENTS ||
     specialIds.length < players.length * INITIAL_SPECIALS
   ) {
-    return {
-      ok: false,
-      error: engineError('INSUFFICIENT_CONTENT', 'Not enough cards to deal'),
-    };
+    return { ok: false, error: engineError('INSUFFICIENT_CONTENT', 'Not enough cards to deal') };
   }
 
   const settings: GameSettings = { timers: { ...DEFAULT_TIMERS, ...input.timers } };
@@ -176,7 +164,7 @@ export function createGame(input: CreateGameInput, context: CommandContext): Cre
     rngState: normalizeSeed(input.seed),
     settings,
     ownerId,
-    phase: 'SPECIAL_TURNS',
+    phase: 'TURN',
     phaseSeq: 0,
     phaseStartedAt: context.now,
     round: 0,
@@ -191,24 +179,36 @@ export function createGame(input: CreateGameInput, context: CommandContext): Cre
     tweetDeck: tweetIds,
     usedTweets: [],
     currentTweetId: null,
-    roundStarterId: ownerId,
-    turn: { currentPlayerId: null, actedPlayerIds: [] },
-    voluntaryDrawUsedBy: [],
-    activeCardUsedBy: [],
-    lastEffect: null,
-    statuses: [],
+    turnPlayerId: null,
+    submissions: {},
+    excused: [],
+    lapsedIds: [],
+    blocks: [],
+    shadowBanned: [],
+    verified: [],
+    retweetMemory: null,
+    lastPlayedEffect: null,
     pendingAttack: null,
-    selections: {},
-    table: {},
-    noteReselect: null,
-    pendingPinPlayerId: null,
-    lastCalls: {},
+    attackStartedAt: null,
+    choice: null,
+    choiceWindowStartedAt: null,
+    keyboard: null,
+    keyboardWindowStartedAt: null,
+    drawDecision: null,
+    drawnCardId: null,
+    pin: null,
+    sonYorum: {},
+    revealed: false,
     lastRoundResult: null,
     rankings: [],
     pendingJoins: [],
     leftPlayerIds: [],
+    turnStartedAt: context.now,
+    turnFrozenMs: null,
     awaitKey: '',
     awaitStartedAt: context.now,
+    mintPool: templatesFromCards(cards),
+    nextCardSerial: Object.keys(cards).length + 1,
   };
 
   shuffleInPlace(state, commentIds);
@@ -222,11 +222,11 @@ export function createGame(input: CreateGameInput, context: CommandContext): Cre
   shuffleInPlace(state, state.drawPile);
   shuffleInPlace(state, state.tweetDeck);
 
+  const starter = playerIds[randomInt(state, playerIds.length)];
+  if (starter === undefined) throw new Error('No players');
   const events: GameEvent[] = [{ type: 'gameStarted', playerIds: [...playerIds] }];
-  const firstStarter = playerIds[0];
-  if (firstStarter === undefined) throw new Error('No players');
-  startRound(state, firstStarter, context, events);
-  refreshAwait(state, context.now);
+  beginTweet(state, starter, context, events);
+  syncWait(state, context.now);
   state.version = 1;
   return { ok: true, state, events };
 }

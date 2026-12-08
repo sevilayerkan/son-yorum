@@ -5,24 +5,24 @@ export interface PhaseNoticeCopy {
   body: string;
 }
 
-/** Short guide shown once when a hand phase opens. Not a rule change. */
-export function phaseNotice(
-  phase: Phase,
-  options?: { hasSpecial?: boolean },
-): PhaseNoticeCopy | null {
-  if (phase === 'SPECIAL_TURNS') {
+/** Short guide for the phase that is open. Not a second rules page. */
+export function phaseNotice(phase: Phase): PhaseNoticeCopy | null {
+  if (phase === 'TURN') {
     return {
-      title: 'Joker',
-      body:
-        options?.hasSpecial === false
-          ? 'Elinde mor kart yok. Çekmek zorunda değilsin. Yeşil yoruma bas veya Pas geç.'
-          : 'Mor kart ve yeşil yorum elden atılır. Sıra yok; istediğin karta bas. Yorum gizli kalır. Mor kart oynamayacaksan Pas. Çekmek zorunlu değil.',
+      title: 'Sıra',
+      body: 'Sıra sende ise bir kart oyna veya bir kart çek. Çektiğin kartı oynayabilir ya da elde tutup sırayı bitirebilirsin. Yorumun, herkes yollayana kadar gizli kalır.',
     };
   }
-  if (phase === 'COMMENT_SELECTION') {
+  if (phase === 'EVALUATION') {
     return {
-      title: 'Yorum seç',
-      body: 'Özel kartlar bitti. Yorumunu henüz atmadıysan yeşil karta bas, ya da yorum pas geç.',
+      title: 'Değerlendirme',
+      body: 'Yorumlar açıldı. Oda sahibi kazanan yorumu seçer. Süre dolunca seçim kendiliğinden yapılmaz.',
+    };
+  }
+  if (phase === 'PIN_BONUS') {
+    return {
+      title: 'Başa sabitle',
+      body: 'Kazanan elinden bir kart daha atar. Bu kartın etkisi yoktur.',
     };
   }
   return null;

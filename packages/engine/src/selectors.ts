@@ -1,58 +1,8 @@
-import type { GameCommand } from './commands.js';
-import { resolvePlayContext } from './effects.js';
-import type { RevealedEntry } from './events.js';
-import { awaitedActions, type AwaitedAction } from './lifecycle.js';
-import { isActive, isParticipant } from './players.js';
-import { validateCommand } from './reducer.js';
-import { revealedEntry } from './round.js';
-import type {
-  GameSettings,
-  GameState,
-  Phase,
-  PlayerStatus,
-  RoundResult,
-  SpecialEffectId,
-  StatusEffect,
-} from './types.js';
-
-export type SelectionStatus = 'pending' | 'locked' | 'passed';
-
-export interface PublicPlayerView {
-  id: string;
-  nickname: string;
-  status: PlayerStatus;
-  rank: number | null;
-  handCount: number;
-  hasActed: boolean;
-  selectionStatus: SelectionStatus | null;
-  /** Only set while the player holds exactly one card. */
-  lastCall: 'called' | 'notCalled' | null;
-}
-
-export interface PublicGameView {
-  version: number;
-  phase: Phase;
-  round: number;
-  direction: 1 | -1;
-  ownerId: string;
-  tweetContentId: string | null;
-  currentPlayerId: string | null;
-  players: PublicPlayerView[];
-  drawPileCount: number;
-  discardPileCount: number;
-  statuses: StatusEffect[];
-  lastEffect: SpecialEffectId | null;
-  pendingAttack: { initiatorId: string; targetId: string; total: number } | null;
-  revealedEntries: RevealedEntry[];
-  noteTargetId: string | null;
-  pendingPinPlayerId: string | null;
-  lastRoundResult: RoundResult | null;
-  rankings: string[];
-  settings: GameSettings;
-  awaiting: AwaitedAction[];
-  awaitStartedAt: number;
-  pendingJoins: { id: string; nickname: string }[];
-}
+import { effectOf, handOf, isComment } from './deck.js';
+import { awaitedActions } from './lifecycle.js';
+import { hasSubmission, isActive, isShadowed, owesComment } from './players.js';
+import { copiedEffect } from './play.js';
+import type { ChoiceKind, GameState, SpecialEffectId, StatusEffectType } from './types.js';
 
 export interface HandCardView {
   instanceId: string;
@@ -62,25 +12,99 @@ export interface HandCardView {
 }
 
 export type AllowedAction =
-  | 'passSpecial'
-  | 'drawCard'
-  | 'exchangeSpecial'
+  | 'playComment'
   | 'playSpecial'
+  | 'drawCard'
+  | 'keepDrawn'
+  | 'playDrawn'
+  | 'cancelChoice'
+  | 'confirmChoice'
+  | 'submitKeyboard'
   | 'respondAttack'
-  | 'selectComment'
-  | 'lockComment'
-  | 'passComment'
-  | 'passNote'
-  | 'reselectComment'
-  | 'pinDiscard'
   | 'callLast'
   | 'reportLast'
   | 'chooseWinner'
-  | 'skipWinner'
-  | 'nextRound';
+  | 'pinDiscard';
+
+export type SelectionStatus = 'pending' | 'locked' | 'passed';
+
+export interface PublicPlayerView {
+  id: string;
+  nickname: string;
+  status: GameState['players'][string]['status'];
+  rank: number | null;
+  handCount: number;
+  selectionStatus: SelectionStatus | null;
+  lastCall: 'called' | 'notCalled' | null;
+}
+
+export interface PublicAttack {
+  initiatorId: string;
+  targetId: string;
+  total: number;
+  latestAttack: 'attack_two' | 'attack_four';
+}
+
+interface RevealedCardView {
+  instanceId: string;
+  contentId: string;
+}
+
+export interface RevealedCommentEntry {
+  playerId: string;
+  cards: RevealedCardView[];
+  keyboardText: string | null;
+  keyboardId: string | null;
+  flood: boolean;
+  pinned: boolean;
+}
+
+export interface PublicChoice {
+  playerId: string;
+  effect: SpecialEffectId;
+  kind: ChoiceKind | 'keyboard';
+}
+
+export interface PublicStatus {
+  playerId: string;
+  type: StatusEffectType;
+}
+
+export interface PublicGameView {
+  version: number;
+  phase: GameState['phase'];
+  phaseSeq: number;
+  round: number;
+  direction: 1 | -1;
+  ownerId: string;
+  players: PublicPlayerView[];
+  currentPlayerId: string | null;
+  drawPileCount: number;
+  discardPileCount: number;
+  lastEffect: SpecialEffectId | null;
+  retweetMemory: SpecialEffectId | null;
+  pendingAttack: PublicAttack | null;
+  revealedEntries: RevealedCommentEntry[];
+  noteTargetId: string | null;
+  pendingPinPlayerId: string | null;
+  statuses: PublicStatus[];
+  awaiting: { playerId: string; kind: string }[];
+  awaitStartedAt: number;
+  settings: GameState['settings'];
+  rankings: string[];
+  tweetContentId: string | null;
+  lastRoundResult: { winnerId: string; commentInstanceId: string } | null;
+  openChoice: PublicChoice | null;
+}
+
+export interface OwnSubmission {
+  commentContentIds: string[];
+  keyboardText: string | null;
+  flood: boolean;
+  pinned: boolean;
+}
 
 export interface PrivateGameView {
-  playerId: string;
   hand: HandCardView[];
   selection: {
     commentIds: string[];
@@ -88,165 +112,242 @@ export interface PrivateGameView {
     floodId: string | null;
     pinId: string | null;
   } | null;
-  voluntaryDrawUsed: boolean;
-  activeCardUsed: boolean;
-  /** Specials that may be played right now (targets are validated on submit). */
+  submission: OwnSubmission | null;
+  categoryCounts: { comments: number; specials: number };
   playableSpecialIds: string[];
   allowedActions: AllowedAction[];
 }
 
-function selectionStatus(state: GameState, playerId: string): SelectionStatus | null {
-  if (state.phase !== 'SPECIAL_TURNS' && state.phase !== 'COMMENT_SELECTION') return null;
-  const selection = state.selections[playerId];
-  if (selection === undefined) {
-    return state.phase === 'SPECIAL_TURNS' && isParticipant(state, playerId) ? 'pending' : null;
-  }
-  if (selection.passed) return 'passed';
-  return selection.locked ? 'locked' : 'pending';
+function cardView(state: GameState, instanceId: string): HandCardView {
+  const card = state.cards[instanceId];
+  return {
+    instanceId,
+    contentId: card?.contentId ?? instanceId,
+    kind: card?.kind ?? 'comment',
+    ...(card?.effectId === undefined ? {} : { effectId: card.effectId }),
+  };
 }
 
-const REVEALED_PHASES: ReadonlySet<Phase> = new Set(['NOTE_WINDOW', 'DISCUSSION']);
-const TURN_PHASES: ReadonlySet<Phase> = new Set(['NOTE_WINDOW']);
+function lastCallOf(state: GameState, playerId: string): 'called' | 'notCalled' | null {
+  const incident = state.sonYorum[playerId];
+  if (incident === undefined) return null;
+  return incident.status === 'called' ? 'called' : 'notCalled';
+}
 
-/** Everything every client may see. Never contains hand contents or unrevealed selections. */
+function selectionOf(state: GameState, playerId: string): SelectionStatus | null {
+  if (hasSubmission(state, playerId)) return 'locked';
+  if (state.excused.includes(playerId)) return 'passed';
+  if (state.phase === 'TURN' && owesComment(state, playerId)) return 'pending';
+  return null;
+}
+
+function currentPlayerId(state: GameState): string | null {
+  if (state.pendingAttack) return state.pendingAttack.targetId;
+  if (state.choice) return state.choice.playerId;
+  if (state.keyboard) return state.keyboard.playerId;
+  if (state.drawDecision) return state.drawDecision.playerId;
+  if (state.pin) return state.pin.playerId;
+  return state.turnPlayerId;
+}
+
 export function toPublicView(state: GameState): PublicGameView {
-  const tweet = state.currentTweetId === null ? undefined : state.tweets[state.currentTweetId];
-  const attack = state.pendingAttack;
+  const statuses: PublicStatus[] = [];
+  for (const playerId of state.blocks) statuses.push({ playerId, type: 'blocked' });
+  for (const playerId of state.shadowBanned) statuses.push({ playerId, type: 'shadowBanned' });
+  for (const playerId of state.verified) statuses.push({ playerId, type: 'verified' });
+  const revealed = state.phase === 'EVALUATION';
   return {
     version: state.version,
     phase: state.phase,
+    phaseSeq: state.phaseSeq,
     round: state.round,
     direction: state.direction,
     ownerId: state.ownerId,
-    tweetContentId: tweet?.contentId ?? null,
-    currentPlayerId: TURN_PHASES.has(state.phase) ? state.turn.currentPlayerId : null,
-    players: state.seatOrder.flatMap((id) => {
+    players: state.seatOrder.map((id) => {
       const player = state.players[id];
-      if (player === undefined) return [];
-      const record = state.lastCalls[id];
-      return [
-        {
-          id,
-          nickname: player.nickname,
-          status: player.status,
-          rank: player.rank,
-          handCount: state.hands[id]?.length ?? 0,
-          hasActed: TURN_PHASES.has(state.phase) && state.turn.actedPlayerIds.includes(id),
-          selectionStatus: selectionStatus(state, id),
-          lastCall:
-            record === undefined ? null : record.status === 'called' ? 'called' : 'notCalled',
-        },
-      ];
+      return {
+        id,
+        nickname: player?.nickname ?? id,
+        status: player?.status ?? 'left',
+        rank: player?.rank ?? null,
+        handCount: handOf(state, id).length,
+        selectionStatus: selectionOf(state, id),
+        lastCall: lastCallOf(state, id),
+      };
     }),
+    currentPlayerId: currentPlayerId(state),
     drawPileCount: state.drawPile.length,
     discardPileCount: state.discardPile.length,
-    statuses: state.statuses.filter((status) => status.round >= state.round),
-    lastEffect: state.lastEffect,
-    pendingAttack: attack
-      ? { initiatorId: attack.initiatorId, targetId: attack.targetId, total: attack.total }
-      : null,
-    revealedEntries: REVEALED_PHASES.has(state.phase)
-      ? Object.entries(state.table).map(([playerId, entry]) =>
-          revealedEntry(state, playerId, entry),
-        )
-      : [],
-    noteTargetId: state.noteReselect?.targetId ?? null,
-    pendingPinPlayerId: state.pendingPinPlayerId,
-    lastRoundResult: state.lastRoundResult,
-    rankings: [...state.rankings],
-    settings: state.settings,
-    awaiting: awaitedActions(state),
-    awaitStartedAt: state.awaitStartedAt,
-    pendingJoins: state.pendingJoins.map((join) => ({ ...join })),
-  };
-}
-
-function canRun(state: GameState, command: GameCommand): boolean {
-  return validateCommand(state, command) === undefined;
-}
-
-function allowedActions(
-  state: GameState,
-  playerId: string,
-  playableSpecialIds: string[],
-): AllowedAction[] {
-  const actions: AllowedAction[] = [];
-  const simple = [
-    'passSpecial',
-    'drawCard',
-    'lockComment',
-    'passComment',
-    'passNote',
-    'callLast',
-    'skipWinner',
-    'nextRound',
-  ] as const;
-  for (const type of simple) {
-    if (canRun(state, { type, actorId: playerId })) actions.push(type);
-  }
-  const hand = state.hands[playerId] ?? [];
-  const specials = hand.filter((id) => state.cards[id]?.kind === 'special');
-  if (
-    specials.some((instanceId) =>
-      canRun(state, { type: 'exchangeSpecial', actorId: playerId, instanceId }),
-    )
-  ) {
-    actions.push('exchangeSpecial');
-  }
-  if (playableSpecialIds.length > 0) actions.push('playSpecial');
-  if (canRun(state, { type: 'respondAttack', actorId: playerId, action: 'accept' })) {
-    actions.push('respondAttack');
-  }
-  const selection = state.selections[playerId];
-  if (
-    (state.phase === 'SPECIAL_TURNS' || state.phase === 'COMMENT_SELECTION') &&
-    isActive(state, playerId) &&
-    selection !== undefined &&
-    !selection.locked &&
-    !selection.passed
-  ) {
-    actions.push('selectComment');
-  }
-  if (state.phase === 'NOTE_WINDOW' && state.noteReselect?.targetId === playerId) {
-    actions.push('reselectComment');
-  }
-  if (state.phase === 'RESOLUTION' && state.pendingPinPlayerId === playerId) {
-    actions.push('pinDiscard');
-  }
-  if (isActive(state, playerId) && state.phase !== 'FINISHED') actions.push('reportLast');
-  if (state.phase === 'DISCUSSION' && state.ownerId === playerId) actions.push('chooseWinner');
-  return actions;
-}
-
-/** What a single player may see on top of the public view: only their own cards. */
-export function toPrivateView(state: GameState, playerId: string): PrivateGameView {
-  const hand = state.hands[playerId] ?? [];
-  const selection = state.selections[playerId];
-  const playableSpecialIds = hand.filter(
-    (instanceId) =>
-      state.cards[instanceId]?.kind === 'special' &&
-      !('code' in resolvePlayContext(state, playerId, instanceId)),
-  );
-  return {
-    playerId,
-    hand: hand.flatMap((instanceId) => {
-      const card = state.cards[instanceId];
-      if (card === undefined) return [];
-      const view: HandCardView = { instanceId, contentId: card.contentId, kind: card.kind };
-      if (card.effectId !== undefined) view.effectId = card.effectId;
-      return [view];
-    }),
-    selection: selection
+    lastEffect: state.lastPlayedEffect,
+    retweetMemory: state.retweetMemory,
+    pendingAttack: state.pendingAttack
       ? {
-          commentIds: [...selection.commentIds],
-          keyboard: selection.keyboard ? { ...selection.keyboard } : null,
-          floodId: selection.floodId,
-          pinId: selection.pinId,
+          initiatorId: state.pendingAttack.initiatorId,
+          targetId: state.pendingAttack.targetId,
+          total: state.pendingAttack.total,
+          latestAttack: state.pendingAttack.latestAttack,
         }
       : null,
-    voluntaryDrawUsed: state.voluntaryDrawUsedBy.includes(playerId),
-    activeCardUsed: state.activeCardUsedBy.includes(playerId),
-    playableSpecialIds,
-    allowedActions: allowedActions(state, playerId, playableSpecialIds),
+    revealedEntries: revealed
+      ? Object.entries(state.submissions).map(([playerId, submission]) => ({
+          playerId,
+          cards: submission.commentIds.map((instanceId) => ({
+            instanceId,
+            contentId: state.cards[instanceId]?.contentId ?? instanceId,
+          })),
+          keyboardText: submission.keyboardText,
+          keyboardId: submission.keyboardText === null ? null : (submission.supportIds[0] ?? null),
+          flood: submission.flood,
+          pinned: submission.pinned,
+        }))
+      : [],
+    noteTargetId: null,
+    pendingPinPlayerId: state.pin?.playerId ?? null,
+    statuses,
+    awaiting: awaitedActions(state).map((action) => ({
+      playerId: action.playerId,
+      kind: action.kind,
+    })),
+    awaitStartedAt: state.awaitStartedAt,
+    settings: state.settings,
+    rankings: [...state.rankings],
+    tweetContentId:
+      state.currentTweetId === null
+        ? null
+        : (state.tweets[state.currentTweetId]?.contentId ?? null),
+    lastRoundResult: state.lastRoundResult,
+    openChoice: state.keyboard
+      ? { playerId: state.keyboard.playerId, effect: 'keyboard', kind: 'keyboard' }
+      : state.choice
+        ? { playerId: state.choice.playerId, effect: state.choice.effect, kind: state.choice.kind }
+        : null,
   };
+}
+
+function playableSpecials(state: GameState, playerId: string): string[] {
+  const hand = handOf(state, playerId);
+  const attack = state.pendingAttack;
+  if (attack?.targetId === playerId) {
+    return hand.filter((id) => {
+      const effect = effectOf(state, id);
+      return (
+        effect === 'shield' ||
+        effect === 'attack_two' ||
+        effect === 'attack_four' ||
+        effect === 'retweet'
+      );
+    });
+  }
+  if (
+    state.phase !== 'TURN' ||
+    state.turnPlayerId !== playerId ||
+    attack ||
+    state.choice ||
+    state.keyboard
+  ) {
+    return [];
+  }
+  if (state.drawDecision && state.drawDecision.playerId === playerId) {
+    const effect = effectOf(state, state.drawDecision.instanceId);
+    return effect === null ? [] : [state.drawDecision.instanceId];
+  }
+  if (isShadowed(state, playerId)) return [];
+  const comments = hand.filter((id) => isComment(state, id)).length;
+  const lastCard = hand.length === 1;
+  return hand.filter((id) => {
+    const effect = effectOf(state, id);
+    if (effect === null) return false;
+    const resolved = effect === 'retweet' ? copiedEffect(state, false) : effect;
+    if (effect === 'retweet' && resolved === null) return lastCard;
+    if (resolved === 'flood') return comments >= 2;
+    if (resolved === 'pin') return comments >= 1;
+    if (resolved === 'verified' && state.verified.includes(playerId)) return false;
+    return true;
+  });
+}
+
+export function toPrivateView(state: GameState, playerId: string): PrivateGameView {
+  const hand = handOf(state, playerId).map((id) => cardView(state, id));
+  const playable = playableSpecials(state, playerId);
+  const submission = state.submissions[playerId];
+  const actions = allowed(state, playerId, playable);
+  return {
+    hand,
+    selection:
+      state.keyboard?.playerId === playerId
+        ? {
+            commentIds: [],
+            keyboard: { instanceId: state.keyboard.instanceId, text: state.keyboard.text },
+            floodId: null,
+            pinId: null,
+          }
+        : null,
+    submission:
+      submission === undefined
+        ? null
+        : {
+            commentContentIds: submission.commentIds.map((id) => state.cards[id]?.contentId ?? id),
+            keyboardText: submission.keyboardText,
+            flood: submission.flood,
+            pinned: submission.pinned,
+          },
+    categoryCounts: {
+      comments: hand.filter((card) => card.kind === 'comment').length,
+      specials: hand.filter((card) => card.kind === 'special').length,
+    },
+    playableSpecialIds: playable,
+    allowedActions: actions,
+  };
+}
+
+function allowed(state: GameState, playerId: string, playable: string[]): AllowedAction[] {
+  const actions: AllowedAction[] = [];
+  if (state.phase === 'EVALUATION' && playerId === state.ownerId) actions.push('chooseWinner');
+  if (state.pin?.playerId === playerId) actions.push('pinDiscard');
+  const incident = state.sonYorum[playerId];
+  if (incident && incident.status !== 'called' && isActive(state, playerId))
+    actions.push('callLast');
+  if (
+    isActive(state, playerId) &&
+    Object.values(state.sonYorum).some((item) => item.status === 'reportable')
+  ) {
+    actions.push('reportLast');
+  }
+  if (state.pendingAttack?.targetId === playerId) {
+    actions.push('respondAttack');
+    if (playable.length > 0) actions.push('playSpecial');
+    return actions;
+  }
+  if (state.choice?.playerId === playerId) {
+    actions.push('confirmChoice', 'cancelChoice');
+    return actions;
+  }
+  if (state.keyboard?.playerId === playerId) {
+    actions.push('submitKeyboard', 'cancelChoice');
+    return actions;
+  }
+  if (state.drawDecision?.playerId === playerId) {
+    actions.push('keepDrawn', 'playDrawn');
+    return actions;
+  }
+  if (
+    state.phase === 'TURN' &&
+    state.turnPlayerId === playerId &&
+    isActive(state, playerId) &&
+    !hasSubmission(state, playerId) &&
+    state.pendingAttack === null
+  ) {
+    actions.push('drawCard', 'playComment');
+    if (playable.length > 0) actions.push('playSpecial');
+    if (
+      handOf(state, playerId).some(
+        (id) =>
+          effectOf(state, id) === 'keyboard' ||
+          (effectOf(state, id) === 'retweet' && state.retweetMemory === 'keyboard'),
+      )
+    ) {
+      actions.push('submitKeyboard');
+    }
+  }
+  return actions;
 }

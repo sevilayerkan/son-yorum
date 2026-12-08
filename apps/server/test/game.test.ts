@@ -26,31 +26,24 @@ function byId(clients: TestClient[], id: string | null | undefined): TestClient 
   return found;
 }
 
-async function passAllSpecials(clients: TestClient[]): Promise<void> {
-  for (const client of clients) {
-    if (clients[0]?.publicState?.phase !== 'SPECIAL_TURNS') return;
-    await sync(clients, await client.must('game:passSpecial', {}));
-  }
+function currentPlayer(clients: TestClient[]): TestClient {
+  return byId(clients, clients[0]?.publicState?.currentPlayerId);
 }
 
-async function lockFirstComments(clients: TestClient[]): Promise<void> {
-  for (const client of clients) {
-    const comment = client.privateState?.hand.find((card) => card.kind === 'comment');
+/** Each seated player locks one comment. Stops when the tweet opens for judgement. */
+async function submitAround(clients: TestClient[]): Promise<void> {
+  for (let step = 0; step < 8; step += 1) {
+    const table = clients[0]?.publicState;
+    if (table?.phase !== 'TURN') return;
+    const player = currentPlayer(clients);
+    const comment = player.privateState?.hand.find((card) => card.kind === 'comment');
     if (comment === undefined) throw new Error('no comment');
     await sync(
       clients,
-      await client.must('game:selectComment', { instanceIds: [comment.instanceId] }),
+      await player.must('game:playComment', { instanceIds: [comment.instanceId] }),
     );
-    await sync(clients, await client.must('game:lockComment', {}));
   }
-}
-
-async function passNotes(clients: TestClient[]): Promise<void> {
-  const owner = clients[0];
-  while (owner?.publicState?.phase === 'NOTE_WINDOW') {
-    const current = byId(clients, owner.publicState.currentPlayerId);
-    await sync(clients, await current.must('game:passNote', {}));
-  }
+  throw new Error('submissions did not finish');
 }
 
 describe('game over sockets', () => {
@@ -68,55 +61,60 @@ describe('game over sockets', () => {
 
   it('T04/T23: no client ever receives another player’s cards or selection', async () => {
     const clients = await startedGame(ctx.url, 3);
-    await passAllSpecials(clients);
-    const [first] = clients;
-    const comment = first?.privateState?.hand.find((card) => card.kind === 'comment');
-    if (first === undefined || comment === undefined) throw new Error('setup');
-    await first.must('game:selectComment', { instanceIds: [comment.instanceId] });
-    await first.must('game:lockComment', {});
+    const player = currentPlayer(clients);
+    const comment = player.privateState?.hand.find((card) => card.kind === 'comment');
+    if (comment === undefined) throw new Error('setup');
+    await sync(
+      clients,
+      await player.must('game:playComment', { instanceIds: [comment.instanceId] }),
+    );
 
     for (const client of clients) {
-      const others = clients.filter((other) => other !== client);
       const received = JSON.stringify(client.received);
-      for (const other of others) {
+      for (const other of clients) {
+        if (other === client) continue;
         for (const card of other.privateState?.hand ?? []) {
           expect(received).not.toContain(`"${card.instanceId}"`);
         }
       }
+      if (client !== player) expect(received).not.toContain(`"${comment.instanceId}"`);
     }
-    const intruder = clients[1];
-    await sync(clients, first.room?.version ?? 0);
+    const intruder = clients.find((client) => client !== player);
     expect(
-      await intruder?.send('game:selectComment', { instanceIds: [comment.instanceId] }),
-    ).toMatchObject({ ok: false, errorCode: 'CARD_NOT_IN_HAND' });
+      await intruder?.send('game:playComment', { instanceIds: [comment.instanceId] }),
+    ).toMatchObject({ ok: false });
     closeAll(clients);
   });
 
   it('T21: the same commandId applies once; an old version is rejected', async () => {
     const clients = await startedGame(ctx.url, 3);
-    const owner = clients[0];
-    if (owner === undefined) throw new Error('setup');
-    const version = owner.room?.version ?? 0;
+    const player = currentPlayer(clients);
+    const version = player.room?.version ?? 0;
     const commandId = randomUUID();
-    const first = await owner.send('game:draw', {}, { commandId, expectedVersion: version });
-    const again = await owner.send('game:draw', {}, { commandId, expectedVersion: version });
+    const first = await player.send('game:draw', {}, { commandId, expectedVersion: version });
+    const again = await player.send('game:draw', {}, { commandId, expectedVersion: version });
     expect(first).toEqual({ ok: true, version: version + 1 });
     expect(again).toEqual(first);
-    await owner.until(() => owner.privateState?.hand.length === 7);
-    const stale = await owner.send('game:passSpecial', {}, { expectedVersion: version });
+    await player.until(() => player.privateState?.hand.length === 7);
+    const stale = await player.send('game:keepDrawn', {}, { expectedVersion: version });
     expect(stale).toEqual({ ok: false, errorCode: 'STALE_VERSION', version: version + 1 });
-    expect(owner.privateState?.hand).toHaveLength(7);
+    expect(player.privateState?.hand).toHaveLength(7);
     closeAll(clients);
   });
 
   it('T22: two simultaneous commands are serialized; exactly one wins', async () => {
     const clients = await startedGame(ctx.url, 3);
-    const owner = clients[0];
-    if (owner === undefined) throw new Error('setup');
-    const version = owner.room?.version ?? 0;
+    const player = currentPlayer(clients);
+    const version = player.room?.version ?? 0;
+    const comment = player.privateState?.hand.find((card) => card.kind === 'comment');
+    if (comment === undefined) throw new Error('setup');
     const results = await Promise.all([
-      owner.send('game:draw', {}, { expectedVersion: version }),
-      owner.send('game:passSpecial', {}, { expectedVersion: version }),
+      player.send('game:draw', {}, { expectedVersion: version }),
+      player.send(
+        'game:playComment',
+        { instanceIds: [comment.instanceId] },
+        { expectedVersion: version },
+      ),
     ]);
     expect(results.filter((r) => r.ok)).toHaveLength(1);
     expect(results.filter((r) => !r.ok)).toEqual([
@@ -125,26 +123,26 @@ describe('game over sockets', () => {
     closeAll(clients);
   });
 
-  it('plays a full round: specials, hidden selection, reveal, owner decision, next round', async () => {
+  it('plays a tweet: hidden comments, reveal, host pick, automatic next tweet', async () => {
     const clients = await startedGame(ctx.url, 3);
     const [owner, second] = clients;
     if (owner === undefined || second === undefined) throw new Error('setup');
-    await passAllSpecials(clients);
-    expect(owner.publicState?.phase).toBe('COMMENT_SELECTION');
-    await lockFirstComments(clients);
-    await owner.until(() => ['NOTE_WINDOW', 'DISCUSSION'].includes(owner.publicState?.phase ?? ''));
-    await passNotes(clients);
-    await owner.until(() => owner.publicState?.phase === 'DISCUSSION');
+    expect(owner.publicState?.phase).toBe('TURN');
+    expect(owner.publicState?.currentPlayerId).toEqual(expect.any(String));
+    await submitAround(clients);
+    expect(owner.publicState?.phase).toBe('EVALUATION');
     expect(owner.publicState?.revealedEntries).toHaveLength(3);
+    const winning = owner.publicState?.revealedEntries[0]?.cards[0];
+    const winnerId = owner.publicState?.revealedEntries[0]?.playerId;
+    if (winning === undefined || winnerId === undefined) throw new Error('no revealed comment');
 
-    expect(await second.send('game:chooseWinner', { winnerId: second.id })).toMatchObject({
-      errorCode: 'NOT_OWNER',
-    });
-    await owner.must('game:chooseWinner', { winnerId: second.id });
-    await second.until(() => second.privateState?.hand.length === 5);
-    await owner.must('game:nextRound', {});
+    expect(
+      await second.send('game:chooseWinner', { commentInstanceId: winning.instanceId }),
+    ).toMatchObject({ errorCode: 'NOT_OWNER' });
+    await owner.must('game:chooseWinner', { commentInstanceId: winning.instanceId });
     await owner.until(() => owner.publicState?.round === 2);
-    expect(owner.publicState?.currentPlayerId).toBeNull();
+    expect(owner.publicState?.phase).toBe('TURN');
+    expect(owner.publicState?.currentPlayerId).toBe(winnerId);
     expect(owner.events.some((e) => e.type === 'winnerChosen')).toBe(true);
     expect(second.events).toEqual([]);
     closeAll(clients);
@@ -159,15 +157,15 @@ describe('game over sockets', () => {
     expect(ack.ok).toBe(true);
     await owner.until(() => owner.room?.members.some((m) => m.id === late.id) === true);
     await owner.must('room:approve', { playerId: late.id });
-    await owner.until(() => owner.publicState?.pendingJoins.length === 1);
-    await late.until(() => late.publicState !== null);
+    await late.until(
+      () => late.room?.members.find((member) => member.id === late.id)?.role === 'player',
+    );
     expect(late.privateState).toBeNull();
 
-    await passAllSpecials(clients);
-    for (const client of clients) await sync(clients, await client.must('game:passComment', {}));
-    await owner.until(() => owner.publicState?.phase === 'DISCUSSION');
-    await owner.must('game:skipWinner', {});
-    await owner.must('game:nextRound', {});
+    await submitAround(clients);
+    const winning = owner.publicState?.revealedEntries[0]?.cards[0];
+    if (winning === undefined) throw new Error('no revealed comment');
+    await owner.must('game:chooseWinner', { commentInstanceId: winning.instanceId });
     await late.until(() => late.privateState?.hand.length === 6);
     expect(owner.publicState?.players.map((p) => p.id)).toContain(late.id);
     closeAll([...clients, late]);
@@ -198,12 +196,7 @@ describe('game over sockets', () => {
     expect(await second.send('room:leave', {})).toMatchObject({ ok: true });
     await owner.until(() => owner.room?.status === 'finished');
     const completedRankings = owner.publicState?.rankings;
-    const timers = {
-      specialTurnMs: 30_000,
-      selectionMs: null,
-      attackResponseMs: 20_000,
-      discussionMs: null,
-    };
+    const timers = { normalTurnMs: 30_000, reactionMs: 20_000, evaluationMs: null };
     await owner.must('room:updateSettings', { timers });
     const newcomer = await TestClient.connect(ctx.url);
     expect(await newcomer.join(owner.session?.roomCode ?? '', 'Yeni')).toMatchObject({ ok: true });
@@ -213,7 +206,7 @@ describe('game over sockets', () => {
     expect(owner.room).toMatchObject({ status: 'finished', settings: { timers } });
     await owner.must('game:rematch', {});
     await newcomer.until(() => newcomer.privateState?.hand.length === 6);
-    expect(owner.publicState).toMatchObject({ phase: 'SPECIAL_TURNS', round: 1, rankings: [] });
+    expect(owner.publicState).toMatchObject({ phase: 'TURN', round: 1, rankings: [] });
     expect(owner.room?.settings.timers).toEqual(timers);
     expect(owner.privateState?.hand).toHaveLength(6);
     closeAll([...clients, newcomer]);

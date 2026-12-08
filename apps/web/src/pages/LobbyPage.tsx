@@ -11,10 +11,9 @@ const PRESETS: { label: string; value: number | null }[] = [
 ];
 
 const TIMER_FIELDS: { key: keyof TimerSettings; label: string }[] = [
-  { key: 'specialTurnMs', label: 'Özel kart sırası' },
-  { key: 'selectionMs', label: 'Yorum seçimi' },
-  { key: 'attackResponseMs', label: 'Saldırı yanıtı' },
-  { key: 'discussionMs', label: 'Tartışma' },
+  { key: 'normalTurnMs', label: 'Normal sıra' },
+  { key: 'reactionMs', label: 'Saldırı yanıtı' },
+  { key: 'evaluationMs', label: 'Değerlendirme' },
 ];
 
 export function LobbyPage() {

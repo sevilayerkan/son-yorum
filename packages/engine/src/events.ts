@@ -62,4 +62,6 @@ export type GameEvent =
   | { type: 'playerJoined'; playerId: string }
   | { type: 'playerLeft'; playerId: string }
   | { type: 'ownerChanged'; ownerId: string }
-  | { type: 'autoActed'; playerId: string; kind: AwaitKind };
+  | { type: 'autoActed'; playerId: string; kind: AwaitKind }
+  | { type: 'cardsMinted'; count: number }
+  | { type: 'sonYorumOpened'; playerId: string };

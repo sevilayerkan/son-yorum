@@ -1,5 +1,8 @@
 # Onaylı karar kaydı
-Kullanıcı tarafından 6 Aralık 2026'da onaylanmıştır. Bu dosya OPEN_DECISIONS önerilerinin yerini alır ve diğer dokümanlarla çelişirse bu dosya geçerlidir. Değişiklikler yalnızca kullanıcı onayıyla yapılır.
+
+Bu dosyanın oyun akışı, 8 Aralık 2026’da onaylanan `GAME_DESIGN_V1.md` ile emekliye ayrıldı. Aşağıdaki faz penceresi, pas, takas ve “sonraki tur” maddeleri canlı oyunu anlatmaz. Oda, gizlilik ve V1’in değiştirmediği ürün kararları durur. Çelişen bir oyun kuralında V1 geçerlidir.
+
+Kullanıcı tarafından 6 Aralık 2026'da onaylanmıştır. Bu dosya OPEN_DECISIONS önerilerinin yerini alır. Değişiklikler yalnızca kullanıcı onayıyla yapılır.
 
 ## Tur akışı ve limitler
 | Konu | Karar |

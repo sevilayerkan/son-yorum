@@ -1,611 +1,532 @@
-import type { GameCommand, SelectCommentCommand } from './commands.js';
-import { availableDrawCount, discardCards, drawCards } from './deck.js';
-import {
-  cardInHand,
-  completeNoteReselect,
-  executeAttackResponse,
-  executePlay,
-  resolvePlayContext,
-  validateAttackResponse,
-  validatePlayPayload,
-} from './effects.js';
+import type { GameCommand } from './commands.js';
+import { giveDrawn, handOf, isComment } from './deck.js';
 import { engineError, type EngineError } from './errors.js';
 import type { GameEvent } from './events.js';
-import { settle } from './finish.js';
-import { autoActionFor, canQueueJoin, removeLeavingPlayer } from './lifecycle.js';
-import { removeFromHand, setPhase } from './phase.js';
-import { isActive, isParticipant, isShadowBanned } from './players.js';
-import { randomInt } from './rng.js';
 import {
-  completePinDiscard,
-  completeTurn,
-  ensureCommentSlot,
-  resolveRound,
-  maybeCloseSpecials,
-  revealIfSelectionComplete,
-  settleSpecial,
-  startNextRound,
-} from './round.js';
-import type { CommandContext, GameState, Selection } from './types.js';
-
-export const KEYBOARD_TEXT_MAX = 200;
-
-const graphemes = new Intl.Segmenter('tr', { granularity: 'grapheme' });
-
-/** User-perceived characters, so an emoji or a letter with a diacritic counts once. */
-export function characterCount(text: string): number {
-  return Array.from(graphemes.segment(text)).length;
-}
+  beginTweet,
+  discardZone,
+  endTurn,
+  finishEmptyHands,
+  giveTurn,
+  pickOne,
+  resumeAfter,
+  resolveTweetIfReady,
+  seatAfter,
+  setPhase,
+  syncSonYorum,
+  syncWait,
+} from './flow.js';
+import { isActive, owesComment, withoutId } from './players.js';
+import {
+  acceptAttack,
+  beginSpecial,
+  cancelOpen,
+  confirmSelection,
+  lockComments,
+  randomConfirm,
+  redirectAttack,
+  requireTurn,
+  shieldAttack,
+  timeoutKeyboard,
+} from './play.js';
+import type { CommandContext, GameState } from './types.js';
 
 export type ReduceResult =
   { ok: true; state: GameState; events: GameEvent[] } | { ok: false; error: EngineError };
-
-type CommandOf<T extends GameCommand['type']> = Extract<GameCommand, { type: T }>;
-
-interface CommandSpec<C extends GameCommand> {
-  /** Must not mutate state. */
-  validate: (state: GameState, command: C) => EngineError | undefined;
-  /** Runs only after `validate` passed, on a private copy of the state. */
-  execute: (state: GameState, command: C, context: CommandContext, events: GameEvent[]) => void;
-}
-
-type CommandSpecs = { [T in GameCommand['type']]: CommandSpec<CommandOf<T>> };
 
 export function cloneState(state: GameState): GameState {
   return JSON.parse(JSON.stringify(state)) as GameState;
 }
 
-function requireActivePlayer(state: GameState, playerId: string): EngineError | undefined {
-  if (!Object.hasOwn(state.players, playerId)) {
+function known(state: GameState, playerId: string): EngineError | undefined {
+  if (!Object.hasOwn(state.players, playerId))
     return engineError('UNKNOWN_PLAYER', 'Unknown player');
-  }
-  if (!isActive(state, playerId)) return engineError('PLAYER_NOT_ACTIVE', 'Player is not active');
   return undefined;
 }
 
-function requireOwner(state: GameState, playerId: string): EngineError | undefined {
-  if (!Object.hasOwn(state.players, playerId)) {
-    return engineError('UNKNOWN_PLAYER', 'Unknown player');
-  }
-  if (state.ownerId !== playerId)
-    return engineError('NOT_OWNER', 'Only the room owner can do this');
-  return undefined;
+function hasCommentCard(state: GameState, playerId: string): boolean {
+  return handOf(state, playerId).some((id) => isComment(state, id));
 }
 
-function requirePhase(state: GameState, phase: GameState['phase']): EngineError | undefined {
-  if (state.phase !== phase) return engineError('INVALID_PHASE', `Expected phase ${phase}`);
-  return undefined;
+function ownsRevealed(state: GameState, instanceId: string): string | null {
+  for (const [playerId, submission] of Object.entries(state.submissions)) {
+    if (submission.commentIds.includes(instanceId)) return playerId;
+    if (submission.keyboardText !== null && submission.supportIds.includes(instanceId))
+      return playerId;
+  }
+  return null;
 }
 
-function requireOpenSelection(state: GameState, playerId: string): EngineError | undefined {
-  const selection = state.selections[playerId];
-  if (selection === undefined) {
-    if (state.phase === 'SPECIAL_TURNS' && isParticipant(state, playerId)) return undefined;
-    return engineError('PLAYER_NOT_ACTIVE', 'Player is not selecting');
-  }
-  if (selection.locked || selection.passed) {
-    return engineError('SELECTION_LOCKED', 'Selection is already final');
-  }
-  return undefined;
+function replacementCount(submission: GameState['submissions'][string]): number {
+  if (submission.keyboardText !== null) return 1;
+  return submission.commentIds.length;
 }
 
-function requireTurn(
+function settle(state: GameState, context: CommandContext, events: GameEvent[]): void {
+  if (state.phase !== 'FINISHED') syncSonYorum(state, context.now, events);
+  syncWait(state, context.now);
+  state.version += 1;
+}
+
+function autoDraw(
   state: GameState,
-  playerId: string,
-  phase: 'SPECIAL_TURNS' | 'NOTE_WINDOW',
+  actorId: string,
+  context: CommandContext,
+  events: GameEvent[],
 ): EngineError | undefined {
-  const error = requireActivePlayer(state, playerId) ?? requirePhase(state, phase);
-  if (error) return error;
-  if (phase === 'SPECIAL_TURNS' && state.pendingAttack) {
-    return engineError('ATTACK_PENDING', 'An attack must be answered');
-  }
-  if (phase === 'NOTE_WINDOW' && state.noteReselect) {
-    return engineError('NOTE_PENDING', 'A note is being resolved');
-  }
-  if (state.turn.currentPlayerId !== playerId) {
-    return engineError('NOT_YOUR_TURN', 'It is not your turn');
-  }
+  const prefer = hasCommentCard(state, actorId) ? 'any' : 'comment';
+  giveDrawn(state, actorId, prefer, 'voluntary', events);
+  endTurn(state, context, events);
   return undefined;
 }
 
-function requireSelecting(state: GameState, playerId: string): EngineError | undefined {
-  const active = requireActivePlayer(state, playerId);
-  if (active) return active;
-  if (state.phase === 'SPECIAL_TURNS' || state.phase === 'COMMENT_SELECTION') {
-    return requireOpenSelection(state, playerId);
-  }
-  return engineError('INVALID_PHASE', 'Comments cannot be chosen now');
-}
-
-/** Voluntary draw and exchange share one right per round, on own turn or while selecting. */
-function requireDrawRight(state: GameState, playerId: string): EngineError | undefined {
-  const error = requireActivePlayer(state, playerId);
-  if (error) return error;
-  if (state.phase === 'SPECIAL_TURNS') {
-    if (state.pendingAttack) return engineError('ATTACK_PENDING', 'An attack must be answered');
-    if (!isParticipant(state, playerId)) {
-      return engineError('PLAYER_NOT_ACTIVE', 'Player is not taking part');
-    }
-  } else if (state.phase === 'COMMENT_SELECTION') {
-    const selectionError = requireOpenSelection(state, playerId);
-    if (selectionError) return selectionError;
-  } else {
-    return engineError('INVALID_PHASE', 'Cannot draw in this phase');
-  }
-  if (state.voluntaryDrawUsedBy.includes(playerId)) {
-    return engineError('DRAW_ALREADY_USED', 'Voluntary draw already used this round');
-  }
-  if (availableDrawCount(state) === 0) {
-    return engineError('NO_CARDS_AVAILABLE', 'No cards left to draw');
-  }
-  return undefined;
-}
-
-function selectionCardIds(selection: Selection | undefined): string[] {
-  if (selection === undefined) return [];
-  return [
-    ...selection.commentIds,
-    ...[selection.keyboard?.instanceId, selection.floodId, selection.pinId].filter(
-      (id): id is string => typeof id === 'string',
-    ),
-  ];
-}
-
-function validateSelection(
+function randomPin(
   state: GameState,
-  command: SelectCommentCommand,
+  context: CommandContext,
+  events: GameEvent[],
 ): EngineError | undefined {
-  const { actorId, instanceIds, keyboard, floodId, pinId } = command;
-  const error = requireSelecting(state, actorId);
-  if (error) return error;
-  if (!Array.isArray(instanceIds)) return engineError('INVALID_SELECTION', 'Invalid selection');
-
-  const all = [...instanceIds, keyboard?.instanceId, floodId, pinId].filter(
-    (id) => id !== undefined,
-  );
-  if (new Set(all).size !== all.length) {
-    return engineError('INVALID_SELECTION', 'A card can be used only once');
+  const pin = state.pin;
+  if (pin === null) return engineError('NO_PIN_PENDING', 'No pin');
+  const card = pickOne(state, handOf(state, pin.playerId));
+  if (card !== null) {
+    handOf(state, pin.playerId).splice(handOf(state, pin.playerId).indexOf(card), 1);
+    state.discardPile.push(card);
+    events.push({ type: 'pinDiscarded', playerId: pin.playerId });
   }
-  for (const id of instanceIds) {
-    const card = cardInHand(state, actorId, id);
-    if (card === undefined) return engineError('CARD_NOT_IN_HAND', 'Card is not in your hand');
-    if (card.kind !== 'comment') {
-      return engineError('INVALID_SELECTION', 'Only comment cards can be entered');
-    }
-  }
-  const specials: [string | undefined, string][] = [
-    [keyboard?.instanceId, 'keyboard'],
-    [floodId, 'flood'],
-    [pinId, 'pin'],
-  ];
-  for (const [id, effect] of specials) {
-    if (id === undefined) continue;
-    const card = cardInHand(state, actorId, id);
-    if (card === undefined) return engineError('CARD_NOT_IN_HAND', 'Card is not in your hand');
-    if (card.effectId !== effect) return engineError('INVALID_CARD', `${effect} card required`);
-  }
-
-  if (keyboard !== undefined) {
-    if (floodId !== undefined || instanceIds.length !== 0) {
-      return engineError('INVALID_SELECTION', 'Klavye delikanlısı replaces the comment');
-    }
-    const text = typeof keyboard.text === 'string' ? keyboard.text.trim() : '';
-    if (
-      text.length === 0 ||
-      text.length > KEYBOARD_TEXT_MAX * 8 ||
-      characterCount(text) > KEYBOARD_TEXT_MAX
-    ) {
-      return engineError('INVALID_TEXT', `Text must be 1-${KEYBOARD_TEXT_MAX} characters`);
-    }
-  } else if (instanceIds.length !== (floodId === undefined ? 1 : 2)) {
-    return engineError('INVALID_SELECTION', 'Wrong number of comments');
-  }
-
-  const usesSpecial = keyboard !== undefined || floodId !== undefined || pinId !== undefined;
-  if (usesSpecial && isShadowBanned(state, actorId)) {
-    return engineError('SHADOW_BANNED', 'Shadow banned players cannot play special cards');
-  }
-  if (
-    (keyboard !== undefined || floodId !== undefined) &&
-    state.activeCardUsedBy.includes(actorId)
-  ) {
-    return engineError('ACTIVE_LIMIT_REACHED', 'Active special card already used this round');
-  }
+  const starter = isActive(state, pin.playerId) ? pin.playerId : seatAfter(state, pin.playerId);
+  state.pin = null;
+  beginTweet(state, starter, context, events);
   return undefined;
 }
 
-const specs: CommandSpecs = {
-  passSpecial: {
-    validate: (state, { actorId }) => {
-      const error = requireActivePlayer(state, actorId) ?? requirePhase(state, 'SPECIAL_TURNS');
-      if (error) return error;
-      if (!isParticipant(state, actorId)) {
-        return engineError('PLAYER_NOT_ACTIVE', 'Player is not taking part');
+function run(
+  state: GameState,
+  command: GameCommand,
+  context: CommandContext,
+  events: GameEvent[],
+): EngineError | undefined {
+  switch (command.type) {
+    case 'playComment': {
+      const turn = requireTurn(state, command.actorId);
+      if (turn) return turn;
+      if (state.drawnCardId !== null)
+        return engineError('CARD_NOT_PLAYABLE', 'Only the drawn card');
+      return lockComments(
+        state,
+        command.actorId,
+        command.instanceIds,
+        command.floodId ?? null,
+        command.pinId ?? null,
+        null,
+        context,
+        events,
+      );
+    }
+    case 'playSpecial': {
+      const turn = requireTurn(state, command.actorId);
+      if (turn) return turn;
+      if (state.drawnCardId !== null && state.drawnCardId !== command.instanceId) {
+        return engineError('CARD_NOT_PLAYABLE', 'Only the drawn card');
       }
-      if (state.pendingAttack) return engineError('ATTACK_PENDING', 'An attack must be answered');
-      if (state.turn.actedPlayerIds.includes(actorId)) {
-        return engineError('INVALID_PHASE', 'Special already settled');
+      return beginSpecial(state, command.actorId, command.instanceId, context, events);
+    }
+    case 'confirmChoice':
+      return confirmSelection(
+        state,
+        command.actorId,
+        command.targetId,
+        command.cardIds,
+        context,
+        events,
+      );
+    case 'cancelChoice':
+      return cancelOpen(state, command.actorId, context.now);
+    case 'saveKeyboard': {
+      const draft = state.keyboard;
+      if (draft === null || draft.playerId !== command.actorId) {
+        return engineError('NO_OPEN_CHOICE', 'No draft');
       }
+      if (command.text.length > 1600) return engineError('INVALID_TEXT', 'Too long');
+      draft.text = command.text;
       return undefined;
-    },
-    execute: (state, { actorId }, context, events) => {
-      events.push({ type: 'specialPassed', playerId: actorId });
-      settleSpecial(state, actorId, context, events);
-    },
-  },
-
-  drawCard: {
-    validate: (state, { actorId }) => requireDrawRight(state, actorId),
-    execute: (state, { actorId }, _context, events) => {
-      state.voluntaryDrawUsedBy.push(actorId);
-      drawCards(state, actorId, 1, 'voluntary', events);
-    },
-  },
-
-  exchangeSpecial: {
-    validate: (state, { actorId, instanceId }) => {
-      const error = requireDrawRight(state, actorId);
-      if (error) return error;
-      const card = cardInHand(state, actorId, instanceId);
-      if (card === undefined) return engineError('CARD_NOT_IN_HAND', 'Card is not in your hand');
-      if (card.kind !== 'special') return engineError('INVALID_CARD', 'Not a special card');
-      if (selectionCardIds(state.selections[actorId]).includes(instanceId)) {
-        return engineError('INVALID_SELECTION', 'Card is part of your selection');
+    }
+    case 'submitKeyboard': {
+      const draft = state.keyboard;
+      if (draft && draft.playerId === command.actorId) {
+        draft.text = command.text;
+        return timeoutKeyboard(state, context, events);
       }
+      const turn = requireTurn(state, command.actorId);
+      if (turn) return turn;
+      if (state.drawnCardId !== null && state.drawnCardId !== command.instanceId) {
+        return engineError('CARD_NOT_PLAYABLE', 'Only the drawn card');
+      }
+      return lockComments(
+        state,
+        command.actorId,
+        [],
+        null,
+        null,
+        { instanceId: command.instanceId, text: command.text },
+        context,
+        events,
+      );
+    }
+    case 'drawCard': {
+      const turn = requireTurn(state, command.actorId);
+      if (turn) return turn;
+      if (state.drawnCardId !== null) return engineError('DRAW_ALREADY_USED', 'Already drew');
+      const prefer = hasCommentCard(state, command.actorId) ? 'any' : 'comment';
+      const drawn = giveDrawn(state, command.actorId, prefer, 'voluntary', events);
+      if (drawn === null) return engineError('NO_CARDS_AVAILABLE', 'No card');
+      state.drawnCardId = drawn;
+      state.drawDecision = { playerId: command.actorId, instanceId: drawn, startedAt: context.now };
       return undefined;
-    },
-    execute: (state, { actorId, instanceId }, _context, events) => {
-      removeFromHand(state, actorId, [instanceId]);
-      state.voluntaryDrawUsedBy.push(actorId);
-      events.push({ type: 'specialExchanged', playerId: actorId });
-      drawCards(state, actorId, 1, 'exchange', events);
-      discardCards(state, [instanceId]);
-    },
-  },
-
-  playSpecial: {
-    validate: (state, command) => {
-      const play = resolvePlayContext(state, command.actorId, command.instanceId);
-      if ('code' in play) return play;
-      return validatePlayPayload(state, command, play);
-    },
-    execute: (state, command, context, events) => {
-      const play = resolvePlayContext(state, command.actorId, command.instanceId);
-      if ('code' in play) return;
-      executePlay(state, command, play, context, events);
-    },
-  },
-
-  respondAttack: {
-    validate: validateAttackResponse,
-    execute: executeAttackResponse,
-  },
-
-  selectComment: {
-    validate: validateSelection,
-    execute: (state, command) => {
-      const selection = ensureCommentSlot(state, command.actorId);
-      selection.commentIds = [...command.instanceIds];
-      selection.keyboard = command.keyboard
-        ? { instanceId: command.keyboard.instanceId, text: command.keyboard.text.trim() }
-        : null;
-      selection.floodId = command.floodId ?? null;
-      selection.pinId = command.pinId ?? null;
-    },
-  },
-
-  lockComment: {
-    validate: (state, { actorId }) => {
-      const error = requireSelecting(state, actorId);
-      if (error) return error;
-      const selection = state.selections[actorId];
-      if (selection === undefined || (selection.commentIds.length === 0 && !selection.keyboard)) {
-        return engineError('NO_SELECTION', 'Select a comment first');
+    }
+    case 'keepDrawn': {
+      const decision = state.drawDecision;
+      if (decision === null || decision.playerId !== command.actorId) {
+        return engineError('DRAW_DECISION_PENDING', 'No draw');
       }
+      endTurn(state, context, events);
       return undefined;
-    },
-    execute: (state, { actorId }, context, events) => {
-      const selection = state.selections[actorId];
-      if (selection === undefined) return;
-      selection.locked = true;
-      if (selection.keyboard || selection.floodId !== null) state.activeCardUsedBy.push(actorId);
-      events.push({ type: 'commentLocked', playerId: actorId });
-      revealIfSelectionComplete(state, context, events);
-    },
-  },
-
-  passComment: {
-    validate: (state, { actorId }) => requireSelecting(state, actorId),
-    execute: (state, { actorId }, context, events) => {
-      const selection = state.selections[actorId] ?? ensureCommentSlot(state, actorId);
-      Object.assign(selection, {
-        commentIds: [],
-        keyboard: null,
-        floodId: null,
-        pinId: null,
-        passed: true,
-      });
-      events.push({ type: 'commentPassed', playerId: actorId });
-      revealIfSelectionComplete(state, context, events);
-    },
-  },
-
-  passNote: {
-    validate: (state, { actorId }) => requireTurn(state, actorId, 'NOTE_WINDOW'),
-    execute: (state, { actorId }, context, events) => {
-      events.push({ type: 'notePassed', playerId: actorId });
-      completeTurn(state, context, events);
-    },
-  },
-
-  reselectComment: {
-    validate: (state, { actorId, instanceId }) => {
-      const error = requireActivePlayer(state, actorId) ?? requirePhase(state, 'NOTE_WINDOW');
-      if (error) return error;
-      if (state.noteReselect?.targetId !== actorId) {
-        return engineError('NO_NOTE_PENDING', 'No comment to replace');
+    }
+    case 'playDrawn': {
+      const decision = state.drawDecision;
+      if (decision === null || decision.playerId !== command.actorId) {
+        return engineError('DRAW_DECISION_PENDING', 'No draw');
       }
-      if (cardInHand(state, actorId, instanceId)?.kind !== 'comment') {
-        return engineError('INVALID_CARD', 'Choose a comment card from your hand');
+      const instanceId = decision.instanceId;
+      state.drawDecision = null;
+      if (isComment(state, instanceId)) {
+        return lockComments(
+          state,
+          command.actorId,
+          [instanceId],
+          null,
+          null,
+          null,
+          context,
+          events,
+        );
       }
-      return undefined;
-    },
-    execute: (state, { instanceId }, context, events) => {
-      completeNoteReselect(state, instanceId, context, events);
-    },
-  },
-
-  pinDiscard: {
-    validate: (state, { actorId, instanceId }) => {
-      const error = requirePhase(state, 'RESOLUTION');
-      if (error) return error;
-      if (state.pendingPinPlayerId !== actorId) {
-        return engineError('NO_PIN_PENDING', 'No pinned win to resolve');
-      }
-      if (cardInHand(state, actorId, instanceId) === undefined) {
-        return engineError('CARD_NOT_IN_HAND', 'Card is not in your hand');
-      }
-      return undefined;
-    },
-    execute: (state, { actorId, instanceId }, context, events) => {
-      completePinDiscard(state, actorId, instanceId, context, events);
-    },
-  },
-
-  callLast: {
-    validate: (state, { actorId }) => {
-      const error = requireActivePlayer(state, actorId);
-      if (error) return error;
-      if (state.lastCalls[actorId]?.status !== 'pending') {
-        return engineError('CANNOT_CALL_LAST', 'Nothing to call');
-      }
-      return undefined;
-    },
-    execute: (state, { actorId }, _context, events) => {
-      const record = state.lastCalls[actorId];
-      if (record) record.status = 'called';
-      events.push({ type: 'lastCalled', playerId: actorId });
-    },
-  },
-
-  reportLast: {
-    validate: (state, { actorId, targetId }) => {
-      const error = requireActivePlayer(state, actorId);
-      if (error) return error;
-      if (state.phase === 'FINISHED') return engineError('INVALID_PHASE', 'Game is over');
-      if (
-        typeof targetId !== 'string' ||
-        targetId === actorId ||
-        !Object.hasOwn(state.players, targetId)
-      ) {
-        return engineError('INVALID_TARGET', 'Invalid target');
-      }
-      return undefined;
-    },
-    execute: (state, { actorId, targetId }, _context, events) => {
-      const correct = isActive(state, targetId) && state.lastCalls[targetId]?.status === 'pending';
-      events.push({ type: 'lastReported', reporterId: actorId, targetId, correct });
-      if (correct) {
-        Reflect.deleteProperty(state.lastCalls, targetId);
-        drawCards(state, targetId, 2, 'lastCallPenalty', events);
-      } else {
-        drawCards(state, actorId, 2, 'falseReport', events);
-      }
-    },
-  },
-
-  chooseWinner: {
-    validate: (state, { actorId, winnerId }) => {
-      const error = requireOwner(state, actorId) ?? requirePhase(state, 'DISCUSSION');
-      if (error) return error;
-      if (!Object.hasOwn(state.table, winnerId)) {
-        return engineError('INVALID_WINNER', 'Winner must have a revealed comment');
-      }
-      return undefined;
-    },
-    execute: (state, { winnerId }, context, events) => {
-      resolveRound(state, winnerId, context, events);
-    },
-  },
-
-  skipWinner: {
-    validate: (state, { actorId }) =>
-      requireOwner(state, actorId) ?? requirePhase(state, 'DISCUSSION'),
-    execute: (state, _command, context, events) => {
-      resolveRound(state, null, context, events);
-    },
-  },
-
-  nextRound: {
-    validate: (state, { actorId }) =>
-      requireOwner(state, actorId) ?? requirePhase(state, 'ROUND_END'),
-    execute: (state, _command, context, events) => {
-      startNextRound(state, context, events);
-    },
-  },
-
-  approveJoin: {
-    validate: (state, { actorId, playerId, nickname }) => {
-      const error = requireOwner(state, actorId);
-      if (error) return error;
-      if (state.phase === 'FINISHED' || state.rankings.length > 0) {
-        return engineError('JOIN_CLOSED', 'Late joining is closed');
-      }
-      if (!canQueueJoin(state)) return engineError('ROOM_FULL', 'The room is full');
-      if (
-        typeof playerId !== 'string' ||
-        playerId.length === 0 ||
-        Object.hasOwn(state.players, playerId) ||
-        state.pendingJoins.some((join) => join.id === playerId)
-      ) {
-        return engineError('INVALID_PLAYERS', 'Player already in the game');
-      }
-      if (typeof nickname !== 'string' || nickname.trim().length === 0) {
-        return engineError('INVALID_PLAYERS', 'Nickname required');
-      }
-      return undefined;
-    },
-    execute: (state, { playerId, nickname }, _context, events) => {
-      state.pendingJoins.push({ id: playerId, nickname });
-      events.push({ type: 'joinQueued', playerId, nickname });
-    },
-  },
-
-  leaveGame: {
-    validate: (state, { actorId }) => {
-      if (state.pendingJoins.some((join) => join.id === actorId)) return undefined;
-      const error = requireActivePlayer(state, actorId);
-      if (error) return error;
-      if (state.phase === 'FINISHED') return engineError('INVALID_PHASE', 'Game is over');
-      if (state.ownerId === actorId) {
-        return engineError('OWNER_MUST_TRANSFER', 'Transfer ownership before leaving');
-      }
-      return undefined;
-    },
-    execute: (state, { actorId }, context, events) => {
-      if (!Object.hasOwn(state.players, actorId)) {
-        state.pendingJoins = state.pendingJoins.filter((join) => join.id !== actorId);
-        return;
-      }
+      return beginSpecial(state, command.actorId, instanceId, context, events);
+    }
+    case 'respondAttack': {
       const attack = state.pendingAttack;
-      const wasNoteTarget = state.noteReselect?.targetId === actorId;
-      const wasPinWinner = state.pendingPinPlayerId === actorId;
-      removeLeavingPlayer(state, actorId);
-      events.push({ type: 'playerLeft', playerId: actorId });
-      if (attack?.targetId === actorId) {
-        discardCards(state, attack.cardIds);
-        state.pendingAttack = null;
-        settleSpecial(state, attack.initiatorId, context, events);
+      if (attack === null) return engineError('NO_PENDING_ATTACK', 'No attack');
+      if (attack.targetId !== command.actorId)
+        return engineError('NOT_ATTACK_TARGET', 'Not the target');
+      if (command.action === 'accept') {
+        acceptAttack(state, context, events);
+        return undefined;
       }
-      if (wasNoteTarget) {
-        state.noteReselect = null;
-        completeTurn(state, context, events);
+      if (command.action === 'shield') {
+        if (command.instanceId === undefined) return engineError('CARD_NOT_IN_HAND', 'Shield');
+        return shieldAttack(state, command.actorId, command.instanceId, context, events);
       }
-      if (wasPinWinner) {
-        state.pendingPinPlayerId = null;
-        setPhase(state, 'ROUND_END', context, events);
+      if (command.instanceId === undefined || command.targetId === undefined) {
+        return engineError('INVALID_TARGET', 'Redirect needs a target');
       }
-      if (state.phase === 'SPECIAL_TURNS') maybeCloseSpecials(state, context, events);
-      if (state.phase === 'COMMENT_SELECTION') revealIfSelectionComplete(state, context, events);
-    },
-  },
-
-  transferOwner: {
-    validate: (state, { actorId, newOwnerId }) => {
-      const error = requireOwner(state, actorId);
-      if (error) return error;
+      return redirectAttack(
+        state,
+        command.actorId,
+        command.instanceId,
+        command.targetId,
+        context,
+        events,
+      );
+    }
+    case 'callLast': {
+      const incident = state.sonYorum[command.actorId];
       if (
-        typeof newOwnerId !== 'string' ||
-        newOwnerId === actorId ||
-        !Object.hasOwn(state.players, newOwnerId) ||
-        state.players[newOwnerId]?.status === 'left'
+        incident === undefined ||
+        incident.status === 'called' ||
+        handOf(state, command.actorId).length !== 1
       ) {
-        return engineError('INVALID_TARGET', 'Invalid new owner');
+        return engineError('CANNOT_CALL_LAST', 'Cannot call');
+      }
+      incident.status = 'called';
+      events.push({ type: 'lastCalled', playerId: command.actorId });
+      return undefined;
+    }
+    case 'reportLast': {
+      if (command.actorId === command.targetId || !isActive(state, command.actorId)) {
+        return engineError('NOT_REPORTABLE', 'Invalid report');
+      }
+      const incident = state.sonYorum[command.targetId];
+      if (
+        incident === undefined ||
+        incident.status !== 'reportable' ||
+        !isActive(state, command.targetId) ||
+        handOf(state, command.targetId).length !== 1
+      ) {
+        return engineError('NOT_REPORTABLE', 'Invalid report');
+      }
+      state.sonYorum = withoutId(state.sonYorum, command.targetId);
+      giveDrawn(state, command.targetId, 'any', 'lastCallPenalty', events);
+      giveDrawn(state, command.targetId, 'any', 'lastCallPenalty', events);
+      events.push({
+        type: 'lastReported',
+        reporterId: command.actorId,
+        targetId: command.targetId,
+        correct: true,
+      });
+      return undefined;
+    }
+    case 'chooseWinner': {
+      if (state.phase !== 'EVALUATION') return engineError('INVALID_PHASE', 'Not evaluating');
+      if (command.actorId !== state.ownerId) return engineError('NOT_OWNER', 'Host only');
+      const winnerId = ownsRevealed(state, command.commentInstanceId);
+      if (winnerId === null) return engineError('INVALID_WINNER', 'Unknown comment');
+      const winning = state.submissions[winnerId];
+      if (winning === undefined) return engineError('INVALID_WINNER', 'Unknown comment');
+      const pinned =
+        winning.pinned && isActive(state, winnerId) && handOf(state, winnerId).length > 0;
+      for (const [playerId, submission] of Object.entries(state.submissions)) {
+        const count = replacementCount(submission);
+        state.discardPile.push(...submission.commentIds, ...submission.supportIds);
+        if (playerId !== winnerId) {
+          if (isActive(state, playerId)) {
+            for (let i = 0; i < count; i++)
+              giveDrawn(state, playerId, 'any', 'replacement', events);
+          }
+        }
+      }
+      state.submissions = {};
+      state.revealed = false;
+      state.lastRoundResult = { winnerId, commentInstanceId: command.commentInstanceId };
+      events.push({ type: 'winnerChosen', winnerId });
+      if (pinned) {
+        state.pin = { playerId: winnerId, startedAt: context.now };
+        setPhase(state, 'PIN_BONUS', context, events);
+        return undefined;
+      }
+      const starter = isActive(state, winnerId) ? winnerId : seatAfter(state, winnerId);
+      beginTweet(state, starter, context, events);
+      return undefined;
+    }
+    case 'pinDiscard': {
+      if (state.phase !== 'PIN_BONUS' || state.pin?.playerId !== command.actorId) {
+        return engineError('NO_PIN_PENDING', 'No pin');
+      }
+      const hand = handOf(state, command.actorId);
+      if (!hand.includes(command.instanceId)) return engineError('CARD_NOT_IN_HAND', 'Not in hand');
+      state.hands[command.actorId] = hand.filter((id) => id !== command.instanceId);
+      state.discardPile.push(command.instanceId);
+      events.push({ type: 'pinDiscarded', playerId: command.actorId });
+      const starter = isActive(state, command.actorId)
+        ? command.actorId
+        : seatAfter(state, command.actorId);
+      state.pin = null;
+      beginTweet(state, starter, context, events);
+      return undefined;
+    }
+    case 'approveJoin': {
+      if (command.actorId !== state.ownerId) return engineError('NOT_OWNER', 'Host only');
+      if (state.phase === 'FINISHED') return engineError('JOIN_CLOSED', 'Game over');
+      const existing = state.players[command.playerId];
+      if (existing?.status === 'finished') return engineError('JOIN_CLOSED', 'Already finished');
+      const occupied = state.seatOrder.filter((id) => state.players[id]?.status !== 'left').length;
+      if (occupied + state.pendingJoins.length >= 16) return engineError('ROOM_FULL', 'Full');
+      const joinOrder =
+        Math.max(
+          0,
+          ...Object.values(state.players).map((player) => player.joinOrder),
+          ...state.pendingJoins.map((join) => join.joinOrder),
+        ) + 1;
+      state.pendingJoins.push({
+        id: command.playerId,
+        nickname: command.nickname,
+        joinOrder,
+      });
+      events.push({ type: 'joinQueued', playerId: command.playerId, nickname: command.nickname });
+      return undefined;
+    }
+    case 'leaveGame': {
+      const player = state.players[command.actorId];
+      if (player === undefined) return engineError('UNKNOWN_PLAYER', 'Unknown player');
+      const queued = state.pendingJoins.findIndex((join) => join.id === command.actorId);
+      if (queued >= 0) {
+        state.pendingJoins.splice(queued, 1);
+        return undefined;
+      }
+      if (player.status !== 'active') return engineError('PLAYER_NOT_ACTIVE', 'Not active');
+      if (state.pendingAttack?.targetId === command.actorId) {
+        const resume = state.pendingAttack.resumeAfterId;
+        state.discardPile.push(...state.pendingAttack.cardIds);
+        state.pendingAttack = null;
+        state.attackStartedAt = null;
+        discardZone(state, command.actorId);
+        player.status = 'left';
+        state.leftPlayerIds.push(command.actorId);
+        events.push({ type: 'playerLeft', playerId: command.actorId });
+        resumeAfter(state, resume, context, events);
+        return undefined;
+      }
+      if (state.choice?.playerId === command.actorId) state.choice = null;
+      if (state.keyboard?.playerId === command.actorId) state.keyboard = null;
+      if (state.pin?.playerId === command.actorId) {
+        state.pin = null;
+        discardZone(state, command.actorId);
+        player.status = 'left';
+        state.leftPlayerIds.push(command.actorId);
+        events.push({ type: 'playerLeft', playerId: command.actorId });
+        if (!finishEmptyHands(state, context, events)) {
+          beginTweet(state, seatAfter(state, command.actorId), context, events);
+        }
+        return undefined;
+      }
+      discardZone(state, command.actorId);
+      player.status = 'left';
+      state.leftPlayerIds.push(command.actorId);
+      state.sonYorum = withoutId(state.sonYorum, command.actorId);
+      state.blocks = state.blocks.filter((id) => id !== command.actorId);
+      state.shadowBanned = state.shadowBanned.filter((id) => id !== command.actorId);
+      state.verified = state.verified.filter((id) => id !== command.actorId);
+      state.excused = state.excused.filter((id) => id !== command.actorId);
+      events.push({ type: 'playerLeft', playerId: command.actorId });
+      if (finishEmptyHands(state, context, events)) return undefined;
+      if (
+        state.phase === 'TURN' &&
+        (state.turnPlayerId === command.actorId || state.turnPlayerId === null)
+      ) {
+        state.turnPlayerId = command.actorId;
+        endTurn(state, context, events);
+      } else {
+        resolveTweetIfReady(state, context, events);
       }
       return undefined;
-    },
-    execute: (state, { newOwnerId }, _context, events) => {
-      state.ownerId = newOwnerId;
-      events.push({ type: 'ownerChanged', ownerId: newOwnerId });
-    },
-  },
-
-  autoAct: {
-    validate: (state, { actorId }) =>
-      Object.hasOwn(state.players, actorId) && autoActionFor(state, actorId) !== null
-        ? undefined
-        : engineError('NOTHING_TO_DO', 'Nothing to do for this player'),
-    execute: (state, { actorId }, context, events) => {
-      const kind = autoActionFor(state, actorId);
-      if (kind === null) return;
-      events.push({ type: 'autoActed', playerId: actorId, kind });
-      switch (kind) {
-        case 'specialTurn':
-          specs.passSpecial.execute(state, { type: 'passSpecial', actorId }, context, events);
-          break;
-        case 'attack':
-          executeAttackResponse(
-            state,
-            { type: 'respondAttack', actorId, action: 'accept' },
-            context,
-            events,
-          );
-          break;
-        case 'selection':
-          specs.passComment.execute(state, { type: 'passComment', actorId }, context, events);
-          break;
-        case 'noteTurn':
-          specs.passNote.execute(state, { type: 'passNote', actorId }, context, events);
-          break;
-        case 'noteReselect':
-          events.push({ type: 'noteKept', playerId: actorId });
-          state.noteReselect = null;
-          completeTurn(state, context, events);
-          break;
-        case 'pin': {
-          const hand = state.hands[actorId] ?? [];
-          const card = hand[randomInt(state, hand.length)];
-          if (card !== undefined) completePinDiscard(state, actorId, card, context, events);
-          break;
-        }
-        default:
-          break;
+    }
+    case 'transferOwner': {
+      if (command.actorId !== state.ownerId) return engineError('NOT_OWNER', 'Host only');
+      if (!Object.hasOwn(state.players, command.newOwnerId)) {
+        return engineError('UNKNOWN_PLAYER', 'Unknown player');
       }
-    },
-  },
-};
-
-function specFor(command: GameCommand): CommandSpec<GameCommand> | undefined {
-  if (!Object.hasOwn(specs, command.type)) return undefined;
-  return specs[command.type] as CommandSpec<GameCommand>;
+      state.ownerId = command.newOwnerId;
+      events.push({ type: 'ownerChanged', ownerId: command.newOwnerId });
+      return undefined;
+    }
+    case 'autoAct': {
+      if (command.kind === 'evaluation') return engineError('NOTHING_TO_DO', 'No auto');
+      if (command.kind === 'sonYorum') {
+        const incident = state.sonYorum[command.actorId];
+        if (incident === undefined || incident.status !== 'grace') {
+          return engineError('NOTHING_TO_DO', 'No grace');
+        }
+        incident.status = 'reportable';
+        events.push({ type: 'autoActed', playerId: command.actorId, kind: 'sonYorum' });
+        return undefined;
+      }
+      if (command.kind === 'turn') {
+        if (state.turnPlayerId !== command.actorId)
+          return engineError('NOTHING_TO_DO', 'Not waiting');
+        events.push({ type: 'autoActed', playerId: command.actorId, kind: 'turn' });
+        return autoDraw(state, command.actorId, context, events);
+      }
+      if (command.kind === 'drawDecision') {
+        if (state.drawDecision?.playerId !== command.actorId)
+          return engineError('NOTHING_TO_DO', 'Not waiting');
+        events.push({ type: 'autoActed', playerId: command.actorId, kind: 'drawDecision' });
+        endTurn(state, context, events);
+        return undefined;
+      }
+      if (command.kind === 'choice') {
+        if (state.choice?.playerId !== command.actorId)
+          return engineError('NOTHING_TO_DO', 'Not waiting');
+        events.push({ type: 'autoActed', playerId: command.actorId, kind: 'choice' });
+        return randomConfirm(state, context, events);
+      }
+      if (command.kind === 'keyboard') {
+        if (state.keyboard?.playerId !== command.actorId)
+          return engineError('NOTHING_TO_DO', 'Not waiting');
+        events.push({ type: 'autoActed', playerId: command.actorId, kind: 'keyboard' });
+        return timeoutKeyboard(state, context, events);
+      }
+      if (command.kind === 'attack') {
+        if (state.pendingAttack?.targetId !== command.actorId)
+          return engineError('NOTHING_TO_DO', 'Not waiting');
+        events.push({ type: 'autoActed', playerId: command.actorId, kind: 'attack' });
+        acceptAttack(state, context, events);
+        return undefined;
+      }
+      if (state.pin?.playerId !== command.actorId)
+        return engineError('NOTHING_TO_DO', 'Not waiting');
+      events.push({ type: 'autoActed', playerId: command.actorId, kind: 'pin' });
+      return randomPin(state, context, events);
+    }
+    case 'connectionLapsed': {
+      if (!isActive(state, command.actorId)) return engineError('PLAYER_NOT_ACTIVE', 'Not active');
+      if (state.lapsedIds.includes(command.actorId))
+        return engineError('NOTHING_TO_DO', 'Already lapsed');
+      state.lapsedIds.push(command.actorId);
+      if (!Object.hasOwn(state.submissions, command.actorId)) state.excused.push(command.actorId);
+      events.push({ type: 'autoActed', playerId: command.actorId, kind: 'turn' });
+      if (state.pendingAttack?.targetId === command.actorId) {
+        acceptAttack(state, context, events);
+        return undefined;
+      }
+      if (state.choice?.playerId === command.actorId) return randomConfirm(state, context, events);
+      if (state.keyboard?.playerId === command.actorId)
+        return timeoutKeyboard(state, context, events);
+      if (
+        state.drawDecision?.playerId === command.actorId ||
+        state.turnPlayerId === command.actorId
+      ) {
+        endTurn(state, context, events);
+        return undefined;
+      }
+      if (state.pin?.playerId === command.actorId) return randomPin(state, context, events);
+      resolveTweetIfReady(state, context, events);
+      return undefined;
+    }
+    case 'reconnect': {
+      const missing = known(state, command.actorId);
+      if (missing) return missing;
+      const wasLapsed = state.lapsedIds.includes(command.actorId);
+      const wasExcused = state.excused.includes(command.actorId);
+      state.lapsedIds = state.lapsedIds.filter((id) => id !== command.actorId);
+      if (
+        command.restore &&
+        isActive(state, command.actorId) &&
+        !Object.hasOwn(state.submissions, command.actorId)
+      ) {
+        state.excused = state.excused.filter((id) => id !== command.actorId);
+      }
+      const seated =
+        state.phase === 'TURN' &&
+        state.turnPlayerId === null &&
+        state.pendingAttack === null &&
+        owesComment(state, command.actorId);
+      if (seated) giveTurn(state, command.actorId, context, events);
+      const needsGrace =
+        isActive(state, command.actorId) &&
+        (state.hands[command.actorId]?.length ?? 0) === 1 &&
+        state.sonYorum[command.actorId] === undefined;
+      if (
+        !wasLapsed &&
+        state.excused.includes(command.actorId) === wasExcused &&
+        !seated &&
+        !needsGrace
+      ) {
+        return engineError('NOTHING_TO_DO', 'Already here');
+      }
+      return undefined;
+    }
+    default:
+      return engineError('UNKNOWN_COMMAND', 'Unknown command');
+  }
 }
 
-/** Checks whether a command would be accepted, without copying or mutating state. */
-export function validateCommand(state: GameState, command: GameCommand): EngineError | undefined {
-  const spec = specFor(command);
-  if (spec === undefined) return engineError('UNKNOWN_COMMAND', 'Unknown command');
-  return spec.validate(state, command);
-}
-
-/**
- * Pure reducer. Works on a deep copy, so the input state is never mutated and a rejected command
- * leaves no trace.
- */
 export function reduce(
   state: GameState,
   command: GameCommand,
   context: CommandContext,
 ): ReduceResult {
-  const spec = specFor(command);
-  if (spec === undefined) {
-    return { ok: false, error: engineError('UNKNOWN_COMMAND', 'Unknown command') };
-  }
-  const error = spec.validate(state, command);
-  if (error !== undefined) return { ok: false, error };
-  const draft = cloneState(state);
+  const next = cloneState(state);
   const events: GameEvent[] = [];
-  spec.execute(draft, command, context, events);
-  settle(draft, command.actorId, context, events);
-  draft.version += 1;
-  return { ok: true, state: draft, events };
+  const error = run(next, command, context, events);
+  if (error) return { ok: false, error };
+  settle(next, context, events);
+  return { ok: true, state: next, events };
 }

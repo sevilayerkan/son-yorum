@@ -1,80 +1,55 @@
-import type { GameState, StatusEffectType } from './types.js';
+import type { CommandContext, GameState } from './types.js';
 
 export function isActive(state: GameState, playerId: string): boolean {
-  return Object.hasOwn(state.players, playerId) && state.players[playerId]?.status === 'active';
+  return state.players[playerId]?.status === 'active';
 }
 
 export function activePlayerIds(state: GameState): string[] {
   return state.seatOrder.filter((id) => isActive(state, id));
 }
 
-export function hasStatus(state: GameState, playerId: string, type: StatusEffectType): boolean {
-  return state.statuses.some(
-    (status) =>
-      status.type === type && status.playerId === playerId && status.round === state.round,
+export function isOnline(state: GameState, playerId: string, context: CommandContext): boolean {
+  if (context.connectedIds === undefined) return true;
+  return context.connectedIds.has(playerId);
+}
+
+export function isShadowed(state: GameState, playerId: string): boolean {
+  return state.shadowBanned.includes(playerId);
+}
+
+export function isVerified(state: GameState, playerId: string): boolean {
+  return state.verified.includes(playerId);
+}
+
+export function hasSubmission(state: GameState, playerId: string): boolean {
+  return Object.hasOwn(state.submissions, playerId);
+}
+
+/** Still needs to lock a comment on this tweet. Disconnected players count until grace excuses them. */
+export function owesComment(state: GameState, playerId: string): boolean {
+  return (
+    isActive(state, playerId) &&
+    !hasSubmission(state, playerId) &&
+    !state.excused.includes(playerId)
   );
 }
 
-export const isBlocked = (state: GameState, id: string): boolean => hasStatus(state, id, 'blocked');
-export const isShadowBanned = (state: GameState, id: string): boolean =>
-  hasStatus(state, id, 'shadowBanned');
-export const isProtected = (state: GameState, id: string): boolean =>
-  hasStatus(state, id, 'verified');
-
-/** Takes part in this round's sequential windows and comment selection. */
-export function isParticipant(state: GameState, playerId: string): boolean {
-  return isActive(state, playerId) && !isBlocked(state, playerId);
+export function owingIds(state: GameState): string[] {
+  return state.seatOrder.filter((id) => owesComment(state, id));
 }
 
-export function participantIds(state: GameState): string[] {
-  return state.seatOrder.filter((id) => isParticipant(state, id));
-}
-
-/** Cards a player still owns: hand plus own unresolved cards on the table. */
-export function ownedCardCount(state: GameState, playerId: string): number {
-  const entry = state.table[playerId];
-  const onTable = entry ? entry.commentIds.length + entry.specialIds.length : 0;
-  return (state.hands[playerId]?.length ?? 0) + onTable;
-}
-
-/** Next player after `fromId` in seat order and current direction matching `accept`. */
-export function nextPlayerAfter(
-  state: GameState,
-  fromId: string,
-  accept: (playerId: string) => boolean,
-): string | null {
-  const seats = state.seatOrder;
-  const start = seats.indexOf(fromId);
-  if (start === -1) return null;
-  for (let step = 1; step <= seats.length; step++) {
-    const index = (((start + step * state.direction) % seats.length) + seats.length) % seats.length;
-    const candidate = seats[index];
-    if (candidate !== undefined && accept(candidate)) return candidate;
+export function withoutId<T>(record: Record<string, T>, id: string): Record<string, T> {
+  const next: Record<string, T> = {};
+  for (const [key, value] of Object.entries(record)) {
+    if (key !== id) next[key] = value;
   }
-  return null;
+  return next;
 }
 
-export function nextActiveAfter(state: GameState, fromId: string): string | null {
-  return nextPlayerAfter(state, fromId, (id) => isActive(state, id));
-}
-
-/** Players matching `accept`, starting at `startId` (inclusive) in current direction. */
-export function playersInTurnOrder(
-  state: GameState,
-  startId: string,
-  accept: (playerId: string) => boolean,
-): string[] {
-  const seats = state.seatOrder;
-  const start = Math.max(seats.indexOf(startId), 0);
-  const order: string[] = [];
-  for (let step = 0; step < seats.length; step++) {
-    const index = (((start + step * state.direction) % seats.length) + seats.length) % seats.length;
-    const candidate = seats[index];
-    if (candidate !== undefined && accept(candidate)) order.push(candidate);
-  }
-  return order;
-}
-
-export function activeInTurnOrder(state: GameState, startId: string): string[] {
-  return playersInTurnOrder(state, startId, (id) => isActive(state, id));
+export function clearTweetStatuses(state: GameState, playerId: string): void {
+  state.blocks = state.blocks.filter((id) => id !== playerId);
+  state.shadowBanned = state.shadowBanned.filter((id) => id !== playerId);
+  state.verified = state.verified.filter((id) => id !== playerId);
+  state.excused = state.excused.filter((id) => id !== playerId);
+  state.sonYorum = withoutId(state.sonYorum, playerId);
 }

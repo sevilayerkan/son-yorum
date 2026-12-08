@@ -1,53 +1,37 @@
-export interface PlaySpecialCommand {
-  type: 'playSpecial';
-  actorId: string;
-  instanceId: string;
-  targetId?: string;
-  /** Edit: the two cards to replace. Takipten çık: the card to give. */
-  cardIds?: string[];
-  /** Topluluk notu on a Flood entry: which of the two comments is replaced. */
-  noteCommentId?: string;
-}
-
-export interface RespondAttackCommand {
-  type: 'respondAttack';
-  actorId: string;
-  action: 'accept' | 'redirect' | 'shield';
-  instanceId?: string;
-  targetId?: string;
-}
-
-export interface SelectCommentCommand {
-  type: 'selectComment';
-  actorId: string;
-  /** Comment cards: one normally, two with Flood, none with Klavye delikanlısı. */
-  instanceIds: string[];
-  keyboard?: { instanceId: string; text: string };
-  floodId?: string;
-  pinId?: string;
-}
+import type { AwaitKind } from './types.js';
 
 export type GameCommand =
-  | { type: 'passSpecial'; actorId: string }
+  | {
+      type: 'playComment';
+      actorId: string;
+      instanceIds: string[];
+      floodId?: string;
+      pinId?: string;
+    }
+  | { type: 'playSpecial'; actorId: string; instanceId: string }
+  | { type: 'confirmChoice'; actorId: string; targetId?: string; cardIds?: string[] }
+  | { type: 'cancelChoice'; actorId: string }
+  | { type: 'submitKeyboard'; actorId: string; instanceId: string; text: string }
+  | { type: 'saveKeyboard'; actorId: string; text: string }
   | { type: 'drawCard'; actorId: string }
-  | { type: 'exchangeSpecial'; actorId: string; instanceId: string }
-  | PlaySpecialCommand
-  | RespondAttackCommand
-  | SelectCommentCommand
-  | { type: 'lockComment'; actorId: string }
-  | { type: 'passComment'; actorId: string }
-  | { type: 'passNote'; actorId: string }
-  | { type: 'reselectComment'; actorId: string; instanceId: string }
-  | { type: 'pinDiscard'; actorId: string; instanceId: string }
+  | { type: 'keepDrawn'; actorId: string }
+  | { type: 'playDrawn'; actorId: string }
+  | {
+      type: 'respondAttack';
+      actorId: string;
+      action: 'accept' | 'redirect' | 'shield';
+      instanceId?: string;
+      targetId?: string;
+    }
   | { type: 'callLast'; actorId: string }
   | { type: 'reportLast'; actorId: string; targetId: string }
-  | { type: 'chooseWinner'; actorId: string; winnerId: string }
-  | { type: 'skipWinner'; actorId: string }
-  | { type: 'nextRound'; actorId: string }
+  | { type: 'chooseWinner'; actorId: string; commentInstanceId: string }
+  | { type: 'pinDiscard'; actorId: string; instanceId: string }
   | { type: 'approveJoin'; actorId: string; playerId: string; nickname: string }
   | { type: 'leaveGame'; actorId: string }
   | { type: 'transferOwner'; actorId: string; newOwnerId: string }
-  /** Issued by the server for a disconnected or timed-out player. */
-  | { type: 'autoAct'; actorId: string };
+  | { type: 'autoAct'; actorId: string; kind: AwaitKind }
+  | { type: 'connectionLapsed'; actorId: string }
+  | { type: 'reconnect'; actorId: string; restore: boolean };
 
 export type GameCommandType = GameCommand['type'];

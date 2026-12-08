@@ -40,7 +40,7 @@ describe('room lobby', () => {
     expect(ack).toMatchObject({ ok: true, role: 'pending' });
     await owner.until(() => owner.room?.members.some((m) => m.role === 'pending') === true);
 
-    expect(await guest.send('game:passSpecial', {})).toMatchObject({
+    expect(await guest.send('game:draw', {})).toMatchObject({
       ok: false,
       errorCode: 'NOT_A_PLAYER',
     });
@@ -85,19 +85,14 @@ describe('room lobby', () => {
     const [owner, other] = await roomWithPlayers(ctx.url, 2);
     if (!owner || !other) throw new Error('setup');
     expect(await other.send('game:start', {})).toMatchObject({ errorCode: 'NOT_OWNER' });
-    const timers = {
-      specialTurnMs: 30_000,
-      selectionMs: null,
-      attackResponseMs: null,
-      discussionMs: null,
-    };
+    const timers = { normalTurnMs: 30_000, reactionMs: null, evaluationMs: null };
     expect(await other.send('room:updateSettings', { timers })).toMatchObject({
       errorCode: 'NOT_OWNER',
     });
     await owner.must('room:updateSettings', { timers });
-    expect(owner.room?.settings.timers.specialTurnMs).toBe(30_000);
+    expect(owner.room?.settings.timers.normalTurnMs).toBe(30_000);
     expect(
-      await owner.send('room:updateSettings', { timers: { ...timers, selectionMs: 1000 } }),
+      await owner.send('room:updateSettings', { timers: { ...timers, normalTurnMs: 1000 } }),
     ).toMatchObject({ errorCode: 'INVALID_PAYLOAD' });
     closeAll([owner, other]);
   });

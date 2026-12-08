@@ -31,6 +31,7 @@ function chips(seat: SeatCard, socketDown: boolean): string[] {
   if (seat.selectionStatus === 'locked') labels.push('Kilitli');
   if (seat.selectionStatus === 'passed') labels.push('Pas');
   if (seat.lastCall === 'called') labels.push('Son Yorum');
+  if (seat.lastCall === 'notCalled') labels.push('Son Yorum yok');
   if (seat.disconnected || (seat.self && socketDown))
     labels.push(seat.disconnected ? 'Kopuk' : 'Bağlantı yok');
   if (seat.status === 'left') labels.push('Ayrıldı');

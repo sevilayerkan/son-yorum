@@ -1,152 +1,128 @@
-import { discardCards, reshuffleDiscardIntoDrawPile } from './deck.js';
-import type { GameEvent } from './events.js';
-import { INITIAL_COMMENTS, INITIAL_SPECIALS, MAX_PLAYERS } from './limits.js';
-import { participantIds } from './players.js';
 import type { AwaitKind, GameState } from './types.js';
+
+export const CHOICE_MS = 15_000;
+export const KEYBOARD_MS = 90_000;
+export const DRAW_DECISION_MS = 10_000;
+export const SON_YORUM_MS = 10_000;
+export const PIN_MS = 15_000;
 
 export interface AwaitedAction {
   playerId: string;
   kind: AwaitKind;
+  startedAt: number;
+  durationMs: number | null;
 }
 
-/** Who the game is waiting for right now. */
+export function deadlineDuration(state: GameState, kind: AwaitKind): number | null {
+  switch (kind) {
+    case 'turn':
+      return state.settings.timers.normalTurnMs;
+    case 'attack':
+      return state.settings.timers.reactionMs;
+    case 'evaluation':
+      return state.settings.timers.evaluationMs;
+    case 'drawDecision':
+      return state.settings.timers.normalTurnMs === null ? null : DRAW_DECISION_MS;
+    case 'choice':
+      return CHOICE_MS;
+    case 'keyboard':
+      return KEYBOARD_MS;
+    case 'pin':
+      return PIN_MS;
+    case 'sonYorum':
+      return SON_YORUM_MS;
+  }
+}
+
+/** Every clock the server may fire. Evaluation is a reminder and is included with its duration. */
 export function awaitedActions(state: GameState): AwaitedAction[] {
-  const single = (playerId: string | null, kind: AwaitKind): AwaitedAction[] =>
-    playerId === null ? [] : [{ playerId, kind }];
-  switch (state.phase) {
-    case 'SPECIAL_TURNS':
-      return state.pendingAttack
-        ? single(state.pendingAttack.targetId, 'attack')
-        : participantIds(state)
-            .filter((id) => !state.turn.actedPlayerIds.includes(id))
-            .map((playerId) => ({ playerId, kind: 'specialTurn' as const }));
-    case 'COMMENT_SELECTION':
-      return Object.entries(state.selections)
-        .filter(([, selection]) => !selection.locked && !selection.passed)
-        .map(([playerId]) => ({ playerId, kind: 'selection' }));
-    case 'NOTE_WINDOW':
-      return state.noteReselect
-        ? single(state.noteReselect.targetId, 'noteReselect')
-        : single(state.turn.currentPlayerId, 'noteTurn');
-    case 'DISCUSSION':
-      return single(state.ownerId, 'discussion');
-    case 'RESOLUTION':
-      return single(state.pendingPinPlayerId, 'pin');
-    case 'ROUND_END':
-      return single(state.ownerId, 'nextRound');
-    case 'FINISHED':
-      return [];
+  if (state.phase === 'FINISHED') return [];
+  const actions: AwaitedAction[] = [];
+  if (state.phase === 'EVALUATION') {
+    actions.push({
+      playerId: state.ownerId,
+      kind: 'evaluation',
+      startedAt: state.phaseStartedAt,
+      durationMs: deadlineDuration(state, 'evaluation'),
+    });
+  } else if (state.phase === 'PIN_BONUS' && state.pin) {
+    actions.push({
+      playerId: state.pin.playerId,
+      kind: 'pin',
+      startedAt: state.pin.startedAt,
+      durationMs: PIN_MS,
+    });
+  } else if (state.pendingAttack && state.attackStartedAt !== null) {
+    actions.push({
+      playerId: state.pendingAttack.targetId,
+      kind: 'attack',
+      startedAt: state.attackStartedAt,
+      durationMs: deadlineDuration(state, 'attack'),
+    });
+  } else if (state.choice && state.choiceWindowStartedAt !== null) {
+    actions.push({
+      playerId: state.choice.playerId,
+      kind: 'choice',
+      startedAt: state.choiceWindowStartedAt,
+      durationMs: CHOICE_MS,
+    });
+  } else if (state.keyboard && state.keyboardWindowStartedAt !== null) {
+    actions.push({
+      playerId: state.keyboard.playerId,
+      kind: 'keyboard',
+      startedAt: state.keyboardWindowStartedAt,
+      durationMs: KEYBOARD_MS,
+    });
+  } else if (state.drawDecision) {
+    actions.push({
+      playerId: state.drawDecision.playerId,
+      kind: 'drawDecision',
+      startedAt: state.drawDecision.startedAt,
+      durationMs: deadlineDuration(state, 'drawDecision'),
+    });
+  } else if (state.phase === 'TURN' && state.turnPlayerId !== null) {
+    actions.push({
+      playerId: state.turnPlayerId,
+      kind: 'turn',
+      startedAt: state.turnStartedAt,
+      durationMs: deadlineDuration(state, 'turn'),
+    });
   }
-}
-
-const AUTO_KINDS: ReadonlySet<AwaitKind> = new Set([
-  'specialTurn',
-  'attack',
-  'selection',
-  'noteTurn',
-  'noteReselect',
-  'pin',
-]);
-
-/** The automatic action the server may take for this player, if any. */
-export function autoActionFor(state: GameState, playerId: string): AwaitKind | null {
-  const awaited = awaitedActions(state).find((action) => action.playerId === playerId);
-  return awaited && AUTO_KINDS.has(awaited.kind) ? awaited.kind : null;
-}
-
-/**
- * Restarts the wait clock whenever the game starts waiting for something new. The selection
- * phase keeps one clock for everybody, so locking a comment does not reset it.
- */
-export function refreshAwait(state: GameState, now: number): void {
-  const awaited = awaitedActions(state);
-  const key =
-    state.phase === 'COMMENT_SELECTION' ||
-    (state.phase === 'SPECIAL_TURNS' && state.pendingAttack === null)
-      ? `${state.phase}:${String(state.phaseSeq)}`
-      : JSON.stringify([
-          state.phaseSeq,
-          awaited,
-          state.turn.actedPlayerIds.length,
-          state.pendingAttack?.cardIds.length ?? 0,
-        ]);
-  if (key !== state.awaitKey) {
-    state.awaitKey = key;
-    state.awaitStartedAt = now;
+  for (const [playerId, incident] of Object.entries(state.sonYorum)) {
+    if (incident.status !== 'grace') continue;
+    actions.push({
+      playerId,
+      kind: 'sonYorum',
+      startedAt: incident.openedAt,
+      durationMs: SON_YORUM_MS,
+    });
   }
+  return actions;
 }
 
-export function seatedPlayerCount(state: GameState): number {
-  const seated = Object.values(state.players).filter((player) => player.status !== 'left');
-  return seated.length + state.pendingJoins.length;
+/** Timer expiry performs the kind. Evaluation only reminds the host. */
+export function autoActionFor(state: GameState, action: AwaitedAction): 'autoAct' | null {
+  if (action.kind === 'evaluation') return null;
+  return awaitedActions(state).some(
+    (item) => item.kind === action.kind && item.playerId === action.playerId,
+  )
+    ? 'autoAct'
+    : null;
 }
 
-export function canQueueJoin(state: GameState): boolean {
-  return state.rankings.length === 0 && seatedPlayerCount(state) < MAX_PLAYERS;
-}
-
-function takeFromDrawPile(state: GameState, kind: 'comment' | 'special', count: number): string[] {
-  const taken: string[] = [];
-  for (let i = state.drawPile.length - 1; i >= 0 && taken.length < count; i--) {
-    const id = state.drawPile[i];
-    if (id !== undefined && state.cards[id]?.kind === kind) taken.push(id);
+/** Adds a paused interval onto every running clock so deadlines keep their remainder. */
+export function shiftClocks(state: GameState, pausedMs: number): void {
+  if (pausedMs <= 0) return;
+  state.turnStartedAt += pausedMs;
+  state.phaseStartedAt += pausedMs;
+  state.awaitStartedAt += pausedMs;
+  if (state.attackStartedAt !== null) state.attackStartedAt += pausedMs;
+  if (state.choiceWindowStartedAt !== null) state.choiceWindowStartedAt += pausedMs;
+  if (state.keyboardWindowStartedAt !== null) state.keyboardWindowStartedAt += pausedMs;
+  if (state.drawDecision) state.drawDecision.startedAt += pausedMs;
+  if (state.pin) state.pin.startedAt += pausedMs;
+  for (const incident of Object.values(state.sonYorum)) {
+    incident.openedAt += pausedMs;
+    incident.graceUntil += pausedMs;
   }
-  state.drawPile = state.drawPile.filter((id) => !taken.includes(id));
-  return taken;
-}
-
-function countAvailable(state: GameState, kind: 'comment' | 'special'): number {
-  return [...state.drawPile, ...state.discardPile].filter((id) => state.cards[id]?.kind === kind)
-    .length;
-}
-
-/** Seats approved late joiners with 5 comments + 1 special; those who cannot be dealt wait. */
-export function admitPendingJoins(state: GameState, events: GameEvent[]): void {
-  const waiting = [];
-  for (const join of state.pendingJoins) {
-    if (
-      countAvailable(state, 'comment') < INITIAL_COMMENTS ||
-      countAvailable(state, 'special') < INITIAL_SPECIALS
-    ) {
-      waiting.push(join);
-      continue;
-    }
-    const inDrawPile = (kind: 'comment' | 'special'): number =>
-      state.drawPile.filter((id) => state.cards[id]?.kind === kind).length;
-    if (inDrawPile('comment') < INITIAL_COMMENTS || inDrawPile('special') < INITIAL_SPECIALS) {
-      reshuffleDiscardIntoDrawPile(state, events);
-    }
-    const hand = [
-      ...takeFromDrawPile(state, 'comment', INITIAL_COMMENTS),
-      ...takeFromDrawPile(state, 'special', INITIAL_SPECIALS),
-    ];
-    state.players[join.id] = {
-      id: join.id,
-      nickname: join.nickname,
-      joinOrder: state.seatOrder.length,
-      status: 'active',
-      rank: null,
-    };
-    state.seatOrder.push(join.id);
-    state.hands[join.id] = hand;
-    events.push({ type: 'playerJoined', playerId: join.id });
-  }
-  state.pendingJoins = waiting;
-}
-
-/** Removes a leaving player's cards and any pending decision that waited on them. */
-export function removeLeavingPlayer(state: GameState, playerId: string): void {
-  const player = state.players[playerId];
-  if (player === undefined) return;
-  player.status = 'left';
-  state.leftPlayerIds.push(playerId);
-  discardCards(state, state.hands[playerId] ?? []);
-  state.hands[playerId] = [];
-  const entry = state.table[playerId];
-  if (entry) {
-    discardCards(state, [...entry.commentIds, ...entry.specialIds]);
-    Reflect.deleteProperty(state.table, playerId);
-  }
-  Reflect.deleteProperty(state.selections, playerId);
-  Reflect.deleteProperty(state.lastCalls, playerId);
 }

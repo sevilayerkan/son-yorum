@@ -8,6 +8,8 @@ import type {
 import { z } from 'zod';
 import {
   commandIdSchema,
+  graphemeLength,
+  hasControlCharacter,
   idSchema,
   nicknameSchema,
   roomCodeSchema,
@@ -30,6 +32,7 @@ export type RoomErrorCode =
   | 'GAME_NOT_RUNNING'
   | 'GAME_NOT_FINISHED'
   | 'STALE_VERSION'
+  | 'UNSUPPORTED_SNAPSHOT'
   | 'UNKNOWN_MEMBER'
   | 'INTERNAL_ERROR';
 
@@ -81,7 +84,7 @@ export interface SessionInfo {
 /** Server → client events. */
 export interface ServerToClientEvents {
   'room:state': (view: RoomView) => void;
-  'room:closed': (reason: 'rejected' | 'removed' | 'expired') => void;
+  'room:closed': (reason: 'rejected' | 'removed' | 'expired' | 'replaced') => void;
   'game:publicState': (view: PublicGameMessage) => void;
   'game:privateState': (view: PrivateGameView) => void;
   'game:event': (message: GameEventsMessage) => void;
@@ -91,7 +94,14 @@ export const createRoomSchema = z.strictObject({ nickname: nicknameSchema });
 export const joinRoomSchema = z.strictObject({ code: roomCodeSchema, nickname: nicknameSchema });
 export const resumeRoomSchema = z.strictObject({ code: roomCodeSchema, token: tokenSchema });
 
-const keyboardSchema = z.strictObject({ instanceId: idSchema, text: z.string().max(1600) });
+const keyboardTextSchema = z
+  .string()
+  .max(1600)
+  .refine((value) => !hasControlCharacter(value), 'invalid characters')
+  .refine((value) => {
+    const count = graphemeLength(value.trim());
+    return count >= 1 && count <= 280;
+  }, '1-280 graphemes');
 
 /** Payload schemas of every versioned mutation, keyed by socket event name. */
 export const mutationPayloadSchemas = {
@@ -102,36 +112,31 @@ export const mutationPayloadSchemas = {
   'room:transferOwner': z.strictObject({ playerId: idSchema }),
   'game:start': z.strictObject({}),
   'game:rematch': z.strictObject({}),
-  'game:passSpecial': z.strictObject({}),
   'game:draw': z.strictObject({}),
-  'game:exchange': z.strictObject({ instanceId: idSchema }),
-  'game:playSpecial': z.strictObject({
-    instanceId: idSchema,
+  'game:keepDrawn': z.strictObject({}),
+  'game:playDrawn': z.strictObject({}),
+  'game:cancelChoice': z.strictObject({}),
+  'game:playSpecial': z.strictObject({ instanceId: idSchema }),
+  'game:confirmChoice': z.strictObject({
     targetId: idSchema.optional(),
     cardIds: z.array(idSchema).max(2).optional(),
-    noteCommentId: idSchema.optional(),
   }),
+  'game:playComment': z.strictObject({
+    instanceIds: z.array(idSchema).max(2),
+    floodId: idSchema.optional(),
+    pinId: idSchema.optional(),
+  }),
+  'game:submitKeyboard': z.strictObject({ instanceId: idSchema, text: keyboardTextSchema }),
+  'game:saveKeyboard': z.strictObject({ text: z.string().max(1600) }),
   'game:attackRespond': z.strictObject({
     action: z.enum(['accept', 'redirect', 'shield']),
     instanceId: idSchema.optional(),
     targetId: idSchema.optional(),
   }),
-  'game:selectComment': z.strictObject({
-    instanceIds: z.array(idSchema).max(2),
-    keyboard: keyboardSchema.optional(),
-    floodId: idSchema.optional(),
-    pinId: idSchema.optional(),
-  }),
-  'game:lockComment': z.strictObject({}),
-  'game:passComment': z.strictObject({}),
-  'game:passNote': z.strictObject({}),
-  'game:reselectComment': z.strictObject({ instanceId: idSchema }),
   'game:pinDiscard': z.strictObject({ instanceId: idSchema }),
   'game:callLast': z.strictObject({}),
   'game:reportLast': z.strictObject({ targetId: idSchema }),
-  'game:chooseWinner': z.strictObject({ winnerId: idSchema }),
-  'game:skipWinner': z.strictObject({}),
-  'game:nextRound': z.strictObject({}),
+  'game:chooseWinner': z.strictObject({ commentInstanceId: idSchema }),
 } as const;
 
 export type MutationEvent = keyof typeof mutationPayloadSchemas;

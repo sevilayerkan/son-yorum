@@ -16,11 +16,18 @@ export function nicknameKey(nickname: string): string {
   return normalizeNickname(nickname).toLocaleLowerCase('tr');
 }
 
-const characterLength = (text: string): number =>
+/** User-perceived characters. An emoji or a letter with a combining mark counts once. */
+export const graphemeLength = (text: string): number =>
   Array.from(new Intl.Segmenter('tr', { granularity: 'grapheme' }).segment(text)).length;
+
+const characterLength = graphemeLength;
 
 // eslint-disable-next-line no-control-regex
 const CONTROL_CHARS = /[\u0000-\u001f\u007f]/;
+
+export function hasControlCharacter(text: string): boolean {
+  return CONTROL_CHARS.test(text);
+}
 
 export const nicknameSchema = z
   .string()
@@ -51,7 +58,8 @@ export const commandIdSchema = z
   .max(64)
   .regex(/^[A-Za-z0-9_-]+$/);
 
-const timerSchema = z
+/** Host timer: unlimited, or 10 seconds through 60 minutes. Shared by the legacy and V1 objects. */
+export const timerDurationSchema = z
   .number()
   .int()
   .min(TIMER_MIN_SECONDS * 1000)
@@ -59,10 +67,9 @@ const timerSchema = z
   .nullable();
 
 export const timerSettingsSchema = z.strictObject({
-  specialTurnMs: timerSchema,
-  selectionMs: timerSchema,
-  attackResponseMs: timerSchema,
-  discussionMs: timerSchema,
+  normalTurnMs: timerDurationSchema,
+  reactionMs: timerDurationSchema,
+  evaluationMs: timerDurationSchema,
 });
 
 export const FEEDBACK_CATEGORIES = ['bug', 'card', 'feature', 'content', 'other'] as const;

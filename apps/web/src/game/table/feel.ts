@@ -13,7 +13,7 @@ export interface PublicSnap {
 export type FeelCue =
   'deal' | 'tweet' | 'direction' | 'attack' | 'reveal' | 'winner' | 'draw' | 'play';
 
-const REVEALED = new Set<Phase>(['NOTE_WINDOW', 'DISCUSSION']);
+const REVEALED = new Set<Phase>(['EVALUATION', 'PIN_BONUS']);
 
 /**
  * Cues for the step from the previous public snapshot to the next.
@@ -22,7 +22,7 @@ const REVEALED = new Set<Phase>(['NOTE_WINDOW', 'DISCUSSION']);
 export function feelCues(prev: PublicSnap | null, next: PublicSnap): FeelCue[] {
   if (prev === null || next.version <= prev.version) return [];
   const cues: FeelCue[] = [];
-  if (prev.phase !== 'SPECIAL_TURNS' && next.phase === 'SPECIAL_TURNS') cues.push('deal');
+  if (prev.phase === 'FINISHED' && next.phase === 'TURN') cues.push('deal');
   if (next.tweetContentId !== null && next.tweetContentId !== prev.tweetContentId)
     cues.push('tweet');
   if (next.direction !== prev.direction) cues.push('direction');

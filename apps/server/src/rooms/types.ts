@@ -10,8 +10,12 @@ export interface Member {
   tokenHash: string;
 }
 
-/** Full server-side room state, persisted as a JSONB snapshot. Never sent to clients as is. */
+/**
+ * Full server-side room state, persisted as a JSONB snapshot. Never sent to clients as is.
+ * `schemaVersion` is absent on rows saved before the stamp. That absence means legacy 0.
+ */
 export interface RoomSnapshot {
+  schemaVersion?: number;
   id: string;
   code: string;
   version: number;

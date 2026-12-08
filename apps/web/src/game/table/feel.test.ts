@@ -4,7 +4,7 @@ import { feelCues, type PublicSnap } from './feel.js';
 function snap(overrides: Partial<PublicSnap> = {}): PublicSnap {
   return {
     version: 2,
-    phase: 'SPECIAL_TURNS',
+    phase: 'TURN',
     tweetContentId: 't1',
     direction: 1,
     attackTotal: null,
@@ -22,10 +22,10 @@ describe('feelCues', () => {
   });
 
   it('emits one cue for the latest public change, not the history before it', () => {
-    const prev = snap({ version: 3, phase: 'COMMENT_SELECTION' });
+    const prev = snap({ version: 3, phase: 'TURN' });
     const next = snap({
       version: 9,
-      phase: 'DISCUSSION',
+      phase: 'EVALUATION',
       tweetContentId: 't2',
       direction: -1,
       attackTotal: 4,

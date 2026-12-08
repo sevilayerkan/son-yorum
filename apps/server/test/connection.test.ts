@@ -111,12 +111,14 @@ describe('identity and reconnect', () => {
 });
 
 describe('disconnections', () => {
-  it('T19/T31: after the grace period the turn is passed and ownership moves on', async () => {
+  it('T19/T31: after the grace period a disconnected turn is skipped and ownership moves on', async () => {
     const clients = await startedGame(ctx.url, 3);
-    const [owner, second, third] = clients;
-    if (!owner?.session || !second || !third) throw new Error('setup');
-    expect(second.publicState?.currentPlayerId).toBeNull();
-    expect(second.publicState?.phase).toBe('SPECIAL_TURNS');
+    const [owner, second] = clients;
+    if (!owner?.session || !second) throw new Error('setup');
+    const turnId = owner.publicState?.currentPlayerId;
+    const before = owner.publicState?.players.find((player) => player.id === owner.id)?.handCount;
+    expect(owner.publicState?.phase).toBe('TURN');
+    expect(turnId).toEqual(expect.any(String));
     owner.close();
 
     await second.until(() => second.room?.ownerId === second.id, 3000);
@@ -125,13 +127,17 @@ describe('disconnections', () => {
         second.events.some((event) => event.type === 'autoActed' && event.playerId === owner.id),
       3000,
     );
-    expect(second.publicState?.phase).toBe('SPECIAL_TURNS');
-    expect(second.publicState?.currentPlayerId).toBeNull();
+    expect(second.publicState?.phase).toBe('TURN');
     expect(second.events).toContainEqual({
       type: 'autoActed',
       playerId: owner.id,
-      kind: 'specialTurn',
+      kind: 'turn',
     });
+    expect(second.publicState?.players.find((player) => player.id === owner.id)?.handCount).toBe(
+      before,
+    );
+    if (turnId === owner.id) expect(second.publicState?.currentPlayerId).not.toBe(owner.id);
+    else expect(second.publicState?.currentPlayerId).toBe(turnId);
 
     const back = await TestClient.connect(ctx.url);
     await back.resume(owner.session.roomCode, owner.session.token);
@@ -140,24 +146,17 @@ describe('disconnections', () => {
     closeAll([...clients, back]);
   });
 
-  it('T31: a disconnected player’s special turn and selection are passed, hand untouched', async () => {
+  it('T31: two players pause instead of skipping the disconnected turn', async () => {
     const clients = await startedGame(ctx.url, 2);
     const [owner, second] = clients;
     if (!owner || !second) throw new Error('setup');
     const before = owner.publicState?.players.find((p) => p.id === second.id)?.handCount ?? 0;
     second.close();
     await owner.until(() => owner.publicState?.disconnectedPlayerIds.includes(second.id) === true);
-    await owner.must('game:passSpecial', {});
-    await owner.until(() => owner.publicState?.phase === 'COMMENT_SELECTION', 3000);
-    await owner.until(
-      () =>
-        owner.publicState?.players.find((p) => p.id === second.id)?.selectionStatus === 'passed',
-      3000,
-    );
-    expect(owner.events.filter((e) => e.type === 'autoActed').map((e) => e.kind)).toEqual([
-      'specialTurn',
-      'selection',
-    ]);
+    await owner.until(() => owner.room?.paused === true);
+    await sleep(500);
+    expect(owner.publicState?.phase).toBe('TURN');
+    expect(owner.events.filter((event) => event.type === 'autoActed')).toEqual([]);
     expect(owner.publicState?.players.find((p) => p.id === second.id)?.handCount).toBe(before);
     closeAll(clients);
   });
@@ -165,7 +164,7 @@ describe('disconnections', () => {
   it('pauses when everybody is gone and gives a fresh grace period on return', async () => {
     const clients = await startedGame(ctx.url, 2);
     const [owner, second] = clients;
-    if (!owner?.session || !second) throw new Error('setup');
+    if (!owner?.session || !second?.session) throw new Error('setup');
     const version = owner.room?.version ?? 0;
     owner.close();
     second.close();
@@ -174,47 +173,44 @@ describe('disconnections', () => {
     await back.resume(owner.session.roomCode, owner.session.token);
     await back.until(() => back.room !== null);
     expect(back.room?.version).toBe(version);
-    expect(back.room?.paused).toBe(false);
+    expect(back.room?.paused).toBe(true);
     await sleep(100);
     expect(back.room?.version).toBe(version);
-    closeAll([back]);
+    const other = await TestClient.connect(ctx.url);
+    await other.resume(second.session.roomCode, second.session.token);
+    await other.until(() => other.room?.paused === false);
+    expect(other.publicState?.phase).toBe('TURN');
+    closeAll([back, other]);
   });
 });
 
 describe('timers', () => {
-  it('a special turn times out into an automatic pass', async () => {
+  it('a normal turn times out into an automatic draw', async () => {
     const local = await startTestServer({}, undefined);
     try {
       const clients = await roomWithPlayers(local.url, 2);
       const [owner, second] = clients;
       if (!owner?.session || !second?.session) throw new Error('setup');
       await owner.must('room:updateSettings', {
-        timers: {
-          specialTurnMs: 10_000,
-          selectionMs: null,
-          attackResponseMs: null,
-          discussionMs: null,
-        },
+        timers: { normalTurnMs: 10_000, reactionMs: null, evaluationMs: null },
       });
       await sync(clients, await owner.must('game:start', {}));
       await owner.until(() => owner.publicState?.deadlineAt !== null);
       const deadline = owner.publicState?.deadlineAt ?? 0;
+      const turnId = owner.publicState?.currentPlayerId;
       expect(deadline - (owner.publicState?.awaitStartedAt ?? 0)).toBe(10_000);
 
       local.clock.offset = 11_000;
       const nudge = await TestClient.connect(local.url);
       await nudge.resume(second.session.roomCode, second.session.token);
-      await owner.until(() => owner.publicState?.phase === 'COMMENT_SELECTION');
+      await owner.until(() => owner.publicState?.currentPlayerId !== turnId);
       expect(owner.events).toContainEqual({
         type: 'autoActed',
-        playerId: owner.id,
-        kind: 'specialTurn',
+        playerId: turnId,
+        kind: 'turn',
       });
-      expect(owner.events).toContainEqual({
-        type: 'autoActed',
-        playerId: second.id,
-        kind: 'specialTurn',
-      });
+      expect(owner.publicState?.phase).toBe('TURN');
+      expect(owner.publicState?.players.find((player) => player.id === turnId)?.handCount).toBe(7);
       closeAll([...clients, nudge]);
     } finally {
       await local.server.close();
@@ -227,14 +223,9 @@ describe('timers', () => {
     try {
       const clients = await roomWithPlayers(local.url, 2);
       const [owner, second] = clients;
-      if (!owner?.session || !second) throw new Error('setup');
+      if (!owner?.session || !second?.session) throw new Error('setup');
       await owner.must('room:updateSettings', {
-        timers: {
-          specialTurnMs: 10_000,
-          selectionMs: null,
-          attackResponseMs: null,
-          discussionMs: null,
-        },
+        timers: { normalTurnMs: 10_000, reactionMs: null, evaluationMs: null },
       });
       await sync(clients, await owner.must('game:start', {}));
       const initialDeadline = owner.publicState?.deadlineAt ?? 0;
@@ -246,23 +237,18 @@ describe('timers', () => {
       local.clock.offset += 9_000;
       const firstReturn = await TestClient.connect(local.url);
       await firstReturn.resume(owner.session.roomCode, owner.session.token);
-      await firstReturn.until(() => firstReturn.publicState?.deadlineAt !== null);
-      const firstRemaining =
-        (firstReturn.publicState?.deadlineAt ?? 0) - (Date.now() + local.clock.offset);
-      expect(Math.abs(firstRemaining - initialRemaining)).toBeLessThan(300);
-      expect(firstReturn.publicState?.phase).toBe('SPECIAL_TURNS');
+      await firstReturn.until(() => firstReturn.room?.paused === true);
+      expect(firstReturn.publicState?.phase).toBe('TURN');
 
-      firstReturn.close();
-      await sleep(50);
-      local.clock.offset += 7_000;
       const secondReturn = await TestClient.connect(local.url);
-      await secondReturn.resume(owner.session.roomCode, owner.session.token);
+      await secondReturn.resume(second.session.roomCode, second.session.token);
+      await secondReturn.until(() => secondReturn.room?.paused === false);
       await secondReturn.until(() => secondReturn.publicState?.deadlineAt !== null);
       const secondRemaining =
         (secondReturn.publicState?.deadlineAt ?? 0) - (Date.now() + local.clock.offset);
       expect(Math.abs(secondRemaining - initialRemaining)).toBeLessThan(400);
-      expect(secondReturn.publicState?.phase).toBe('SPECIAL_TURNS');
-      closeAll([secondReturn]);
+      expect(secondReturn.publicState?.phase).toBe('TURN');
+      closeAll([firstReturn, secondReturn]);
     } finally {
       await local.server.close();
       await local.pool.end();
@@ -274,25 +260,25 @@ describe('durability', () => {
   it('T25: after a restart the same game is restored from the snapshot', async () => {
     const first = await startTestServer();
     const clients = await startedGame(first.url, 3);
-    const [owner] = clients;
-    if (!owner?.session) throw new Error('setup');
-    await sync(clients, await owner.must('game:draw', {}));
-    const hand = owner.privateState?.hand.map((c) => c.instanceId);
-    const version = owner.room?.version;
+    const player = clients.find((client) => client.id === clients[0]?.publicState?.currentPlayerId);
+    if (!player?.session) throw new Error('setup');
+    await sync(clients, await player.must('game:draw', {}));
+    const hand = player.privateState?.hand.map((c) => c.instanceId);
+    const version = player.room?.version;
     closeAll(clients);
     await first.server.close();
 
     const second = await startTestServer({}, { pool: first.pool, clock: first.clock });
     try {
       const back = await TestClient.connect(second.url);
-      expect(await back.resume(owner.session.roomCode, owner.session.token)).toMatchObject({
+      expect(await back.resume(player.session.roomCode, player.session.token)).toMatchObject({
         ok: true,
-        playerId: owner.id,
+        playerId: player.id,
         version,
       });
       await back.until(() => back.privateState !== null);
       expect(back.privateState?.hand.map((c) => c.instanceId)).toEqual(hand);
-      expect(back.publicState?.phase).toBe('SPECIAL_TURNS');
+      expect(back.publicState?.phase).toBe('TURN');
       back.close();
     } finally {
       await second.server.close();
@@ -303,15 +289,10 @@ describe('durability', () => {
   it('preserves a finite timer across a graceful server restart', async () => {
     const first = await startTestServer();
     const clients = await roomWithPlayers(first.url, 2);
-    const [owner] = clients;
-    if (!owner?.session) throw new Error('setup');
+    const [owner, other] = clients;
+    if (!owner?.session || !other?.session) throw new Error('setup');
     await owner.must('room:updateSettings', {
-      timers: {
-        specialTurnMs: 10_000,
-        selectionMs: null,
-        attackResponseMs: null,
-        discussionMs: null,
-      },
+      timers: { normalTurnMs: 10_000, reactionMs: null, evaluationMs: null },
     });
     await sync(clients, await owner.must('game:start', {}));
     const before = (owner.publicState?.deadlineAt ?? 0) - (Date.now() + first.clock.offset);
@@ -323,11 +304,14 @@ describe('durability', () => {
     try {
       const back = await TestClient.connect(second.url);
       await back.resume(owner.session.roomCode, owner.session.token);
-      await back.until(() => back.publicState?.deadlineAt !== null);
-      const after = (back.publicState?.deadlineAt ?? 0) - (Date.now() + second.clock.offset);
+      await back.until(() => back.room?.paused === true);
+      const partner = await TestClient.connect(second.url);
+      await partner.resume(other.session.roomCode, other.session.token);
+      await partner.until(() => partner.room?.paused === false);
+      const after = (partner.publicState?.deadlineAt ?? 0) - (Date.now() + second.clock.offset);
       expect(Math.abs(after - before)).toBeLessThan(400);
-      expect(back.publicState?.phase).toBe('SPECIAL_TURNS');
-      closeAll([back]);
+      expect(partner.publicState?.phase).toBe('TURN');
+      closeAll([back, partner]);
     } finally {
       await second.server.close();
       await second.pool.end();

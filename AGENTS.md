@@ -5,11 +5,12 @@ Bu depo mevcut bir projedir. Baştan yazma, çalışan davranışı koru ve değ
 ## Kaynakların önceliği
 
 1. Kullanıcının güncel ve açık talimatı.
-2. `DECISIONS.md` içindeki onaylı kararlar.
-3. `GAME_DESIGN.md`, `CARD_CATALOG.md` ve `CARD_INTERACTIONS.md`.
-4. `TECHNICAL_DESIGN.md`, `UI_UX_DESIGN.md`, `TEST_PLAN.md` ve `IMPLEMENTATION_PLAN.md`.
+2. `GAME_DESIGN_V1.md` içindeki onaylı sıra oyunu. Bu belge, faz motorunu anlatan `DECISIONS.md` maddelerinin yerini alır.
+3. `DECISIONS.md` içinde V1’in değiştirmediği oda, gizlilik ve ürün kararları.
+4. `GAME_DESIGN.md`, `CARD_CATALOG.md` ve `CARD_INTERACTIONS.md`.
+5. `TECHNICAL_DESIGN.md`, `UI_UX_DESIGN.md`, `TEST_PLAN.md` ve `IMPLEMENTATION_PLAN.md`.
 
-`OPEN_DECISIONS.md` onaylanmış davranış değildir. Belgeler çelişirse `DECISIONS.md` geçerlidir. Belgelenmemiş veya çelişkili bir oyun kuralını kendiliğinden çözme; mevcut davranışı ve seçenekleri bildir, kullanıcı onayı iste.
+`OPEN_DECISIONS.md` onaylanmış davranış değildir. Belgelenmemiş veya çelişkili bir oyun kuralını kendiliğinden çözme; mevcut davranışı ve seçenekleri bildir, kullanıcı onayı iste.
 
 ## Değişmez ürün kararları
 
