@@ -1,4 +1,4 @@
-import type { HandCardView, SpecialEffectId } from '@son-yorum/engine';
+import type { HandCardView, SelectionStatus, SpecialEffectId } from '@son-yorum/engine';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { interpretCardClick } from '../game/cardPlay';
 import { useGame } from '../game/GameContext';
@@ -15,6 +15,21 @@ import {
   isUsableBox,
   type FlightBox,
 } from '../game/table/drawFlight';
+import {
+  CARD_FLIGHT_MS,
+  commentFlightIds,
+  lockedSubmitCount,
+  newlyLockedPlayerIds,
+  pileSizedBox,
+  reservedHiddenIds,
+  selectionStatusMap,
+  visibleFanCards,
+  specialDiscardAfterPlay,
+  specialGoesToDiscard,
+  uniqueHandDrop,
+  type FlightFace,
+  type PlayFlight,
+} from '../game/table/playFlight';
 import { cueLabel, feelCues, type FeelCue, type PublicSnap } from '../game/table/feel';
 import { phaseNotice } from '../game/table/phaseNotice';
 import { PlayerRail, type SeatCard } from '../game/table/PlayerRail';
@@ -42,6 +57,23 @@ interface PlayDraft {
   cardIds: string[];
   targetId: string | null;
   noteCommentId: string | null;
+}
+
+function elementBox(el: HTMLElement | null): FlightBox | null {
+  if (el === null) return null;
+  const box = boxFromRect(el.getBoundingClientRect());
+  return isUsableBox(box) ? box : null;
+}
+
+function seatFlightBox(playerId: string): FlightBox | null {
+  const el = document.querySelector(`[data-seat-id="${CSS.escape(playerId)}"]`);
+  if (!(el instanceof HTMLElement)) return null;
+  const box = elementBox(el);
+  return box === null ? null : pileSizedBox(box);
+}
+
+function createPlayFlight(partial: Omit<PlayFlight, 'id' | 'active'>): PlayFlight {
+  return { ...partial, id: crypto.randomUUID(), active: false };
 }
 
 export function PlayPage() {
@@ -75,11 +107,35 @@ export function PlayPage() {
   const drawOriginIds = useRef<string[] | null>(null);
   const flownNonce = useRef(0);
   const drawPileRef = useRef<HTMLDivElement>(null);
+  const discardPileRef = useRef<HTMLDivElement>(null);
+  const submitRef = useRef<HTMLDivElement>(null);
   const cardElById = useRef(new Map<string, HTMLButtonElement>());
+  const pendingSpecialRef = useRef<{
+    from: FlightBox | null;
+    face: FlightFace | null;
+    toDiscard: boolean;
+  } | null>(null);
+  const pendingCommentsRef = useRef<
+    { instanceId: string; from: FlightBox | null; face: FlightFace | null }[]
+  >([]);
+  const skipRemoteSpecialRef = useRef(false);
+  const skipRemoteCommentRef = useRef(false);
+  const publicPlayRef = useRef<{
+    version: number;
+    round: number;
+    phase: PublicSnap['phase'];
+    statuses: Map<string, SelectionStatus | null>;
+    handCounts: { id: string; handCount: number }[];
+    lastEffect: SpecialEffectId | null;
+    discardCount: number;
+  } | null>(null);
+  const playTimeouts = useRef(new Map<string, number>());
+  const playConnectedRef = useRef(true);
   const [drawNonce, setDrawNonce] = useState(0);
   const [arrivingIds, setArrivingIds] = useState<string[]>([]);
   const [flyer, setFlyer] = useState<{ from: FlightBox; to: FlightBox } | null>(null);
   const [flyerOn, setFlyerOn] = useState(false);
+  const [playFlights, setPlayFlights] = useState<PlayFlight[]>([]);
 
   const selectionKey = JSON.stringify(hand?.selection ?? null);
 
@@ -195,6 +251,149 @@ export function PlayPage() {
     };
   }, [flyerOn]);
 
+  /* eslint-disable react-hooks/set-state-in-effect -- Play flights follow confirmed snapshots and must start before paint. */
+  useEffect(() => {
+    if (motionOn && connected) return;
+    setPlayFlights([]);
+    for (const timer of playTimeouts.current.values()) window.clearTimeout(timer);
+    playTimeouts.current.clear();
+  }, [connected, motionOn]);
+
+  useEffect(() => {
+    const timeouts = playTimeouts.current;
+    return () => {
+      for (const timer of timeouts.values()) window.clearTimeout(timer);
+      timeouts.clear();
+    };
+  }, []);
+
+  useEffect(() => {
+    const inactive = playFlights.filter((flight) => !flight.active);
+    if (inactive.length === 0) return;
+    let cancelled = false;
+    const frame = window.requestAnimationFrame(() => {
+      if (cancelled) return;
+      setPlayFlights((current) =>
+        current.map((flight) => (flight.active ? flight : { ...flight, active: true })),
+      );
+    });
+    return () => {
+      cancelled = true;
+      window.cancelAnimationFrame(frame);
+    };
+  }, [playFlights]);
+
+  useEffect(() => {
+    for (const flight of playFlights) {
+      if (!flight.active || playTimeouts.current.has(flight.id)) continue;
+      playTimeouts.current.set(
+        flight.id,
+        window.setTimeout(() => {
+          playTimeouts.current.delete(flight.id);
+          setPlayFlights((current) => {
+            const done = current.find((item) => item.id === flight.id);
+            if (done === undefined) return current;
+            if (done.continueToDiscard) {
+              const discard = elementBox(discardPileRef.current);
+              if (discard === null) return current.filter((item) => item.id !== flight.id);
+              return current.map((item) =>
+                item.id === flight.id
+                  ? {
+                      ...item,
+                      from: item.to,
+                      to: pileSizedBox(discard),
+                      active: false,
+                      continueToDiscard: false,
+                      flipToBack: false,
+                    }
+                  : item,
+              );
+            }
+            return current.filter((item) => item.id !== flight.id);
+          });
+        }, CARD_FLIGHT_MS),
+      );
+    }
+  }, [playFlights]);
+
+  useLayoutEffect(() => {
+    if (table === null) return;
+    const statuses = selectionStatusMap(table.players);
+    const handCounts = table.players.map((player) => ({
+      id: player.id,
+      handCount: player.handCount,
+    }));
+    const prev = publicPlayRef.current;
+    publicPlayRef.current = {
+      version: table.version,
+      round: table.round,
+      phase: table.phase,
+      statuses,
+      handCounts,
+      lastEffect: table.lastEffect,
+      discardCount: table.discardPileCount,
+    };
+    const resumed = !playConnectedRef.current && connected;
+    playConnectedRef.current = connected;
+    if (prev === null || resumed || !connected) return;
+    if (prev.round !== table.round) {
+      setPlayFlights([]);
+    } else if (
+      prev.phase !== table.phase &&
+      table.phase !== 'SPECIAL_TURNS' &&
+      table.phase !== 'COMMENT_SELECTION'
+    ) {
+      setPlayFlights((current) => current.filter((flight) => flight.kind === 'special'));
+    }
+    const skipSelfComment = skipRemoteCommentRef.current;
+    const skipSpecial = skipRemoteSpecialRef.current;
+    skipRemoteCommentRef.current = false;
+    skipRemoteSpecialRef.current = false;
+    if (!motionOn || table.version <= prev.version) return;
+    const extra: PlayFlight[] = [];
+    const selfId = room?.selfId;
+    for (const playerId of newlyLockedPlayerIds(prev.statuses, statuses)) {
+      if (playerId === selfId && skipSelfComment) continue;
+      const from = seatFlightBox(playerId);
+      const to = elementBox(submitRef.current);
+      if (from === null || to === null) continue;
+      extra.push(
+        createPlayFlight({
+          kind: 'comment',
+          from,
+          to: pileSizedBox(to),
+          face: null,
+          flipToBack: false,
+          continueToDiscard: false,
+        }),
+      );
+    }
+    if (!skipSpecial && table.lastEffect !== null && table.lastEffect !== prev.lastEffect) {
+      const actorId = uniqueHandDrop(prev.handCounts, handCounts);
+      const from = actorId === null ? null : seatFlightBox(actorId);
+      const to = elementBox(submitRef.current);
+      if (from !== null && to !== null) {
+        extra.push(
+          createPlayFlight({
+            kind: 'special',
+            from,
+            to: pileSizedBox(to),
+            face: {
+              kind: 'special',
+              effectId: table.lastEffect,
+              title: effectName(table.lastEffect),
+              body: CARD_BLURB[table.lastEffect],
+            },
+            flipToBack: false,
+            continueToDiscard: specialGoesToDiscard(table.discardPileCount > prev.discardCount),
+          }),
+        );
+      }
+    }
+    if (extra.length > 0) setPlayFlights((current) => [...current, ...extra]);
+  }, [connected, motionOn, room?.selfId, table]);
+  /* eslint-enable react-hooks/set-state-in-effect */
+
   /* eslint-disable react-hooks/set-state-in-effect -- Socket snapshots can invalidate an unsent local draft. */
   useEffect(() => {
     if (table === null || hand === null) return;
@@ -279,6 +478,11 @@ export function PlayPage() {
     table.players.find((player) => player.id === id)?.nickname ?? 'Oyuncu';
   const allowed = new Set(hand.allowedActions);
   const me = room.selfId;
+  const hiddenReserved = reservedHiddenIds(
+    table.players.find((player) => player.id === me)?.selectionStatus === 'locked',
+    hand.selection,
+  );
+  const fanCards = visibleFanCards(hand.hand, hiddenReserved);
   const isOwner = room.ownerId === me;
   const secondsLeft =
     table.deadlineAt === null ? null : Math.max(0, Math.ceil((table.deadlineAt - now) / 1000));
@@ -287,6 +491,101 @@ export function PlayPage() {
     if (card.effectId === undefined) return null;
     if (card.effectId === 'retweet') return table.lastEffect;
     return card.effectId;
+  };
+
+  const snapshotSpecial = (instanceId: string, toDiscard: boolean): void => {
+    const card = hand.hand.find((item) => item.instanceId === instanceId);
+    const el = cardElById.current.get(instanceId);
+    const effectId = card?.kind === 'special' ? card.effectId : undefined;
+    skipRemoteSpecialRef.current = true;
+    pendingSpecialRef.current = {
+      from: elementBox(el ?? null),
+      face:
+        card === undefined || card.kind !== 'special' || effectId === undefined
+          ? null
+          : {
+              kind: 'special',
+              effectId,
+              title: effectName(effectId),
+              body: CARD_BLURB[effectId],
+            },
+      toDiscard,
+    };
+  };
+
+  const launchSpecialFlight = (ok: boolean): void => {
+    const pending = pendingSpecialRef.current;
+    pendingSpecialRef.current = null;
+    if (!ok) skipRemoteSpecialRef.current = false;
+    if (!ok || !motionOn || pending === null || pending.from === null) return;
+    const to = elementBox(submitRef.current);
+    if (to === null) return;
+    const from = pending.from;
+    setPlayFlights((current) => [
+      ...current,
+      createPlayFlight({
+        kind: 'special',
+        from,
+        to: pileSizedBox(to),
+        face: pending.face,
+        flipToBack: false,
+        continueToDiscard: pending.toDiscard,
+      }),
+    ]);
+  };
+
+  const snapshotComments = (instanceIds: string[]): void => {
+    const ids = [...instanceIds];
+    if (useKeyboard) {
+      const keyboard = hand.hand.find((card) => card.effectId === 'keyboard');
+      if (keyboard !== undefined) ids.push(keyboard.instanceId);
+    }
+    skipRemoteCommentRef.current = true;
+    pendingCommentsRef.current = ids.map((instanceId) => {
+      const card = hand.hand.find((item) => item.instanceId === instanceId);
+      const el = cardElById.current.get(instanceId);
+      let face: FlightFace | null = null;
+      if (card !== undefined && card.kind === 'comment') {
+        face = { kind: 'comment', title: cardText(card.contentId), body: '' };
+      } else if (card !== undefined && card.kind === 'special') {
+        face = {
+          kind: 'special',
+          ...(card.effectId === undefined ? {} : { effectId: card.effectId }),
+          title: effectName(card.effectId ?? 'retweet'),
+          body: card.effectId === undefined ? '' : CARD_BLURB[card.effectId],
+        };
+      }
+      return { instanceId, from: elementBox(el ?? null), face };
+    });
+  };
+
+  const launchCommentFlight = (ok: boolean): void => {
+    const pending = pendingCommentsRef.current;
+    pendingCommentsRef.current = [];
+    if (!ok) skipRemoteCommentRef.current = false;
+    if (!ok || !motionOn) return;
+    const to = elementBox(submitRef.current);
+    if (to === null) return;
+    const origin = pending.map((item) => item.instanceId);
+    const submitted = commentFlightIds(origin, origin);
+    const landing = pileSizedBox(to);
+    setPlayFlights((current) => [
+      ...current,
+      ...pending.flatMap((item) =>
+        item.from === null || !submitted.includes(item.instanceId)
+          ? []
+          : [
+              createPlayFlight({
+                kind: 'comment',
+                from: item.from,
+                to: landing,
+                face: item.face,
+                flipToBack: item.face !== null,
+                continueToDiscard: false,
+              }),
+            ],
+      ),
+    ]);
   };
 
   const startPlay = (card: HandCardView): void => {
@@ -303,7 +602,8 @@ export function PlayPage() {
       });
       return;
     }
-    void send('game:playSpecial', { instanceId: card.instanceId });
+    snapshotSpecial(card.instanceId, specialDiscardAfterPlay(effect));
+    void send('game:playSpecial', { instanceId: card.instanceId }).then(launchSpecialFlight);
   };
 
   const confirmPlay = (): void => {
@@ -317,8 +617,10 @@ export function PlayPage() {
     if (draft.targetId) payload.targetId = draft.targetId;
     if (draft.cardIds.length > 0) payload.cardIds = draft.cardIds;
     if (draft.noteCommentId) payload.noteCommentId = draft.noteCommentId;
+    snapshotSpecial(draft.instanceId, specialDiscardAfterPlay(draft.effect));
     void send('game:playSpecial', payload).then((ok) => {
       if (ok) setDraft(null);
+      launchSpecialFlight(ok);
     });
   };
 
@@ -335,8 +637,14 @@ export function PlayPage() {
     }
     if (!useKeyboard && floodId) payload.floodId = floodId;
     if (pinId) payload.pinId = pinId;
+    snapshotComments(instanceIds);
     void send('game:selectComment', payload).then((saved) => {
-      if (saved) void send('game:lockComment', {});
+      if (!saved) {
+        pendingCommentsRef.current = [];
+        skipRemoteCommentRef.current = false;
+        return;
+      }
+      void send('game:lockComment', {}).then(launchCommentFlight);
     });
   };
 
@@ -402,7 +710,7 @@ export function PlayPage() {
   return (
     <div
       data-motion={motionOn ? 'on' : 'off'}
-      className={`flex min-h-screen flex-col bg-table text-ink lg:grid lg:h-screen lg:grid-rows-[minmax(0,1fr)_auto] ${isOwner ? 'lg:grid-cols-[16rem_minmax(0,1fr)_18rem]' : 'lg:grid-cols-[16rem_minmax(0,1fr)]'}`}
+      className={`flex min-h-screen flex-col bg-table text-ink lg:grid lg:h-screen lg:overflow-hidden lg:grid-rows-[minmax(0,1fr)_minmax(0,auto)] ${isOwner ? 'lg:grid-cols-[16rem_minmax(0,1fr)_18rem]' : 'lg:grid-cols-[16rem_minmax(0,1fr)]'}`}
     >
       {toast ? (
         <p
@@ -414,7 +722,7 @@ export function PlayPage() {
       ) : null}
       <PlayerRail seats={seats} connected={connected} />
 
-      <main className="order-1 flex min-w-0 flex-col gap-4 p-4 lg:order-none lg:overflow-y-auto">
+      <main className="order-1 flex min-h-0 min-w-0 flex-col gap-3 p-4 lg:order-none lg:overflow-y-auto">
         <header className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <p className="flex flex-wrap items-center gap-2 text-sm text-accent">
@@ -545,6 +853,9 @@ export function PlayPage() {
             discardCount={table.discardPileCount}
             lastEffect={table.lastEffect}
             drawPileRef={drawPileRef}
+            discardPileRef={discardPileRef}
+            submitRef={submitRef}
+            submitCount={lockedSubmitCount(table.players)}
           />
         </div>
 
@@ -623,7 +934,7 @@ export function PlayPage() {
       {isOwner ? <ActivityLog lines={events.map((event) => describeEvent(event, nameOf))} /> : null}
 
       <section
-        className={`order-4 min-w-0 border-t border-white/10 bg-surface p-3 ${isOwner ? 'lg:col-span-3' : 'lg:col-span-2'}`}
+        className={`order-4 min-h-0 min-w-0 overflow-x-hidden overflow-y-auto border-t border-white/10 bg-surface p-3 ${isOwner ? 'lg:col-span-3' : 'lg:col-span-2'}`}
       >
         {notice ? (
           <p
@@ -896,7 +1207,7 @@ export function PlayPage() {
         ) : null}
 
         <div className="hand-fan">
-          {hand.hand.map((card, index) => {
+          {fanCards.map((card, index) => {
             const playable = hand.playableSpecialIds.includes(card.instanceId);
             const selected =
               comments.includes(card.instanceId) ||
@@ -943,7 +1254,7 @@ export function PlayPage() {
               (card.effectId === 'flood' ||
                 card.effectId === 'pin' ||
                 card.effectId === 'keyboard');
-            const spread = hand.hand.length > 8 ? 1.5 : 3;
+            const spread = fanCards.length > 8 ? 1.5 : 3;
             return (
               <PlayingCard
                 key={card.instanceId}
@@ -954,7 +1265,7 @@ export function PlayPage() {
                 spoken={spoken}
                 selected={selected}
                 quiet={!selectionTool && !pickingExtra && action.kind === 'ignore'}
-                fan={(index - (hand.hand.length - 1) / 2) * spread}
+                fan={(index - (fanCards.length - 1) / 2) * spread}
                 arriving={arrivingIds.includes(card.instanceId)}
                 ref={(el) => {
                   if (el) cardElById.current.set(card.instanceId, el);
@@ -1006,14 +1317,23 @@ export function PlayPage() {
                       setRedirectId(card.instanceId);
                       return;
                     case 'shield':
+                      snapshotSpecial(card.instanceId, true);
                       void send('game:attackRespond', {
                         action: 'shield',
                         instanceId: card.instanceId,
-                      });
+                      }).then(launchSpecialFlight);
                       return;
                     case 'play-special':
                       if (action.needsChooser) startPlay(card);
-                      else void send('game:playSpecial', { instanceId: card.instanceId });
+                      else {
+                        snapshotSpecial(
+                          card.instanceId,
+                          specialDiscardAfterPlay(resolvedEffect(card)),
+                        );
+                        void send('game:playSpecial', { instanceId: card.instanceId }).then(
+                          launchSpecialFlight,
+                        );
+                      }
                       return;
                     case 'play-comment':
                       commitSelection([card.instanceId]);
@@ -1054,15 +1374,17 @@ export function PlayPage() {
                   key={player.id}
                   className="btn-quiet"
                   type="button"
-                  onClick={() =>
+                  onClick={() => {
+                    snapshotSpecial(redirectId, false);
                     void send('game:attackRespond', {
                       action: 'redirect',
                       instanceId: redirectId,
                       targetId: player.id,
                     }).then((ok) => {
                       if (ok) setRedirectId(null);
-                    })
-                  }
+                      launchSpecialFlight(ok);
+                    });
+                  }}
                 >
                   {player.nickname}
                 </button>
@@ -1079,6 +1401,18 @@ export function PlayPage() {
       {motionOn && flyer ? (
         <DrawFlightOverlay from={flyer.from} to={flyer.to} active={flyerOn} />
       ) : null}
+      {motionOn
+        ? playFlights.map((flight) => (
+            <DrawFlightOverlay
+              key={flight.id}
+              from={flight.from}
+              to={flight.to}
+              active={flight.active}
+              {...(flight.face === null ? {} : { face: flight.face })}
+              flipToBack={flight.flipToBack}
+            />
+          ))
+        : null}
       <dialog
         ref={rulesRef}
         className="w-[min(40rem,calc(100%-2rem))] rounded-2xl border border-white/10 bg-table p-6 text-ink"

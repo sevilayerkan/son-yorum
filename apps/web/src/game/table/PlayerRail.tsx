@@ -44,13 +44,14 @@ export function PlayerRail({ seats, connected }: { seats: SeatCard[]; connected:
     .filter((seat) => seat.status === 'finished' && seat.rank !== null)
     .sort((a, b) => (a.rank ?? 0) - (b.rank ?? 0));
   return (
-    <aside className="order-2 flex min-w-0 gap-2 overflow-x-auto border-b border-white/10 bg-surface p-3 lg:order-none lg:flex-col lg:overflow-y-auto lg:border-r lg:border-b-0">
+    <aside className="order-2 flex min-w-0 gap-2 overflow-x-auto overflow-y-hidden border-b border-white/10 bg-surface p-3 lg:order-none lg:min-h-0 lg:flex-col lg:overflow-x-hidden lg:overflow-y-auto lg:border-r lg:border-b-0">
       <h2 className="sr-only">Oyuncular</h2>
       {seats.map((seat) => {
         const labels = chips(seat, !connected);
         return (
           <div
             key={seat.id}
+            data-seat-id={seat.id}
             className={`flex min-w-44 shrink-0 items-center gap-2 rounded-xl bg-elevated p-2 lg:min-w-0 ${seat.turn ? 'ring-2 ring-accent' : ''} ${seat.target ? 'ring-2 ring-attack' : ''}`}
           >
             <span

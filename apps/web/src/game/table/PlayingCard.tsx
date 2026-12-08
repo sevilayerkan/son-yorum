@@ -15,38 +15,52 @@ export function CardFace({
   effectId,
   title,
   body,
+  compact = false,
 }: {
   kind: 'comment' | 'special';
-  effectId?: SpecialEffectId;
+  effectId?: SpecialEffectId | undefined;
   title: string;
   body: string;
+  compact?: boolean | undefined;
 }) {
   const family = cardFamily(kind, effectId);
   const comment = kind === 'comment';
   return (
     <span
-      className={`relative flex h-full w-full flex-col overflow-hidden rounded-xl border-2 border-white/30 text-ink shadow-md ${FACE[family]}`}
+      className={`relative flex h-full w-full min-h-0 flex-col overflow-hidden rounded-xl border-2 border-white/30 text-ink shadow-md ${FACE[family]}`}
     >
       <span className="pointer-events-none absolute inset-1 rounded-lg border border-white/25" />
-      <span className="flex items-center justify-between px-2 pt-1.5 text-[10px] font-semibold tracking-wide">
+      <span
+        className={`flex shrink-0 items-center justify-between font-semibold tracking-wide ${compact ? 'px-1.5 pt-1 text-[8px]' : 'px-2 pt-1.5 text-[10px]'}`}
+      >
         <CardMark markId={cardMarkId(kind, effectId)} />
         <span>{FAMILY_LABEL[family]}</span>
       </span>
       {comment ? null : (
-        <span className="grid flex-1 place-items-center py-1">
-          <span className="scale-[2.4]">
+        <span className={`grid min-h-0 flex-1 place-items-center ${compact ? 'py-0' : 'py-1'}`}>
+          <span className={compact ? 'scale-[1.15]' : 'scale-[2.4]'}>
             <CardMark markId={cardMarkId(kind, effectId)} />
           </span>
         </span>
       )}
-      <span className={`flex flex-col px-2 pb-2 ${comment ? 'flex-1 justify-center' : ''}`}>
+      <span
+        className={`flex min-h-0 shrink-0 flex-col ${compact ? 'px-1.5 pb-1' : 'px-2 pb-2'} ${comment ? 'flex-1 justify-center' : ''}`}
+      >
         <span
-          className={`block font-semibold leading-snug ${comment ? 'line-clamp-6 text-sm' : 'line-clamp-2 text-sm'}`}
+          className={`block font-semibold leading-snug ${
+            comment
+              ? 'line-clamp-6 text-sm'
+              : compact
+                ? 'line-clamp-2 text-[10px]'
+                : 'line-clamp-2 text-sm'
+          }`}
         >
           {title}
         </span>
         {!comment && body.length > 0 ? (
-          <span className="mt-0.5 block line-clamp-2 text-[10px] leading-snug text-ink/90">
+          <span
+            className={`mt-0.5 block line-clamp-2 leading-snug text-ink/90 ${compact ? 'text-[8px]' : 'text-[10px]'}`}
+          >
             {body}
           </span>
         ) : null}
@@ -89,7 +103,7 @@ export function PlayingCard({
       aria-label={spoken}
       onClick={onClick}
       style={style}
-      className={`hand-card relative h-44 w-36 shrink-0 rounded-xl hover:z-30 focus-visible:z-30 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${selected ? 'z-20 ring-2 ring-accent' : ''} ${arriving ? 'draw-arriving' : quiet ? 'opacity-40' : ''}`}
+      className={`hand-card relative h-44 w-36 shrink-0 rounded-xl hover:z-30 focus-visible:z-30 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${selected ? 'z-20 ring-2 ring-accent' : ''} ${arriving ? 'draw-arriving' : ''} ${quiet && !arriving ? 'is-quiet' : ''}`}
     >
       <CardFace
         kind={kind}

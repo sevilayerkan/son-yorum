@@ -38,7 +38,8 @@
   max-width: 100%;
   justify-content: safe center;
   overflow-x: auto;
-  padding: 0.75rem 0.25rem 0.5rem;
+  overflow-y: hidden;
+  padding: 1.4rem 0.25rem 0.75rem;
 }
 
 .hand-fan > * + * {
@@ -51,14 +52,20 @@
   }
 }
 
-[data-motion='on'] .hand-card {
-  transform: rotate(calc(var(--fan) * 1deg));
-  transition: transform 180ms;
+.hand-card.is-quiet {
+  cursor: default;
+  opacity: 0.7;
 }
 
-[data-motion='on'] .hand-card:hover,
-[data-motion='on'] .hand-card:focus-visible {
+[data-motion='on'] .hand-card {
+  transform: rotate(calc(var(--fan) * 1deg));
+  transition: transform 180ms ease;
+}
+
+[data-motion='on'] .hand-card:not(.is-quiet):not(.draw-arriving):hover,
+[data-motion='on'] .hand-card:not(.is-quiet):not(.draw-arriving):focus-visible {
   transform: rotate(0deg) translateY(-1.15rem) scale(1.08);
+  z-index: 30;
 }
 
 [data-motion='on'] .pile-face {
@@ -87,6 +94,36 @@
 
 [data-motion='on'] .draw-flight-card {
   transition: transform 420ms ease;
+}
+
+.play-flight-3d {
+  perspective: 900px;
+}
+
+.play-flight-flip {
+  position: relative;
+  height: 100%;
+  width: 100%;
+  transform-style: preserve-3d;
+}
+
+[data-motion='on'] .play-flight-flip {
+  transition: transform 420ms ease;
+}
+
+[data-motion='on'] .play-flight-flip.is-flipped {
+  transform: rotateY(180deg);
+}
+
+.play-flight-front,
+.play-flight-back {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+}
+
+.play-flight-back {
+  transform: rotateY(180deg);
 }
 
 @keyframes card-in {

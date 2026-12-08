@@ -96,7 +96,7 @@ Görsel katman yeniden sade, işlevsel masa deneyimi sunan eski tabandadır. Kar
 - Kart yüzleri aile rengi, çerçeve ve simgeyle ayrılır; 17 özel kart için birbirinden özgün kompozisyon/desen sistemi yoktur.
 - Markalı arka yüz vardır; ön ve arka yüzlerin oran ve yüzey dili bütünüyle ortaklaştırılmış değildir.
 - El yelpazesi basit ve sabit aralıklıdır; konteyner genişliğini ölçüp overlap/açı/ölçek uyarlamaz. Büyük eller yatay scroll oluşturur.
-- Gönüllü çekimde kart, onaylı başarıdan sonra çekme destesinden ele 420ms uçar; oynama hâlâ toast ve pile giriş animasyonudur, elden masaya fiziksel hareket yoktur.
+- Gönüllü çekimde kart, onaylı başarıdan sonra çekme destesinden ele 420ms uçar; oynanan özel kart ve kilitlenen yorum da elden merkez alana 420ms uçar, yorum yüzü gizlenir.
 - Reveal animasyonu tek yüzü `rotateY(90deg)` başlangıcından açar; gerçek arka-yüz/ön-yüz flip modeli yoktur.
 - Saldırı ve savunma için ayrı görsel efekt/rota/impact yoktur.
 - Faz rozeti ve izinli eylem düğmeleri var; ancak mobil aksiyon alanı sabit değildir.
@@ -213,7 +213,7 @@ Bu sıra öneridir; hiçbir aşama kullanıcı onayı olmadan uygulanmamalıdır
 
 ### Aşama 3 — Hareket ve efektler
 
-1. Çekme destesi → el ve el → masa kart hareketlerini state geçişlerinden türet.
+1. Çekme destesi → el uygulandı; el → masa özel kart ve gizli yorum gönderimi uygulandı. Saldırı efektleri, kazanan kutlaması ve yorum reveal animasyonu yok.
 2. Gerçek kart back/front flip ve kademeli yorum reveal uygula.
 3. Linç/Viral oldu, Linç Savar, Mavi tik, yön değişimi ve kazanan için farklı fakat kısa efektler ekle.
 4. Reconnect sırasında geçmiş animasyonların tekrar oynamamasını ve reduced-motion eşdeğerini koru.
