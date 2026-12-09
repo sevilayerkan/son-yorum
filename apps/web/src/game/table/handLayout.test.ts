@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
   CARD_WIDTH_PX,
@@ -6,33 +7,56 @@ import {
   HAND_DOCK_CLASS,
   handGeometry,
   MIN_STEP_PX,
+  NATURAL_STEP_PX,
   WINNER_CONTROL_CLASS,
 } from './handLayout.js';
 
+const VIEWPORTS = [360, 390, 768, 1024, 1175, 1440, 1920];
+const HANDS = [1, 5, 6, 7, 8, 12, 20, 30];
+
 describe('handGeometry', () => {
-  it.each([1, 6, 12, 20, 30])('keeps card width readable for %i cards', (count) => {
-    for (const width of [360, 390, 768, 1024, 1440]) {
+  it.each(HANDS)('keeps card width readable for %i cards', (count) => {
+    for (const width of VIEWPORTS) {
       const layout = handGeometry(count, width);
       expect(layout.cardWidthPx).toBe(CARD_WIDTH_PX);
       expect(layout.stepPx).toBeGreaterThanOrEqual(MIN_STEP_PX);
+      expect(layout.stepPx).toBeLessThanOrEqual(NATURAL_STEP_PX);
       expect(layout.liftPx).toBeGreaterThan(0);
+      if (layout.stepPx >= CARD_WIDTH_PX) expect(layout.scroll).toBe(false);
     }
   });
 
-  it('stays spacious for a small hand and scrolls a crowded phone hand', () => {
+  it('lays six and seven cards side by side on a desktop hand', () => {
+    for (const count of [6, 7]) {
+      for (const width of [1175, 1440, 1920]) {
+        const layout = handGeometry(count, width);
+        expect(layout.stepPx).toBe(NATURAL_STEP_PX);
+        expect(layout.scroll).toBe(false);
+        expect(layout.stepPx).toBeGreaterThanOrEqual(CARD_WIDTH_PX);
+      }
+    }
+  });
+
+  it('overlaps only as the hand outgrows the container', () => {
+    const narrow = handGeometry(8, 768);
+    const wide = handGeometry(8, 1440);
+    expect(wide.stepPx).toBeGreaterThan(narrow.stepPx);
+    expect(wide.stepPx).toBe(NATURAL_STEP_PX);
+    expect(narrow.stepPx).toBeLessThan(CARD_WIDTH_PX);
+    expect(handGeometry(12, 1440).stepPx).toBeGreaterThan(handGeometry(20, 1440).stepPx);
+    expect(handGeometry(20, 1440).stepPx).toBeGreaterThanOrEqual(handGeometry(30, 1440).stepPx);
+  });
+
+  it('scrolls a phone hand instead of crushing comment text', () => {
     const single = handGeometry(1, 360);
     expect(single.edgeAngle).toBe(0);
     expect(single.scroll).toBe(false);
-    const six = handGeometry(6, 1440);
-    expect(six.scroll).toBe(false);
-    expect(six.stepPx).toBeGreaterThan(80);
-    const phone = handGeometry(6, 360);
-    expect(phone.stepPx).toBeGreaterThan(80);
+    const phone = handGeometry(7, 360);
+    expect(phone.stepPx).toBe(MIN_STEP_PX);
     expect(phone.scroll).toBe(true);
     const crowd = handGeometry(30, 360);
     expect(crowd.scroll).toBe(true);
     expect(crowd.stepPx).toBe(MIN_STEP_PX);
-    expect(handGeometry(30, 1440).cardWidthPx).toBe(CARD_WIDTH_PX);
   });
 
   it('fans around the middle and lifts a focused card', () => {
@@ -40,7 +64,7 @@ describe('handGeometry', () => {
     expect(fanDegrees(0, 6, 6)).toBeCloseTo(-6);
     expect(fanDegrees(5, 6, 6)).toBeCloseTo(6);
     expect(fanDegrees(2, 6, 6)).toBeCloseTo(-1.2);
-    expect(handGeometry(12, 768).edgeAngle).toBeLessThan(handGeometry(6, 768).edgeAngle);
+    expect(handGeometry(12, 768).edgeAngle).toBeLessThan(handGeometry(6, 1440).edgeAngle);
   });
 });
 
@@ -51,6 +75,19 @@ describe('winner controls', () => {
     expect(EVALUATION_CLASS).toContain('evaluation-board');
     expect(EVALUATION_CLASS).toContain('z-10');
     expect(HAND_DOCK_CLASS).toContain('hand-dock');
-    expect(HAND_DOCK_CLASS).toContain('overflow-y-auto');
+    expect(HAND_DOCK_CLASS).not.toContain('overflow-y');
+  });
+});
+
+describe('hand presentation', () => {
+  it('keeps inactive cards opaque and does not reserve half the screen', () => {
+    const css = readFileSync(new URL('../../index.css', import.meta.url), 'utf8');
+    const page = readFileSync(new URL('../../pages/PlayPage.tsx', import.meta.url), 'utf8');
+    const quiet = css.slice(css.indexOf('.hand-card.is-quiet'), css.indexOf('.hand-card {'));
+    expect(quiet).not.toContain('opacity');
+    expect(css).toMatch(/\.hand-card:not\(\.draw-arriving\):hover[\s\S]*?transform:/);
+    expect(css).not.toMatch(/\.hand-dock\s*\{[^}]*vh/);
+    expect(page).toContain('minmax(0,1fr)_auto');
+    expect(page).not.toContain('46vh');
   });
 });

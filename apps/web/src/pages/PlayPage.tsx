@@ -1026,7 +1026,7 @@ export function PlayPage() {
     <div
       data-motion={motionOn ? 'on' : 'off'}
       data-phase={table.phase}
-      className={`table-shell flex min-h-dvh flex-col bg-table text-ink lg:grid lg:h-dvh lg:overflow-hidden lg:grid-rows-[minmax(12rem,1fr)_minmax(16rem,46vh)] ${isOwner ? 'lg:grid-cols-[16rem_minmax(0,1fr)_18rem]' : 'lg:grid-cols-[16rem_minmax(0,1fr)]'}`}
+      className={`table-shell flex min-h-dvh flex-col bg-table text-ink lg:grid lg:h-dvh lg:overflow-hidden lg:grid-rows-[minmax(0,1fr)_auto] ${isOwner ? 'lg:grid-cols-[16rem_minmax(0,1fr)_18rem]' : 'lg:grid-cols-[16rem_minmax(0,1fr)]'}`}
     >
       {toast ? (
         <p

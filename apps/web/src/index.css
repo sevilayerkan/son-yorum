@@ -43,7 +43,6 @@
 }
 
 .hand-dock {
-  max-height: min(52vh, 28rem);
   padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
 }
 
@@ -52,9 +51,9 @@
   max-width: 100%;
   justify-content: safe center;
   overflow-x: auto;
-  overflow-y: auto;
+  overflow-y: clip;
   overscroll-behavior-x: contain;
-  padding: 1.15rem 0.25rem 0.35rem;
+  padding: 2.25rem 0.5rem 0.35rem;
   scroll-padding-inline: 0.5rem;
 }
 
@@ -65,18 +64,6 @@
 @media (min-width: 64rem) {
   .player-rail {
     max-height: none;
-  }
-
-  .hand-dock {
-    max-height: 46vh;
-  }
-
-  .table-shell[data-phase='EVALUATION'] {
-    grid-template-rows: minmax(0, 1fr) 15rem;
-  }
-
-  .table-shell[data-phase='EVALUATION'] .hand-dock {
-    max-height: 15rem;
   }
 }
 
@@ -99,7 +86,6 @@
 
 .hand-card.is-quiet {
   cursor: default;
-  opacity: 0.7;
 }
 
 .hand-card {
@@ -115,8 +101,8 @@
   transition: transform 180ms ease;
 }
 
-.hand-card:not(.is-quiet):not(.draw-arriving):hover,
-.hand-card:not(.is-quiet):not(.draw-arriving):focus-visible {
+.hand-card:not(.draw-arriving):hover,
+.hand-card:not(.draw-arriving):focus-visible {
   transform: rotate(0deg) translateY(calc(var(--hand-lift, 1.1rem) * -1.15)) scale(1.04);
   z-index: 30;
 }
