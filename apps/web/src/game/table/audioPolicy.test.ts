@@ -4,6 +4,7 @@ import {
   cueTones,
   MIN_SOUND_GAP_MS,
   PEAK_GAIN,
+  SOUND_CUES,
   soundsToPlay,
   toneSpan,
   type SoundCue,
@@ -37,6 +38,7 @@ describe('audio policy', () => {
       );
     }
     expect(signatures.size).toBe(CUES.length);
+    expect([...SOUND_CUES].sort()).toEqual([...CUES].sort());
     expect(cueTones('attack')[0]?.frequency).not.toBe(cueTones('defense')[0]?.frequency);
   });
 

@@ -31,6 +31,11 @@ export function soundUnlocked(): boolean {
   return unlocked;
 }
 
+/** Read-only. Does not create a context or play a tone. */
+export function soundContextState(): AudioContextState | 'none' {
+  return context?.state ?? 'none';
+}
+
 /** Short original tones. No music and no external files. */
 export function playCue(cue: SoundCue, volume: number, dedupeKey = cue): void {
   if (!unlocked || volume <= 0) return;

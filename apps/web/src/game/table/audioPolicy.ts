@@ -63,6 +63,9 @@ const TONES: Record<SoundCue, readonly ToneStep[]> = {
   ],
 };
 
+/** Every cue the game can play, taken from the tone table. */
+export const SOUND_CUES = Object.keys(TONES) as SoundCue[];
+
 export function cueTones(cue: SoundCue): readonly ToneStep[] {
   return TONES[cue];
 }

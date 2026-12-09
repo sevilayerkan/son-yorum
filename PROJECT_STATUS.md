@@ -1,5 +1,19 @@
 # Son Yorum! proje durum raporu
 
+## El düzeni (9 Aralık 2026)
+
+Üç ayrı neden vardı. Yedi ve daha kalabalık eller, sığsalar bile adım 72 px ile sıkıştırılıyordu; kartlar ortaya yığılıyor, alttaki yazı görünüyordu. Oynanamayan kartın tamamı %70 saydamdı. Masaüstü el satırı `46vh` ile ayrıldığı için panel yüksekliği karttan bağımsız büyüyor, çekme ve atık destesi orta sütunda kesiliyordu.
+
+Adım artık kabın genişliğinden gelir. Kartlar sığıyorsa aralarında 12 px boşluk kalır ve satır daha da açılmaz. Sığmayan el, adımı 96 px’e kadar indirir; daha sıkışık el yatay kayar. Kart genişliği 144 px’dir. Oynanamayan kart opak kalır, imleci değişir ve açıklaması açılır; yasadışı oyun yine reddedilir. Üzerine gelmek dönüşümle kartı öne alır, komşuların yerini değiştirmez. El satırı içeriği kadar yüksektir. Açıklama hâlâ sabit katmandadır ve panel boyunu değiştirmez.
+
+Canlı masa `BRR4B3`, elde 6 kart. 1176 px genişlikte adım 156 px, panel 255 px, çekme destesi görünür, dikey kaydırma yoktu. Aynı ölçüler 1440×900 ve 1920×1080 için de geçti; 1920’de grup 936 px kaldı, satır iki yana gerilmedi. 768×1024 adımı 115 px oldu ve yatay kaydırma gerekmedi. 360×800 ve 390×844 adımı 96 px oldu, el yatay kaydı, sayfa yatay taşmadı. Bora’da oynanamayan Takipten çık kartının opaklığı 1’di, tıklama kartı oynatmadı, açıklama açıldı, olay listesi yoktu. Animasyon kapanınca opaklık ve panel yüksekliği değişmedi. Açıklama açıkken panel 255 px kaldı.
+
+1024×768 oda sahibi düzeninde çekme destesinin alt kenarı orta sütunu yaklaşık 19 px aştı; sütun 87 px kaydı. Aynı ölçüde normal oyuncunun destesi tam görünüyordu. 1175×750 oda sahibinde deste tam, orta sütun 35 px kaydı.
+
+Tarayıcıda kurulmayanlar: 1, 5, 7, 8, 12, 20 ve 30 kart, saldırı penceresi ve değerlendirme. Bu el boyutları birim testindedir. Pencere küçük olduğu için ekran görüntüsü alınamadı.
+
+Beş kapı geçti. Testler 30 dosya, 191 test. Web 87 (14 dosya). Derleme `index-DTl4wmnt.js` 548.68 kB (gzip 165.00 kB) ve `index-DyHzEq7X.css` 31.31 kB (gzip 7.03 kB). Parça uyarısı duruyor. Oyun kuralı değişmedi.
+
 ## Kart açıklaması (9 Aralık 2026)
 
 Kartın üzerine gelince çıkan açıklama, el panelinin içinde normal akışta duran bir paragraftı. Metin belirince panelin yüksekliği, masa ızgarası ve kartların yeri değişiyor; panel dikey kaydırma çubuğu açabiliyordu.

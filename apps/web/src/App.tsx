@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, type ReactNode } from 'react';
 import {
   BrowserRouter,
   Link,
@@ -27,6 +27,16 @@ import { PrivacyPage } from './pages/PrivacyPage';
 import { ResultsPage } from './pages/ResultsPage';
 import { RulesPage } from './pages/RulesPage';
 import { TermsPage } from './pages/TermsPage';
+
+const SoundLabPage = import.meta.env.DEV
+  ? lazy(() =>
+      import('./pages/dev/SoundLabPage').then((module) => ({ default: module.SoundLabPage })),
+    )
+  : null;
+
+function ConnectedApp({ children }: { children: ReactNode }) {
+  return <GameProvider>{children}</GameProvider>;
+}
 
 function RoomGate({ children }: { children: ReactNode }) {
   const { code } = useParams();
@@ -89,9 +99,27 @@ function RoomLayout() {
 
 export function App() {
   return (
-    <GameProvider>
-      <BrowserRouter>
-        <Routes>
+    <BrowserRouter>
+      <Routes>
+        {SoundLabPage ? (
+          <Route
+            path="/dev/sounds"
+            element={
+              <Suspense
+                fallback={<p className="p-8 text-neutral-300">Ses laboratuvarı açılıyor…</p>}
+              >
+                <SoundLabPage />
+              </Suspense>
+            }
+          />
+        ) : null}
+        <Route
+          element={
+            <ConnectedApp>
+              <Outlet />
+            </ConnectedApp>
+          }
+        >
           <Route path="/" element={<HomePage />} />
           <Route path="/rules" element={<RulesPage />} />
           <Route path="/cards" element={<CardsPage />} />
@@ -109,8 +137,8 @@ export function App() {
             <Route path="results" element={<ResultsPage />} />
           </Route>
           <Route path="*" element={<NotFoundPage />} />
-        </Routes>
-      </BrowserRouter>
-    </GameProvider>
+        </Route>
+      </Routes>
+    </BrowserRouter>
   );
 }
