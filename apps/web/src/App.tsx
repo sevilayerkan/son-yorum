@@ -34,6 +34,12 @@ const SoundLabPage = import.meta.env.DEV
     )
   : null;
 
+const GameFeelPage = import.meta.env.DEV
+  ? lazy(() =>
+      import('./pages/dev/GameFeelPage').then((module) => ({ default: module.GameFeelPage })),
+    )
+  : null;
+
 function ConnectedApp({ children }: { children: ReactNode }) {
   return <GameProvider>{children}</GameProvider>;
 }
@@ -109,6 +115,18 @@ export function App() {
                 fallback={<p className="p-8 text-neutral-300">Ses laboratuvarı açılıyor…</p>}
               >
                 <SoundLabPage />
+              </Suspense>
+            }
+          />
+        ) : null}
+        {GameFeelPage ? (
+          <Route
+            path="/dev/game-feel"
+            element={
+              <Suspense
+                fallback={<p className="p-8 text-neutral-300">Oyun hissi laboratuvarı açılıyor…</p>}
+              >
+                <GameFeelPage />
               </Suspense>
             }
           />

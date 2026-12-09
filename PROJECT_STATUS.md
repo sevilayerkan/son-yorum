@@ -1,5 +1,19 @@
 # Son Yorum! proje durum raporu
 
+## Oyun hissi laboratuvarı (10 Aralık 2026)
+
+Geliştirme sayfası `/dev/game-feel`. Üç oyunculu yerel masa, üretim bileşenlerini kullanır: `DealLayer`, `DrawFlightOverlay`, `RevealBoard`, `PlayerRail`, `TweetPost`, `Piles`, `PlayingCard`, `planTableVisuals`, `planDeal`, `reportVisual`, `soundsToPlay` ve `playCue`. Ses laboratuvarındaki `useSoundBench` burada da durur. Rota `import.meta.env.DEV` içinde tembel yüklenir ve `GameProvider` dışındadır. Site menüsünde bağlantı yoktur.
+
+Önizlemeler: Açılış dağıtımı, Tek kart çekme, Çoklu kart çekme, Yorum gönderme, Yorumların açılması, Özel kart, Linç, Viral oldu, Saldırı yığılması, Linç Savar, Saldırı cezası, Kart değişimi, Kart aktarımı, Tweet değişimi, Yön değişimi, Son Yorum, Son Yorum ihbarı, Tur kazananı, Oyuncu bitişi, Oyun sonu. Planlayıcının ayrıca ürettiği Mavi tik ve Başa sabitle atışı da listelenir. Her satırda Hareket, Ses ve İkisi vardır. Yorum gönderme, tweet değişimi ve oyuncu bitişinde üretim sesi yoktur; Ses kapalıdır.
+
+Kontroller: sıfırlama, animasyon, ses, azaltılmış hareket, el boyu, masa genişliği, ana ses düzeyi, tümünü durdur, hızlı olay, üst üste olay ve AudioContext durumu. Düzey kaydı oyunun saklanan tercihini yazmaz.
+
+Tarayıcıda `http://localhost:5173/dev/game-feel` açıldı. Üç koltuk ve altı kart vardı. Açılış 18 dağıtma kartı kurdu. Jestten sonra AudioContext “Çalışıyor” oldu. `:3001` isteği yoktu. Tek çekiş uçuşu dönüştü. Yorum hareketi, açılma (Ada, Bora, Cem), Linç (“Linç +2. Zincir +2.”, Cem nabzı ve Hedef), yön (“Yön ters.”), oyun sonu (“Oyun bitti.”) ve üst üste olay çalıştı. Azaltılmış harekette `data-motion` kapandı ve dağıtma kartı kurulmadı. Yalnız ses, uçuş kurmadan bildirimi güncelledi. Durdurma “Çalan sesler durduruldu.” yazdı. Sıfırlama “Önizleme sıfırlandı.” yazdı. Düzey 0.4 oldu; kayıtlı tercih 1.0 kaldı. 12 kart ve 360 px masa kabında adım 96 px oldu. 360 px görünür alanda oyuncu şeridi satır, elde 6 kart, adım 96 px oldu. Sayfa taşması 4 px kaldı.
+
+Birim testi bütün senaryoların üretim olayını ve her görsel türü doğrular. Tarayıcıda tek tek basılmayanlar: çoklu çekme, özel kart, Viral oldu, yığılma, Linç Savar, ceza, değişim, aktarım, tweet, Son Yorum, ihbar, tur kazananı, oyuncu bitişi, Mavi tik, Başa sabitle, hızlı olay, hızlı tekrar, üst üste çal ve sessize alma. Masa genişliği kabı daraltır; şeridin satır ya da sütun olması tarayıcı genişliğine bağlıdır. Bu sayfa çok oyunculu olayı, yeniden bağlamayı ve otoriter kuralı kanıtlamaz.
+
+Üretim paketinde `/dev/game-feel`, `/dev/sounds`, “Oyun hissi laboratuvarı” ve “Ses laboratuvarı” yok. Beş kapı geçti. Testler 33 dosya, 205 test. Web 101 (17 dosya). Derleme `index-C2lAlc1I.js` 554.78 kB (gzip 166.77 kB) ve `index-CoSTD6ht.css` 32.67 kB (gzip 7.29 kB). Parça uyarısı duruyor. Sunucu `dist/index.js` 219.87 kB. Oyun kuralı, sözleşme, katalog ve kalıcılık değişmedi.
+
 ## Oyun araç çubuğu (9 Aralık 2026)
 
 Üst şerit `flex-wrap` idi. Animasyon, ses, ses düzeyi, Kurallar ve Ayrıl aynı satırda durmuyordu. 360×800 ölçüsünde kontroller iki sağa yaslı satıra bölündü ve şerit 140 px oldu. 1024×768 oda sahibi düzeninde orta sütun 480 px’e indi; Ayrıl tek başına ikinci satıra düştü, şerit yine 140 px oldu. 768×1024 ölçüsünde beş kontrol geniş bir şerit kaplıyordu.

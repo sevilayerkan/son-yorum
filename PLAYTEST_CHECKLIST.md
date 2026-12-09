@@ -95,6 +95,20 @@ Her kart bir normal hamledir. Saldırı yanıtı normal sırayı harcamaz.
 - Ayarlardan Animasyon ve Ses kapatılınca masa oynanır kalır. Ses düzeyi kaydı durur.
 - 360 px genişlikte tweet, oyuncular ve el kaydırılarak erişilir. Sayfa yatay kaymaz. Olay listesi yalnız oda sahibindedir.
 
+## Geliştirme önizlemesi
+
+`/dev/game-feel` yalnız geliştirme derlemesindedir. Üretim menüsünde ve üretim paketinde yoktur. Yerel üç oyunculu masadır. Sunucu, oda ve yeniden bağlanma gerektirmez. Buradaki görüntü çok oyunculu olayın, yeniden bağlanmanın veya otoriter kuralın kanıtı değildir.
+
+Her satır Hareket, Ses veya İkisi ile tekrarlanır. Sıfırla, animasyon, ses, azaltılmış hareket, el boyu, masa genişliği, ses düzeyi, tümünü durdur, hızlı olay ve üst üste olay vardır. AudioContext durumu yazılır. Yorum gönderme, tweet değişimi ve oyuncu bitişinde oyun ses çalmaz.
+
+- Açılış dağıtımı, tek ve çoklu kart çekme, yorum gönderme, yorumların açılması
+- Özel kart, Linç, Viral oldu, saldırı yığılması, Linç Savar, saldırı cezası
+- Kart değişimi, kart aktarımı, tweet değişimi, yön değişimi
+- Son Yorum, başarılı Son Yorum ihbarı, tur kazananı, oyuncu bitişi, oyun sonu
+- Ayrıca Mavi tik ve Başa sabitle atışı
+
+10 Aralık 2026 kontrolü: sayfa açıldı, dağıtma 18 kart kurdu, çekiş uçtu, yorum açıldı, Linç hedefi vurgulandı, yön tersine döndü, oyun sonu yazısı geldi. Azaltılmış harekette dağıtma kartı kurulmadı. Ses düzeyi 0.4 oldu ve kayıtlı tercih değişmedi. 360 px görünür alanda şerit satır oldu. Üretim paketinde sayfa metni yoktu. Çoklu çekme, özel kart, Viral oldu, yığılma, Linç Savar, ceza, değişim, aktarım, tweet, Son Yorum, ihbar, kazanan, bitiş, Mavi tik ve sabitleme bu turda tarayıcıda tek tek basılmadı; olayları birim testindedir.
+
 ## Hata bildirimi
 
 Kısa bir not yeter. Mümkünse şunları yaz:
