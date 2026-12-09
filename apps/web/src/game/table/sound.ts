@@ -1,49 +1,75 @@
-import type { FeelCue } from './feel';
+import { allowSound, cueTones, PEAK_GAIN, type SoundCue } from './audioPolicy.js';
 
 let context: AudioContext | null = null;
+let unlocked = false;
+const recent = new Map<string, number>();
 
 function audio(): AudioContext | null {
-  if (typeof window === 'undefined') return null;
-  context ??= new AudioContext();
+  if (!unlocked || typeof window === 'undefined') return null;
+  if (context) return context;
+  if (typeof AudioContext === 'undefined') return null;
+  try {
+    context = new AudioContext();
+  } catch {
+    context = null;
+  }
   return context;
 }
 
-/** Unlocks audio after a click. Browsers ignore sound before a gesture. */
+/** Unlocks audio after a gesture. Browsers ignore sound before that. */
 export function unlockSound(): void {
-  const ctx = audio();
-  if (ctx?.state === 'suspended') void ctx.resume();
+  unlocked = true;
+  try {
+    const ctx = audio();
+    if (ctx?.state === 'suspended') void ctx.resume().catch(() => undefined);
+  } catch {
+    context = null;
+  }
+}
+
+export function soundUnlocked(): boolean {
+  return unlocked;
 }
 
 /** Short original tones. No music and no external files. */
-export function playCue(cue: FeelCue, volume: number): void {
-  if (volume <= 0) return;
-  const ctx = audio();
+export function playCue(cue: SoundCue, volume: number, dedupeKey = cue): void {
+  if (!unlocked || volume <= 0) return;
+  if (!allowSound(recent, dedupeKey, performance.now())) return;
+  let ctx: AudioContext | null;
+  try {
+    ctx = audio();
+  } catch {
+    ctx = null;
+  }
   if (!ctx) return;
+  const peak = Math.min(Math.max(volume, 0), 1) * PEAK_GAIN;
   const now = ctx.currentTime;
-  const notes: number[] =
-    cue === 'attack'
-      ? [196, 146]
-      : cue === 'winner'
-        ? [523, 659, 784]
-        : cue === 'reveal'
-          ? [440, 554]
-          : cue === 'direction'
-            ? [330, 494]
-            : cue === 'draw'
-              ? [392]
-              : [494];
-  notes.forEach((frequency, index) => {
+  for (const tone of cueTones(cue)) {
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
-    osc.type = cue === 'attack' ? 'sawtooth' : 'triangle';
-    osc.frequency.value = frequency;
-    const start = now + index * 0.09;
+    osc.type = tone.type;
+    osc.frequency.value = tone.frequency;
+    const start = now + tone.at;
+    const end = start + tone.dur;
     gain.gain.setValueAtTime(0.0001, start);
-    gain.gain.exponentialRampToValueAtTime(Math.min(volume, 1) * 0.08, start + 0.02);
-    gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.18);
+    gain.gain.exponentialRampToValueAtTime(Math.max(peak, 0.0002), start + 0.015);
+    gain.gain.exponentialRampToValueAtTime(0.0001, end);
     osc.connect(gain);
     gain.connect(ctx.destination);
     osc.start(start);
-    osc.stop(start + 0.2);
-  });
+    osc.stop(end + 0.02);
+    osc.onended = () => {
+      osc.disconnect();
+      gain.disconnect();
+    };
+  }
+}
+
+/** Drops the context when sound is turned off. */
+export function releaseSound(): void {
+  const current = context;
+  context = null;
+  recent.clear();
+  if (current === null) return;
+  void current.close().catch(() => undefined);
 }

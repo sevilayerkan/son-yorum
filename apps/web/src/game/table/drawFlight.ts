@@ -1,5 +1,13 @@
 export const DRAW_FLIGHT_MS = 420;
 
+/** Large draws animate a few cards and show the real total. */
+export const DRAW_BATCH_LIMIT = 3;
+
+export function representativeDraw(count: number): { shown: number; total: number } {
+  const total = Math.max(0, Math.floor(count));
+  return { shown: Math.min(DRAW_BATCH_LIMIT, total), total };
+}
+
 export interface FlightBox {
   left: number;
   top: number;

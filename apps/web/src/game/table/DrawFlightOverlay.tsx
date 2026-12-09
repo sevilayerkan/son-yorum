@@ -11,12 +11,14 @@ export function DrawFlightOverlay({
   active,
   face = null,
   flipToBack = false,
+  badge = null,
 }: {
   from: FlightBox;
   to: FlightBox;
   active: boolean;
   face?: FlightFace | null;
   flipToBack?: boolean;
+  badge?: number | null;
 }) {
   const style: CSSProperties = {
     left: from.left,
@@ -50,6 +52,11 @@ export function DrawFlightOverlay({
       ) : (
         (faceNode ?? <CardBack />)
       )}
+      {badge !== null && badge > 1 ? (
+        <span className="absolute -top-2 -right-2 z-10 grid h-6 min-w-6 place-items-center rounded-full bg-accent px-1 text-xs font-semibold text-table">
+          {badge}
+        </span>
+      ) : null}
     </div>
   );
 }

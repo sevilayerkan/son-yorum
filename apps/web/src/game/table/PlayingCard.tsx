@@ -148,7 +148,7 @@ export function PlayingCard({
         onClick();
       }}
       style={style}
-      className={`hand-card relative h-44 w-36 shrink-0 rounded-xl hover:z-30 focus-visible:z-30 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${selected ? 'z-20 ring-2 ring-accent' : ''} ${arriving ? 'draw-arriving' : ''} ${quiet && !arriving ? 'is-quiet' : ''}`}
+      className={`hand-card relative h-44 w-36 shrink-0 rounded-xl hover:z-30 focus-visible:z-30 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${selected ? 'is-picked z-20 ring-2 ring-accent' : ''} ${arriving ? 'draw-arriving' : ''} ${quiet && !arriving ? 'is-quiet' : ''}`}
     >
       <CardFace
         kind={kind}

@@ -1,5 +1,72 @@
 # Son Yorum! proje durum raporu
 
+## Oyun hissi (9 Aralık 2026)
+
+Sunum katmanı genişletildi. Motor kuralları, kart etkileri, katalog, deste örneklemesi, soket sözleşmesi, projeksiyon ve kalıcılık şeması değişmedi. Katalog 156 tweet ve 427 yorumdur. 17 özel kart türü ve 60 kopya duruyor. Her maç 240 benzersiz yorum ve 60 özel kart kullanır. Açılış eli 5 yorum ve 1 özel karttır.
+
+Animasyonlar onaylı state değişiminden türer. Aynı olay kimliği ikinci kez oynatılmaz. Yenileme ve ilk snapshot geçmiş hareketi tekrarlamaz. Dağıtma, lobi veya bitişten oyuna geçişi gören istemcide bir kez oynar. Rövanş uçuş kuyruğunu, nabızları ve görülen olay kümesini temizler. `prefers-reduced-motion` ve Animasyon anahtarı hareketi kapatınca etiketler, saldırı bandı ve açık kart yüzleri kalır. Komutlar animasyonu beklemez.
+
+Eklenen sunum:
+
+- Açılış dağıtımı çekme destesinden koltuklara gider. Üç ve dört kişide altı kartın hepsi kısa aralıklarla uçar. Daha kalabalık odada oyuncu başına tek kapalı kart ve “6” sayısı vardır. Süre 600–1200 ms aralığına sıkıştırılır.
+- Çekme, ceza çekişi, yorum, özel kart, yenileme kartı, atık ve çoklu çekiş mevcut uçuşu kullanır. Çoklu çekişte en fazla üç temsilci kart ve toplam sayı vardır. Süre 420 ms’dir.
+- Değerlendirmede yorumlar markalı arka yüzden kısa aralıklarla döner. Kazanan düğmeleri çevirme kutusunun dışındadır. Yeniden bağlanan istemci açık yüzü animasyonsuz görür.
+- Linç hedefe kısa vurgu ve “+2” yazar. Viral oldu “+4” yazar. Zincir toplamı tek bantta durur. Linç Savar bandı kaldırır. Mavi tik, Engelle ve Gölge ban mevcut durum çiplerini kısa nabızla işaretler.
+- DM kutusu, Takipten çık, Hesap çalındı ve Edit kapalı kart hareketidir. Flood, Klavye delikanlısı ve Başa sabitle kendi kartının kapalı uçuşunu kullanır. Retweet etiketi açık hafızadaki etki adını yazar.
+- Gündem değişti eski tweeti çıkarıp yenisini sokar. Sıradan tweet geçişi daha kısadır ve sırayı bekletmez. U dönüşü mevcut yön yazısını oynatır; masa dönmez.
+- El tam bir karta inince mevcut Son Yorum düğmesi bir kez vurgulanır. Çağrı süresi, sunucunun yayımladığı en yakın süre açık bir Son Yorum bekleyişiyse düğmede görünür. Başarılı ihbar kapalı kart ve “2 kart” sayısıyla ayrılır.
+- Tur kazananı ve bitiren oyuncu kısa vurgu alır. Sonuç ekranı kısa bir girişle açılır. Konfeti yoktur.
+- El genişliği ve kart sayısına göre yelpaze adımı, açısı ve kaydırması değişir. Kart genişliği 144 px’de kalır. Altı ve daha az kart sıkıştırılmaz; dar ekranda elin içi yatay kayar. Seçilen kart yükselir. Uzun basış kartı oynatmaz.
+- Ses isteğe bağlıdır ve varsayılan kapalıdır. On bir kısa sentez işareti vardır. Ses düzeyi 0–1 aralığında, adım 0.1, yerel olarak saklanır. Aynı adımda en fazla iki farklı işaret çalar. İşaret, kullanıcı hareketinden önce çalmaz.
+
+Yerleşim: masa kabuğu yatay taşmayı keser ve güvenli alan boşluğunu kullanır. Masaüstünde el paneli en fazla %46 görünür yüksekliktir. Değerlendirmede el satırı 15 rem’e iner ve açık yorumlar tweetin üstünde durur. Kazanan düğmeleri `z-10` taşır. Diyalog `dvh` ve güvenli alanla sınırlıdır. Oyuncu şeridi dar ekranda yatay kayar. Olay listesi yalnız oda sahibindedir.
+
+Erişilebilirlik: hareket kapanınca statik gölge, bant ve toast kalır. Anlam yalnız renge, harekete veya sese bağlı değildir. Odak halkası durur. Uçuş katmanları işaretçi olayını almaz. Canlı bölgeler mevcut durum ve uyarılarla sınırlıdır.
+
+Değişen dosyalar:
+
+- `apps/web/src/pages/PlayPage.tsx`, `ResultsPage.tsx`, `App.tsx`, `index.css`
+- `apps/web/src/game/table/motion.ts`, `dealWitness.ts`, `DealLayer.tsx`, `RevealBoard.tsx`
+- `audioPolicy.ts`, `prefs.ts`, `handLayout.ts`, `sound.ts`
+- `drawFlight.ts`, `playFlight.ts`, `DrawFlightOverlay.tsx`
+- `PlayerRail.tsx`, `Piles.tsx`, `PlayingCard.tsx`, `TweetPost.tsx`
+- Bu dosyaların testleri: `motion`, `dealWitness`, `audioPolicy`, `prefs`, `handLayout`, `drawFlight`, `playFlight`
+
+9 Aralık 2026 doğrulaması, PostgreSQL ayaktayken (`son-yorum-postgres-1`, `127.0.0.1:5432`):
+
+| Komut | Sonuç |
+|---|---|
+| `pnpm format:check` | Geçti. |
+| `pnpm lint` | Geçti. |
+| `pnpm typecheck` | Geçti. engine, content, shared, server, web. |
+| `pnpm test` | Geçti. 29 dosya, 179 test. Engine 46 (6 dosya), server 41 (7), web 75 (13), shared 10 (2), content 7 (1). |
+| `pnpm build` | Geçti. |
+
+Paket boyutları, katalog doğrulamasındaki derlemeye göre:
+
+| Parça | Önce | Sonra |
+|---|---|---|
+| Web JS | `index-CJQMIl4C.js` 526.41 kB, gzip 158.21 kB | `index-DsOtz0JF.js` 546.64 kB, gzip 164.36 kB |
+| Web CSS | `index-CaQZUkN9.css` 27.93 kB, gzip 6.24 kB | `index-D-l2JSfA.css` 31.28 kB, gzip 7.02 kB |
+| Sunucu | `dist/index.js` 219.58 kB | `dist/index.js` 219.87 kB |
+
+500 kB parça uyarısı duruyor. `chunkSizeWarningLimit` yükseltilmedi. JS artışı yaklaşık 20.2 kB, gzip 6.2 kB. CSS artışı yaklaşık 3.4 kB, gzip 0.8 kB.
+
+Tarayıcı dumanı, `http://localhost:5173`, oda `BRR4B3`, üç sekme (Ada sahip, Bora, Cem):
+
+- Üç oyuncu onaylandı ve oyun `Sıra` fazında açıldı. Herkes kendi 5 yorumunu ve 1 özel kartını yüzü açık gördü. Diğer eller “6 kart” olarak kapalıydı.
+- Olay listesi yalnız Ada’daydı. Bora ve Cem’in ağacında “Olaylar” yoktu.
+- Ses kapalı, ses düzeyi 0.5 ve Animasyon açık geldi. Animasyon kapanınca `data-motion` `off` oldu; kartlar ve Çek durdu.
+- Ada sayfayı yenileyince dağıtma yazısı geri gelmedi. Eli ve sıra duruyordu.
+- Ada, Bora ve Cem birer yorum oynadı. Bora, Ada’nın yorum metnini görmedi. Değerlendirmede üç sahip adı ve üç “Bu yorum kazansın” düğmesi çıktı. İki düğme el ile çakışmadan görünürdü. Üçüncüsü orta sütunun kaydırmasıyla tam olarak sütunun içine geldi. Seçim değerlendirmeyi kapattı ve kaybeden Ada’ya yeni bir özel kart geldi.
+- 360×740 ölçümünde sayfa genişliği 360 px idi. Elin içi 336 px görünür alanda 917 px içerik kaydırdı. Kart yazısı okunuyordu. Tweet, oyuncular, Çek ve olay listesi kaydırılarak erişildi.
+
+Doğrulanmayan tarayıcı senaryoları: dağıtma uçuşunun kendisi, saldırı zinciri ve Linç Savar, kart takası, Son Yorum çağrısı ve ihbarı, rövanş, sesin duyulması, animasyonların kapalıyken bir turun oynanması, 390 / 768 / 1024 / 1440 px, 8 ve 16 oyuncu, 20 ve 30 kartlık el. Bunlar birim testlerde hesaplandı; tarayıcıda geçildi sayılmadı.
+
+Sınırlar: `noteTargetId` açık projeksiyonda her zaman boştur. Topluluk notunun dönüşü koltuk hedefi olmadan, kapalı bir hareket ve yazıyla gösterilir. Son Yorum geri sayımı ayrı bir saat değildir; açık bekleyiş varken sunucunun yayımladığı en yakın süre yazılır. Ceza çekişi, saldırı kaybolup önceki hedefin eli büyüyünce “Saldırı cezası” olarak etiketlenir. Başka çoklu çekişler neden uydurmadan “N kart çekildi” der.
+
+Elle deneme listesi `PLAYTEST_CHECKLIST.md` içindeki “Oyun hissi” bölümündedir.
+
 ## Ek tweet (9 Aralık 2026)
 
 `tweet_156` eklendi. Etiket `absurd`. Metin olduğu gibi duruyor. Katalog 156 tweet ve 427 yorumdur. Özel kartlar ve oyun kuralları değişmedi. Tweet etiketlerinden `absurd` 26 oldu.

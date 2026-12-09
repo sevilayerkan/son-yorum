@@ -19,6 +19,7 @@ export interface PlayFlight {
   face: FlightFace | null;
   flipToBack: boolean;
   continueToDiscard: boolean;
+  badge: number | null;
 }
 
 export interface SelectionSeat {
@@ -117,6 +118,15 @@ export function reservedHiddenIds(
   if (selection.floodId !== null) ids.push(selection.floodId);
   if (selection.pinId !== null) ids.push(selection.pinId);
   return ids;
+}
+
+/** Comment flights stay face down until the authoritative reveal. */
+export function overlayFace(
+  kind: 'comment' | 'special',
+  face: FlightFace | null,
+): FlightFace | null {
+  if (kind === 'comment') return null;
+  return face;
 }
 
 export function commentFlightIds(

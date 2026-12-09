@@ -10,6 +10,7 @@ import {
   useParams,
 } from 'react-router';
 import { GameProvider, useGame } from './game/GameContext';
+import { observeRoom } from './game/table/dealWitness';
 import { loadSession } from './game/session';
 import { AboutPage } from './pages/AboutPage';
 import { CardsPage } from './pages/CardsPage';
@@ -65,6 +66,7 @@ function RoomRedirect() {
 
   useEffect(() => {
     if (!room) return;
+    observeRoom(room.code, room.status);
     const base = `/room/${room.code}`;
     const onPlay = location.pathname.endsWith('/play');
     const onResults = location.pathname.endsWith('/results');

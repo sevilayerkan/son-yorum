@@ -1,4 +1,11 @@
-import type { GameEvent, HandCardView, SelectionStatus, SpecialEffectId } from '@son-yorum/engine';
+import type {
+  GameEvent,
+  HandCardView,
+  Phase,
+  SelectionStatus,
+  SpecialEffectId,
+} from '@son-yorum/engine';
+import type { PublicGameMessage } from '@son-yorum/shared';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { cardHelpText, unavailableReason } from '../game/cardHelp';
 import { interpretCardClick } from '../game/cardPlay';
@@ -9,6 +16,8 @@ import { describeEvent, effectName, phaseName } from '../game/labels';
 import { selectionDraftFromServer } from '../game/selectionDraft';
 import { ActivityLog } from '../game/table/ActivityLog';
 import { CARD_BLURB } from '../game/table/cardVisual';
+import { DealLayer } from '../game/table/DealLayer';
+import { consumeDeal, markDealPlayed } from '../game/table/dealWitness';
 import { DrawFlightOverlay } from '../game/table/DrawFlightOverlay';
 import {
   boxFromRect,
@@ -17,14 +26,38 @@ import {
   isUsableBox,
   type FlightBox,
 } from '../game/table/drawFlight';
+import { fanDegrees, HAND_DOCK_CLASS, handGeometry } from '../game/table/handLayout';
+import {
+  acceptVisuals,
+  callCountdownLabel,
+  planDeal,
+  planTableVisuals,
+  primaryLabel,
+  publicWinningContent,
+  pulseFrom,
+  reportVisual,
+  shouldResetSeen,
+  type PulseKind,
+  type RevealedSnap,
+  type TableSnap,
+} from '../game/table/motion';
+import {
+  oncePerIncident,
+  readPrefs,
+  writePrefs,
+  type PrefStorage,
+  type TablePrefs,
+} from '../game/table/prefs';
 import {
   CARD_FLIGHT_MS,
   commentFlightIds,
   lockedSubmitCount,
   newlyLockedPlayerIds,
+  overlayFace,
   pileSizedBox,
   reservedHiddenIds,
   selectionStatusMap,
+  unlockedPlayerIds,
   visibleFanCards,
   specialDiscardAfterPlay,
   specialGoesToDiscard,
@@ -32,12 +65,13 @@ import {
   type FlightFace,
   type PlayFlight,
 } from '../game/table/playFlight';
-import { cueLabel, feelCues, type FeelCue, type PublicSnap } from '../game/table/feel';
 import { phaseNotice } from '../game/table/phaseNotice';
 import { PlayerRail, type SeatCard } from '../game/table/PlayerRail';
 import { Piles } from '../game/table/Piles';
-import { CardFace, PlayingCard } from '../game/table/PlayingCard';
-import { playCue, unlockSound } from '../game/table/sound';
+import { PlayingCard } from '../game/table/PlayingCard';
+import { RevealBoard } from '../game/table/RevealBoard';
+import { soundsToPlay } from '../game/table/audioPolicy';
+import { playCue, releaseSound, unlockSound } from '../game/table/sound';
 import { TweetPost } from '../game/table/TweetPost';
 import { RulesContent } from '../site/RulesContent';
 import { CARD_DETAILS } from '../site/cardDetails';
@@ -57,6 +91,64 @@ function seatFlightBox(playerId: string): FlightBox | null {
 
 function createPlayFlight(partial: Omit<PlayFlight, 'id' | 'active'>): PlayFlight {
   return { ...partial, id: crypto.randomUUID(), active: false };
+}
+
+function safeStore(kind: 'local' | 'session'): PrefStorage | null {
+  try {
+    return kind === 'local' ? localStorage : sessionStorage;
+  } catch {
+    return null;
+  }
+}
+
+function loadPrefs(): TablePrefs {
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  return readPrefs(safeStore('local'), safeStore('session'), reduced);
+}
+
+function rememberPrefs(prefs: TablePrefs): void {
+  writePrefs([safeStore('local'), safeStore('session')], prefs);
+}
+
+function toSnap(table: PublicGameMessage): TableSnap {
+  return {
+    version: table.version,
+    phase: table.phase,
+    round: table.round,
+    tweetContentId: table.tweetContentId,
+    direction: table.direction,
+    attack: table.pendingAttack
+      ? {
+          initiatorId: table.pendingAttack.initiatorId,
+          targetId: table.pendingAttack.targetId,
+          total: table.pendingAttack.total,
+          latest: table.pendingAttack.latestAttack,
+        }
+      : null,
+    winnerId: table.lastRoundResult?.winnerId ?? null,
+    winningCommentId: table.lastRoundResult?.commentInstanceId ?? null,
+    lastEffect: table.lastEffect,
+    retweetMemory: table.retweetMemory,
+    discardCount: table.discardPileCount,
+    drawCount: table.drawPileCount,
+    pinPlayerId: table.pendingPinPlayerId,
+    seats: table.players.map((player) => ({
+      id: player.id,
+      handCount: player.handCount,
+      selectionStatus: player.selectionStatus,
+      lastCall: player.lastCall,
+      status: player.status,
+      rank: player.rank,
+    })),
+    statuses: table.statuses,
+    revealed: table.revealedEntries.map((entry) => ({
+      playerId: entry.playerId,
+      cards: entry.cards.map((card) => ({
+        instanceId: card.instanceId,
+        contentId: card.contentId,
+      })),
+    })),
+  };
 }
 
 export function PlayPage() {
@@ -80,17 +172,25 @@ export function PlayPage() {
   const [pinId, setPinId] = useState<string | null>(null);
   const [choiceTarget, setChoiceTarget] = useState<string | null>(null);
   const [choiceCards, setChoiceCards] = useState<string[]>([]);
-  const [motionOn, setMotionOn] = useState(() => {
-    const stored = sessionStorage.getItem('son-yorum:motion');
-    if (stored === 'on') return true;
-    if (stored === 'off') return false;
-    return !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  });
-  const [soundOn, setSoundOn] = useState(() => sessionStorage.getItem('son-yorum:sound') === 'on');
-  const [volume, setVolume] = useState(0.5);
+  const [prefs] = useState(loadPrefs);
+  const [motionOn, setMotionOn] = useState(prefs.motionOn);
+  const [soundOn, setSoundOn] = useState(prefs.soundOn);
+  const [volume, setVolume] = useState(prefs.volume);
   const [toast, setToast] = useState<string | null>(null);
-  const [liveCue, setLiveCue] = useState<FeelCue | null>(null);
-  const snapRef = useRef<PublicSnap | null>(null);
+  const [pulse, setPulse] = useState<{ ids: string[]; kind: PulseKind } | null>(null);
+  const [deal, setDeal] = useState<ReturnType<typeof planDeal> | null>(null);
+  const [revealMotion, setRevealMotion] = useState(false);
+  const [tweetMotion, setTweetMotion] = useState(false);
+  const [leavingTweet, setLeavingTweet] = useState<string | null>(null);
+  const [directionTick, setDirectionTick] = useState(0);
+  const [winnerFlash, setWinnerFlash] = useState(false);
+  const [lastPop, setLastPop] = useState(false);
+  const [fanWidth, setFanWidth] = useState(360);
+  const fanRef = useRef<HTMLDivElement>(null);
+  const seenVisual = useRef(new Set<string>());
+  const revealedRef = useRef<RevealedSnap[]>([]);
+  const reportHint = useRef<string | null>(null);
+  const snapRef = useRef<TableSnap | null>(null);
   const seenEvents = useRef<GameEvent[] | null>(null);
   const draftRound = useRef<number | null>(null);
   const serverSelectionKey = useRef<string | null>(null);
@@ -113,7 +213,7 @@ export function PlayPage() {
   const publicPlayRef = useRef<{
     version: number;
     round: number;
-    phase: PublicSnap['phase'];
+    phase: Phase;
     statuses: Map<string, SelectionStatus | null>;
     handCounts: { id: string; handCount: number }[];
     lastEffect: SpecialEffectId | null;
@@ -123,17 +223,23 @@ export function PlayPage() {
   const playConnectedRef = useRef(true);
   const [drawNonce, setDrawNonce] = useState(0);
   const [arrivingIds, setArrivingIds] = useState<string[]>([]);
-  const [flyer, setFlyer] = useState<{ from: FlightBox; to: FlightBox } | null>(null);
+  const [flyer, setFlyer] = useState<{ from: FlightBox; to: FlightBox; total: number } | null>(
+    null,
+  );
   const [flyerOn, setFlyerOn] = useState(false);
   const [playFlights, setPlayFlights] = useState<PlayFlight[]>([]);
 
   const selectionKey = JSON.stringify(hand?.selection ?? null);
 
-  const announce = (cue: FeelCue): void => {
-    setLiveCue(cue);
-    setToast(cueLabel(cue));
-    if (soundOn) playCue(cue, volume);
-  };
+  useEffect(() => {
+    const unlock = (): void => {
+      unlockSound();
+    };
+    window.addEventListener('pointerdown', unlock);
+    return () => {
+      window.removeEventListener('pointerdown', unlock);
+    };
+  }, []);
 
   useEffect(() => {
     const timer = window.setInterval(() => {
@@ -146,58 +252,250 @@ export function PlayPage() {
 
   useEffect(() => {
     if (table === null) return;
-    const next: PublicSnap = {
-      version: table.version,
-      phase: table.phase,
-      tweetContentId: table.tweetContentId,
-      direction: table.direction,
-      attackTotal: table.pendingAttack?.total ?? null,
-      winnerId: table.lastRoundResult?.winnerId ?? null,
-      lastEffect: table.lastEffect,
-    };
-    const cues = feelCues(snapRef.current, next);
+    const next = toSnap(table);
+    const prev = snapRef.current;
+    const prevRevealed = revealedRef.current;
+    if (shouldResetSeen(prev, next)) {
+      seenVisual.current = new Set();
+      drawOriginIds.current = null;
+      setPlayFlights([]);
+      setFlyer(null);
+      setFlyerOn(false);
+      setArrivingIds([]);
+      setDeal(null);
+      setPulse(null);
+      setRevealMotion(false);
+    }
+    let planned = planTableVisuals(prev, next);
+    const hinted = reportHint.current;
+    if (hinted !== null) {
+      reportHint.current = null;
+      planned = [...planned, reportVisual(hinted, next.version)];
+    }
+    const accepted = acceptVisuals(seenVisual.current, planned);
+    seenVisual.current = accepted.seen;
     snapRef.current = next;
-    const cue = cues.at(-1);
-    if (!cue) return;
-    if (motionOn) setLiveCue(cue);
-    setToast(cueLabel(cue));
-    if (soundOn) playCue(cue, volume);
-  }, [table, motionOn, soundOn, volume]);
+    revealedRef.current = next.revealed;
+    const fresh = accepted.fresh;
+    if (fresh.length === 0) return;
+    const contentId =
+      next.winnerId !== null && next.winningCommentId !== null
+        ? publicWinningContent(prevRevealed, next.winnerId, next.winningCommentId)
+        : null;
+    const label = primaryLabel(fresh);
+    if (label) {
+      setToast(
+        contentId && fresh.some((event) => event.kind === 'winner')
+          ? `${label} ${cardText(contentId)}`
+          : label,
+      );
+    }
+    if (soundOn) {
+      for (const cue of soundsToPlay(
+        fresh.flatMap((event) => (event.sound ? [event.sound] : [])),
+      )) {
+        playCue(cue, volume, cue);
+      }
+    }
+    const nextPulse = pulseFrom(fresh);
+    if (nextPulse) setPulse(nextPulse);
+    if (fresh.some((event) => event.kind === 'reveal')) setRevealMotion(motionOn);
+    else if (next.phase !== 'EVALUATION') setRevealMotion(false);
+    if (fresh.some((event) => event.kind === 'tweet')) {
+      setTweetMotion(true);
+      setLeavingTweet(motionOn && prev?.tweetContentId ? cardText(prev.tweetContentId) : null);
+    }
+    if (fresh.some((event) => event.kind === 'direction')) setDirectionTick((value) => value + 1);
+    if (fresh.some((event) => event.kind === 'winner')) setWinnerFlash(true);
+    if (!motionOn) return;
+    const dealEvent = fresh.find((event) => event.kind === 'deal');
+    if (dealEvent && markDealPlayed(dealEvent.id) && room) {
+      const localIndex = Math.max(
+        0,
+        table.players.findIndex((player) => player.id === room.selfId),
+      );
+      setDeal(planDeal(table.players.length, localIndex));
+    }
+    const remote = fresh.filter(
+      (event) =>
+        event.kind === 'draw' && event.playerId !== null && event.playerId !== room?.selfId,
+    );
+    if (remote.length > 0) {
+      const pile = elementBox(drawPileRef.current);
+      const flights: PlayFlight[] = [];
+      for (const event of remote) {
+        if (event.playerId === null || pile === null) continue;
+        const seat = seatFlightBox(event.playerId);
+        if (seat === null) continue;
+        const shown = event.shown ?? 1;
+        for (let index = 0; index < shown; index += 1) {
+          flights.push(
+            createPlayFlight({
+              kind: 'comment',
+              from: { ...pile, left: pile.left + index * 10 },
+              to: seat,
+              face: null,
+              flipToBack: false,
+              continueToDiscard: false,
+              badge: index === 0 ? event.count : null,
+            }),
+          );
+        }
+      }
+      if (flights.length > 0) setPlayFlights((current) => [...current, ...flights]);
+    }
+    if (
+      prev !== null &&
+      next.lastEffect === 'trend' &&
+      next.tweetContentId !== prev.tweetContentId
+    ) {
+      const submit = elementBox(submitRef.current);
+      const returns: PlayFlight[] = [];
+      for (const playerId of unlockedPlayerIds(
+        selectionStatusMap(prev.seats),
+        selectionStatusMap(next.seats),
+      ).slice(0, 4)) {
+        const seat = seatFlightBox(playerId);
+        if (submit === null || seat === null) continue;
+        returns.push(
+          createPlayFlight({
+            kind: 'comment',
+            from: pileSizedBox(submit),
+            to: seat,
+            face: null,
+            flipToBack: false,
+            continueToDiscard: false,
+            badge: null,
+          }),
+        );
+      }
+      if (returns.length > 0) setPlayFlights((current) => [...current, ...returns]);
+    }
+  }, [motionOn, room, soundOn, table, volume]);
 
   useEffect(() => {
     const prior = seenEvents.current;
     seenEvents.current = events;
-    if (prior === null) return;
+    if (prior === null || table === null) return;
     const fresh = freshHostEvents(prior, events);
-    if (fresh.some((event) => event.type === 'attackShielded')) {
-      setToast('Linç Savar zinciri iptal etti.');
-      if (soundOn) playCue('direction', volume);
-    } else if (fresh.some((event) => event.type === 'handsSwapped')) {
-      setToast('Eller değişti.');
+    for (const event of fresh) {
+      if (event.type !== 'lastReported' || !event.correct) continue;
+      const visual = reportVisual(event.targetId, table.version);
+      const accepted = acceptVisuals(seenVisual.current, [visual]);
+      seenVisual.current = accepted.seen;
+      if (accepted.fresh.length === 0) continue;
+      setToast(visual.label);
+      if (soundOn) playCue('draw', volume, 'draw');
     }
-  }, [events, soundOn, volume]);
+  }, [events, soundOn, table, volume]);
 
   useEffect(() => {
     if (toast === null) return;
     const timer = window.setTimeout(() => {
       setToast(null);
-      setLiveCue(null);
     }, 2400);
     return () => {
       window.clearTimeout(timer);
     };
   }, [toast]);
 
+  useEffect(() => {
+    if (!tweetMotion) return;
+    const timer = window.setTimeout(() => {
+      setTweetMotion(false);
+      setLeavingTweet(null);
+    }, 360);
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [tweetMotion]);
+
+  useEffect(() => {
+    if (!winnerFlash) return;
+    const timer = window.setTimeout(() => {
+      setWinnerFlash(false);
+    }, 1200);
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [winnerFlash]);
+
+  useEffect(() => {
+    if (pulse === null) return;
+    const timer = window.setTimeout(() => {
+      setPulse(null);
+    }, 700);
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [pulse]);
+
+  useEffect(() => {
+    if (deal === null) return;
+    const timer = window.setTimeout(() => {
+      setDeal(null);
+    }, deal.durationMs);
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [deal]);
+
+  useEffect(() => {
+    if (table === null || room === null || table.phase !== 'TURN') return;
+    let alive = true;
+    const timer = window.setTimeout(() => {
+      if (!alive || !consumeDeal(room.code)) return;
+      const id = `deal:${table.round}:${table.version}`;
+      if (!markDealPlayed(id)) return;
+      setToast('Kartlar dağıtıldı.');
+      if (soundOn) playCue('deal', volume, 'deal');
+      if (!motionOn) return;
+      const localIndex = Math.max(
+        0,
+        table.players.findIndex((player) => player.id === room.selfId),
+      );
+      setDeal(planDeal(table.players.length, localIndex));
+    }, 50);
+    return () => {
+      alive = false;
+      window.clearTimeout(timer);
+    };
+  }, [motionOn, room, soundOn, table, volume]);
+
+  useLayoutEffect(() => {
+    const node = fanRef.current;
+    if (node === null) return;
+    const measure = (): void => {
+      setFanWidth((current) => (current === node.clientWidth ? current : node.clientWidth));
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(node);
+    return () => {
+      observer.disconnect();
+    };
+  }, [hand?.hand.length, table?.phase]);
+
   /* eslint-disable react-hooks/set-state-in-effect -- Hide the arriving card and start the FLIP overlay before paint. */
   useLayoutEffect(() => {
+    if (hand === null) return;
+    const nextIds = hand.hand.map((card) => card.instanceId);
+    const replaced =
+      drawOriginIds.current !== null &&
+      drawOriginIds.current.length > 0 &&
+      nextIds.length > 0 &&
+      drawOriginIds.current.every((id) => !nextIds.includes(id));
     if (!motionOn) {
+      drawOriginIds.current = nextIds;
       setArrivingIds((current) => (current.length === 0 ? current : []));
       setFlyer(null);
       setFlyerOn(false);
       return;
     }
-    if (drawNonce === 0 || hand === null || flownNonce.current === drawNonce) return;
-    const nextIds = hand.hand.map((card) => card.instanceId);
+    if (drawOriginIds.current === null || replaced) {
+      drawOriginIds.current = nextIds;
+      return;
+    }
     const flyIds = drawnInstanceIds(drawOriginIds.current, nextIds);
     if (flyIds.length === 0) return;
     const pile = drawPileRef.current;
@@ -210,7 +508,7 @@ export function PlayPage() {
     flownNonce.current = drawNonce;
     drawOriginIds.current = nextIds;
     setArrivingIds(flyIds);
-    setFlyer({ from, to });
+    setFlyer({ from, to, total: flyIds.length });
     setFlyerOn(false);
   }, [drawNonce, hand, motionOn]);
   /* eslint-enable react-hooks/set-state-in-effect */
@@ -353,6 +651,7 @@ export function PlayPage() {
           face: null,
           flipToBack: false,
           continueToDiscard: false,
+          badge: null,
         }),
       );
     }
@@ -374,6 +673,7 @@ export function PlayPage() {
             },
             flipToBack: false,
             continueToDiscard: specialGoesToDiscard(table.discardPileCount > prev.discardCount),
+            badge: null,
           }),
         );
       }
@@ -424,6 +724,26 @@ export function PlayPage() {
   }, [hand, room?.selfId, selectionKey, table]);
   /* eslint-enable react-hooks/set-state-in-effect */
 
+  const callReady =
+    hand?.allowedActions.includes('callLast') === true &&
+    (table?.players.find((player) => player.id === room?.selfId)?.handCount ?? 0) === 1;
+  useEffect(() => {
+    if (!callReady || table === null || room === null) return;
+    const incident = `last:${table.round}:${room.selfId}`;
+    let alive = true;
+    const timer = window.setTimeout(() => {
+      if (!alive || !oncePerIncident(safeStore('session'), incident)) return;
+      setLastPop(true);
+      window.setTimeout(() => {
+        setLastPop(false);
+      }, 520);
+    }, 50);
+    return () => {
+      alive = false;
+      window.clearTimeout(timer);
+    };
+  }, [callReady, room, table]);
+
   if (room === null || table === null || hand === null) {
     const waiting = room?.members.find((member) => member.id === room.selfId);
     return (
@@ -464,9 +784,14 @@ export function PlayPage() {
     hand.selection,
   );
   const fanCards = visibleFanCards(hand.hand, hiddenReserved);
+  const geometry = handGeometry(Math.max(fanCards.length, 1), fanWidth);
   const isOwner = room.ownerId === me;
   const secondsLeft =
     table.deadlineAt === null ? null : Math.max(0, Math.ceil((table.deadlineAt - now) / 1000));
+  const callSeconds = callCountdownLabel(
+    table.awaiting.some((item) => item.playerId === me && item.kind === 'sonYorum'),
+    secondsLeft,
+  );
 
   const resolvedEffect = (card: HandCardView): SpecialEffectId | null => {
     if (card.effectId === undefined) return null;
@@ -514,6 +839,7 @@ export function PlayPage() {
         face: pending.face,
         flipToBack: false,
         continueToDiscard: pending.toDiscard,
+        badge: null,
       }),
     ]);
   };
@@ -526,19 +852,8 @@ export function PlayPage() {
     }
     skipRemoteCommentRef.current = true;
     pendingCommentsRef.current = ids.map((instanceId) => {
-      const card = hand.hand.find((item) => item.instanceId === instanceId);
       const el = cardElById.current.get(instanceId);
-      let face: FlightFace | null = null;
-      if (card !== undefined && card.kind === 'comment') {
-        face = { kind: 'comment', title: cardText(card.contentId), body: '' };
-      } else if (card !== undefined && card.kind === 'special') {
-        face = {
-          kind: 'special',
-          ...(card.effectId === undefined ? {} : { effectId: card.effectId }),
-          title: effectName(card.effectId ?? 'retweet'),
-          body: card.effectId === undefined ? '' : CARD_BLURB[card.effectId],
-        };
-      }
+      const face: FlightFace | null = null;
       return { instanceId, from: elementBox(el ?? null), face };
     });
   };
@@ -555,7 +870,7 @@ export function PlayPage() {
     const landing = pileSizedBox(to);
     setPlayFlights((current) => [
       ...current,
-      ...pending.flatMap((item) =>
+      ...pending.flatMap((item, index) =>
         item.from === null || !submitted.includes(item.instanceId)
           ? []
           : [
@@ -563,13 +878,68 @@ export function PlayPage() {
                 kind: 'comment',
                 from: item.from,
                 to: landing,
-                face: item.face,
-                flipToBack: item.face !== null,
+                face: overlayFace('comment', item.face),
+                flipToBack: false,
                 continueToDiscard: false,
+                badge: index === 0 && pending.length > 1 ? pending.length : null,
               }),
             ],
       ),
     ]);
+  };
+
+  const launchTransfer = (fromId: string, toId: string, bothWays: boolean): void => {
+    if (!motionOn) return;
+    const from = seatFlightBox(fromId);
+    const to = seatFlightBox(toId);
+    if (from === null || to === null) return;
+    const flights = [
+      createPlayFlight({
+        kind: 'special',
+        from,
+        to,
+        face: null,
+        flipToBack: false,
+        continueToDiscard: false,
+        badge: null,
+      }),
+    ];
+    if (bothWays) {
+      flights.push(
+        createPlayFlight({
+          kind: 'special',
+          from: to,
+          to: from,
+          face: null,
+          flipToBack: false,
+          continueToDiscard: false,
+          badge: null,
+        }),
+      );
+    }
+    setPlayFlights((current) => [...current, ...flights]);
+  };
+
+  const launchEditLeaves = (instanceIds: readonly string[]): void => {
+    if (!motionOn) return;
+    const discard = elementBox(discardPileRef.current);
+    if (discard === null) return;
+    const flights = instanceIds.flatMap((instanceId) => {
+      const from = elementBox(cardElById.current.get(instanceId) ?? null);
+      if (from === null) return [];
+      return [
+        createPlayFlight({
+          kind: 'comment',
+          from,
+          to: pileSizedBox(discard),
+          face: null,
+          flipToBack: false,
+          continueToDiscard: false,
+          badge: null,
+        }),
+      ];
+    });
+    if (flights.length > 0) setPlayFlights((current) => [...current, ...flights]);
   };
 
   const commitSelection = (instanceIds: string[]): void => {
@@ -631,7 +1001,8 @@ export function PlayPage() {
   return (
     <div
       data-motion={motionOn ? 'on' : 'off'}
-      className={`flex min-h-screen flex-col bg-table text-ink lg:grid lg:h-screen lg:overflow-hidden lg:grid-rows-[minmax(0,1fr)_minmax(0,auto)] ${isOwner ? 'lg:grid-cols-[16rem_minmax(0,1fr)_18rem]' : 'lg:grid-cols-[16rem_minmax(0,1fr)]'}`}
+      data-phase={table.phase}
+      className={`table-shell flex min-h-dvh flex-col bg-table text-ink lg:grid lg:h-dvh lg:overflow-hidden lg:grid-rows-[minmax(12rem,1fr)_minmax(16rem,46vh)] ${isOwner ? 'lg:grid-cols-[16rem_minmax(0,1fr)_18rem]' : 'lg:grid-cols-[16rem_minmax(0,1fr)]'}`}
     >
       {toast ? (
         <p
@@ -641,7 +1012,7 @@ export function PlayPage() {
           {toast}
         </p>
       ) : null}
-      <PlayerRail seats={seats} connected={connected} />
+      <PlayerRail seats={seats} connected={connected} pulse={pulse} />
 
       <main className="order-1 flex min-h-0 min-w-0 flex-col gap-3 p-4 lg:order-none lg:overflow-y-auto">
         <header className="flex flex-wrap items-center justify-between gap-2">
@@ -652,7 +1023,12 @@ export function PlayPage() {
               <span className="rounded-full bg-accent px-2 py-0.5 text-xs font-semibold text-table">
                 {phaseName(table.phase)}
               </span>
-              <span>yön {table.direction === 1 ? 'düz' : 'ters'}</span>
+              <span
+                key={`${table.direction}-${directionTick}`}
+                className={directionTick > 0 ? 'direction-tick' : ''}
+              >
+                yön {table.direction === 1 ? 'düz →' : '← ters'}
+              </span>
             </p>
             <p className="text-sm text-muted">
               {secondsLeft === null ? 'Süre yok' : `${String(secondsLeft)} sn`}
@@ -668,7 +1044,7 @@ export function PlayPage() {
               onClick={() => {
                 const next = !motionOn;
                 setMotionOn(next);
-                sessionStorage.setItem('son-yorum:motion', next ? 'on' : 'off');
+                rememberPrefs({ motionOn: next, soundOn, volume });
               }}
             >
               Animasyon
@@ -680,26 +1056,27 @@ export function PlayPage() {
               onClick={() => {
                 const next = !soundOn;
                 setSoundOn(next);
-                sessionStorage.setItem('son-yorum:sound', next ? 'on' : 'off');
+                rememberPrefs({ motionOn, soundOn: next, volume });
                 if (next) unlockSound();
+                else releaseSound();
               }}
             >
               Ses
             </button>
-            {soundOn ? (
-              <input
-                className="w-20"
-                type="range"
-                min="0"
-                max="1"
-                step="0.1"
-                value={volume}
-                aria-label="Ses düzeyi"
-                onChange={(event) => {
-                  setVolume(Number(event.target.value));
-                }}
-              />
-            ) : null}
+            <input
+              className="w-20"
+              type="range"
+              min="0"
+              max="1"
+              step="0.1"
+              value={volume}
+              aria-label="Ses düzeyi"
+              onChange={(event) => {
+                const next = Number(event.target.value);
+                setVolume(next);
+                rememberPrefs({ motionOn, soundOn, volume: next });
+              }}
+            />
             <button
               className="btn-quiet"
               type="button"
@@ -762,13 +1139,33 @@ export function PlayPage() {
               ))
           : null}
 
-        <div className={motionOn && liveCue === 'tweet' ? 'tweet-swap' : ''}>
+        {table.revealedEntries.length > 0 ? (
+          <RevealBoard
+            entries={table.revealedEntries}
+            animate={motionOn && revealMotion}
+            nameOf={nameOf}
+            textOf={cardText}
+            canChoose={allowed.has('chooseWinner')}
+            winningPlayerId={table.lastRoundResult?.winnerId ?? null}
+            onChoose={(commentInstanceId) => {
+              void send('game:chooseWinner', { commentInstanceId });
+            }}
+          />
+        ) : null}
+
+        <div>
+          {leavingTweet !== null ? (
+            <p className="tweet-leave mb-2 text-sm text-muted" aria-hidden="true">
+              {leavingTweet}
+            </p>
+          ) : null}
           <TweetPost
             text={table.tweetContentId ? cardText(table.tweetContentId) : 'Tweet yok'}
             round={table.round}
+            entering={motionOn && tweetMotion}
           />
         </div>
-        <div className={motionOn && (liveCue === 'play' || liveCue === 'deal') ? 'pile-face' : ''}>
+        <div>
           <Piles
             drawCount={table.drawPileCount}
             discardCount={table.discardPileCount}
@@ -782,11 +1179,14 @@ export function PlayPage() {
 
         {table.pendingAttack ? (
           <p
-            className={`rounded-xl border border-attack bg-elevated p-3 text-center text-sm ${motionOn && liveCue === 'attack' ? 'pile-face' : ''}`}
+            className="rounded-xl border border-attack bg-elevated p-3 text-center text-sm"
+            role="status"
           >
             Saldırı: {nameOf(table.pendingAttack.initiatorId)} →{' '}
-            {nameOf(table.pendingAttack.targetId)} (+
-            {table.pendingAttack.total})
+            {nameOf(table.pendingAttack.targetId)} ·{' '}
+            {table.pendingAttack.latestAttack === 'attack_four' ? 'Viral oldu' : 'Linç'} +
+            {table.pendingAttack.latestAttack === 'attack_four' ? 4 : 2} · zincir +
+            {table.pendingAttack.total}
           </p>
         ) : null}
 
@@ -796,68 +1196,8 @@ export function PlayPage() {
           </p>
         ) : null}
 
-        {table.revealedEntries.length > 0 ? (
-          <div
-            className={`grid gap-3 sm:grid-cols-2 ${motionOn && liveCue === 'reveal' ? 'reveal-in' : ''}`}
-          >
-            {table.revealedEntries.map((entry) => (
-              <article key={entry.playerId} className="rounded-xl bg-surface p-3">
-                <p className="mb-2 text-sm font-semibold">{nameOf(entry.playerId)}</p>
-                <div className="flex flex-wrap gap-2">
-                  {entry.keyboardText ? (
-                    <div className="h-44 w-36">
-                      <CardFace
-                        kind="special"
-                        effectId="keyboard"
-                        title="Klavye delikanlısı"
-                        body={entry.keyboardText}
-                      />
-                    </div>
-                  ) : null}
-                  {entry.cards.map((card) => (
-                    <div key={card.instanceId} className="h-44 w-36">
-                      <CardFace kind="comment" title={cardText(card.contentId)} body="" />
-                    </div>
-                  ))}
-                </div>
-                <p className="mt-2 text-xs text-muted">
-                  {entry.flood ? 'Flood · ' : ''}
-                  {entry.pinned ? 'Sabitlendi' : ''}
-                </p>
-                {allowed.has('chooseWinner')
-                  ? entry.cards.map((card) => (
-                      <button
-                        key={card.instanceId}
-                        className="btn-play mt-2 px-3 py-1"
-                        type="button"
-                        onClick={() => {
-                          void send('game:chooseWinner', { commentInstanceId: card.instanceId });
-                        }}
-                      >
-                        Bu yorum kazansın
-                      </button>
-                    ))
-                  : null}
-                {allowed.has('chooseWinner') && entry.keyboardId ? (
-                  <button
-                    className="btn-play mt-2 px-3 py-1"
-                    type="button"
-                    onClick={() => {
-                      void send('game:chooseWinner', { commentInstanceId: entry.keyboardId ?? '' });
-                    }}
-                  >
-                    Bu yazı kazansın
-                  </button>
-                ) : null}
-              </article>
-            ))}
-          </div>
-        ) : null}
-
         {table.lastRoundResult ? (
-          <p
-            className={`text-center text-sm text-ink ${motionOn && liveCue === 'winner' ? 'pile-face' : ''}`}
-          >
+          <p className={`text-center text-sm text-ink ${winnerFlash ? 'winner-line' : ''}`}>
             Son tur:{' '}
             {table.lastRoundResult.winnerId
               ? `${nameOf(table.lastRoundResult.winnerId)} kazandı`
@@ -868,9 +1208,7 @@ export function PlayPage() {
 
       {isOwner ? <ActivityLog lines={events.map((event) => describeEvent(event, nameOf))} /> : null}
 
-      <section
-        className={`order-4 min-h-0 min-w-0 overflow-x-hidden overflow-y-auto border-t border-white/10 bg-surface p-3 ${isOwner ? 'lg:col-span-3' : 'lg:col-span-2'}`}
-      >
+      <section className={`${HAND_DOCK_CLASS} ${isOwner ? 'lg:col-span-3' : 'lg:col-span-2'}`}>
         {notice ? (
           <p
             className="mb-2 rounded-xl border border-attack px-3 py-2 text-sm text-ink"
@@ -979,10 +1317,23 @@ export function PlayPage() {
                   const payload: { targetId?: string; cardIds?: string[] } = {};
                   if (choiceTarget) payload.targetId = choiceTarget;
                   if (choiceCards.length > 0) payload.cardIds = choiceCards;
+                  const choiceKind = table.openChoice?.kind;
+                  const choiceEffect = table.openChoice?.effect;
+                  const target = choiceTarget;
+                  const edited = choiceKind === 'edit' ? [...choiceCards] : [];
                   void send('game:confirmChoice', payload).then((ok) => {
                     if (!ok) return;
                     setChoiceTarget(null);
                     setChoiceCards([]);
+                    if (choiceKind === 'edit') launchEditLeaves(edited);
+                    if (
+                      target !== null &&
+                      (choiceEffect === 'dm' ||
+                        choiceEffect === 'hacked' ||
+                        choiceEffect === 'unfollow')
+                    ) {
+                      launchTransfer(me, target, choiceEffect !== 'unfollow');
+                    }
                   });
                 }}
               >
@@ -1017,8 +1368,6 @@ export function PlayPage() {
                 const origin = hand.hand.map((card) => card.instanceId);
                 void send('game:draw', {}).then((ok) => {
                   if (!ok) return;
-                  announce('draw');
-                  if (!motionOn) return;
                   drawOriginIds.current = origin;
                   setDrawNonce((n) => n + 1);
                 });
@@ -1063,13 +1412,13 @@ export function PlayPage() {
           ) : null}
           {allowed.has('callLast') ? (
             <button
-              className="btn-play"
+              className={`btn-play ${callReady ? 'last-call' : ''} ${lastPop ? 'last-call-pop' : ''}`}
               type="button"
               onClick={() => {
                 void send('game:callLast', {});
               }}
             >
-              Son Yorum!
+              Son Yorum!{callSeconds ? ` · ${callSeconds}` : ''}
             </button>
           ) : null}
           {allowed.has('reportLast') ? (
@@ -1110,8 +1459,9 @@ export function PlayPage() {
                     className="btn-quiet"
                     type="button"
                     onClick={() => {
-                      void send('game:reportLast', { targetId: player.id }).then(() => {
+                      void send('game:reportLast', { targetId: player.id }).then((ok) => {
                         setReporting(false);
+                        if (ok) reportHint.current = player.id;
                       });
                     }}
                   >
@@ -1122,7 +1472,15 @@ export function PlayPage() {
           </div>
         ) : null}
 
-        <div className="hand-fan">
+        <div
+          ref={fanRef}
+          data-hand-fan=""
+          className="hand-fan"
+          style={{
+            ['--hand-step' as string]: `${geometry.stepPx}px`,
+            ['--hand-lift' as string]: `${geometry.liftPx}px`,
+          }}
+        >
           {fanCards.map((card, index) => {
             const playable = hand.playableSpecialIds.includes(card.instanceId);
             const selected =
@@ -1169,7 +1527,6 @@ export function PlayPage() {
               (card.effectId === 'flood' ||
                 card.effectId === 'pin' ||
                 card.effectId === 'keyboard');
-            const spread = fanCards.length > 8 ? 1.5 : 3;
             const mine = table.players.find((player) => player.id === me);
             const copied =
               card.effectId === 'retweet'
@@ -1207,7 +1564,7 @@ export function PlayPage() {
                 spoken={spoken}
                 selected={selected}
                 quiet={!selectionTool && !choosingCards && action.kind === 'ignore'}
-                fan={(index - (fanCards.length - 1) / 2) * spread}
+                fan={fanDegrees(index, fanCards.length, geometry.edgeAngle)}
                 arriving={arrivingIds.includes(card.instanceId)}
                 help={help}
                 onInspect={setCardHelp}
@@ -1253,9 +1610,27 @@ export function PlayPage() {
                   switch (action.kind) {
                     case 'exchange':
                       return;
-                    case 'pin-discard':
-                      void send('game:pinDiscard', { instanceId: card.instanceId });
+                    case 'pin-discard': {
+                      const from = elementBox(cardElById.current.get(card.instanceId) ?? null);
+                      void send('game:pinDiscard', { instanceId: card.instanceId }).then((ok) => {
+                        if (!ok || !motionOn || from === null) return;
+                        const discard = elementBox(discardPileRef.current);
+                        if (discard === null) return;
+                        setPlayFlights((current) => [
+                          ...current,
+                          createPlayFlight({
+                            kind: 'comment',
+                            from,
+                            to: pileSizedBox(discard),
+                            face: null,
+                            flipToBack: false,
+                            continueToDiscard: false,
+                            badge: null,
+                          }),
+                        ]);
+                      });
                       return;
+                    }
                     case 'reselect':
                       return;
                     case 'redirect':
@@ -1343,9 +1718,17 @@ export function PlayPage() {
           <p className="mt-2 text-sm">Başa sabitle kazandın: atacağın karta bas.</p>
         ) : null}
       </section>
-      {motionOn && flyer ? (
-        <DrawFlightOverlay from={flyer.from} to={flyer.to} active={flyerOn} />
-      ) : null}
+      {motionOn && flyer
+        ? Array.from({ length: Math.min(3, flyer.total) }, (_, index) => (
+            <DrawFlightOverlay
+              key={`${flyer.from.left}-${index}`}
+              from={{ ...flyer.from, left: flyer.from.left + index * 10 }}
+              to={{ ...flyer.to, left: flyer.to.left + index * 10 }}
+              active={flyerOn}
+              badge={index === 0 && flyer.total > 1 ? flyer.total : null}
+            />
+          ))
+        : null}
       {motionOn
         ? playFlights.map((flight) => (
             <DrawFlightOverlay
@@ -1353,11 +1736,15 @@ export function PlayPage() {
               from={flight.from}
               to={flight.to}
               active={flight.active}
-              {...(flight.face === null ? {} : { face: flight.face })}
+              {...(flight.face === null ? {} : { face: overlayFace(flight.kind, flight.face) })}
               flipToBack={flight.flipToBack}
+              badge={flight.badge}
             />
           ))
         : null}
+      {motionOn && deal ? (
+        <DealLayer plan={deal} playerIds={table.players.map((player) => player.id)} />
+      ) : null}
       <dialog
         ref={rulesRef}
         className="w-[min(40rem,calc(100%-2rem))] rounded-2xl border border-white/10 bg-table p-6 text-ink"

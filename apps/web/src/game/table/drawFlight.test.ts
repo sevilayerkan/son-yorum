@@ -1,16 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import {
   boxFromRect,
+  DRAW_BATCH_LIMIT,
   DRAW_FLIGHT_MS,
   drawFlightTransform,
   drawnInstanceIds,
   isUsableBox,
+  representativeDraw,
 } from './drawFlight.js';
 
 describe('DRAW_FLIGHT_MS', () => {
-  it('stays in the approved 350–500ms window', () => {
-    expect(DRAW_FLIGHT_MS).toBeGreaterThanOrEqual(350);
-    expect(DRAW_FLIGHT_MS).toBeLessThanOrEqual(500);
+  it('stays in the 250–420ms movement window', () => {
+    expect(DRAW_FLIGHT_MS).toBeGreaterThanOrEqual(250);
+    expect(DRAW_FLIGHT_MS).toBeLessThanOrEqual(420);
   });
 });
 
@@ -29,6 +31,14 @@ describe('drawnInstanceIds', () => {
 
   it('does not replay a card that was already in the origin hand', () => {
     expect(drawnInstanceIds(['a', 'b', 'c'], ['a', 'b', 'c'])).toEqual([]);
+  });
+});
+
+describe('representativeDraw', () => {
+  it('shows a short batch and keeps the authoritative total', () => {
+    expect(representativeDraw(1)).toEqual({ shown: 1, total: 1 });
+    expect(representativeDraw(8)).toEqual({ shown: DRAW_BATCH_LIMIT, total: 8 });
+    expect(DRAW_BATCH_LIMIT).toBeLessThanOrEqual(3);
   });
 });
 

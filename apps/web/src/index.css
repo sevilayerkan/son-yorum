@@ -33,22 +33,50 @@
   @apply rounded-xl border border-neutral-700 bg-neutral-900 px-3 py-2 text-neutral-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-300;
 }
 
+.table-shell {
+  overflow-x: hidden;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.player-rail {
+  max-height: 9.5rem;
+}
+
+.hand-dock {
+  max-height: min(52vh, 28rem);
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+}
+
 .hand-fan {
   display: flex;
   max-width: 100%;
   justify-content: safe center;
   overflow-x: auto;
-  overflow-y: hidden;
-  padding: 1.4rem 0.25rem 0.75rem;
+  overflow-y: auto;
+  overscroll-behavior-x: contain;
+  padding: 1.15rem 0.25rem 0.35rem;
+  scroll-padding-inline: 0.5rem;
 }
 
 .hand-fan > * + * {
-  margin-left: 0.5rem;
+  margin-left: calc(var(--hand-step, 9.5rem) - 9rem);
 }
 
 @media (min-width: 64rem) {
-  .hand-fan > * + * {
-    margin-left: -0.65rem;
+  .player-rail {
+    max-height: none;
+  }
+
+  .hand-dock {
+    max-height: 46vh;
+  }
+
+  .table-shell[data-phase='EVALUATION'] {
+    grid-template-rows: minmax(0, 1fr) 15rem;
+  }
+
+  .table-shell[data-phase='EVALUATION'] .hand-dock {
+    max-height: 15rem;
   }
 }
 
@@ -57,14 +85,22 @@
   opacity: 0.7;
 }
 
-[data-motion='on'] .hand-card {
+.hand-card {
   transform: rotate(calc(var(--fan) * 1deg));
+}
+
+.hand-card.is-picked {
+  z-index: 26;
+  transform: translateY(calc(var(--hand-lift, 1.1rem) * -1)) rotate(0deg);
+}
+
+[data-motion='on'] .hand-card {
   transition: transform 180ms ease;
 }
 
-[data-motion='on'] .hand-card:not(.is-quiet):not(.draw-arriving):hover,
-[data-motion='on'] .hand-card:not(.is-quiet):not(.draw-arriving):focus-visible {
-  transform: rotate(0deg) translateY(-1.15rem) scale(1.08);
+.hand-card:not(.is-quiet):not(.draw-arriving):hover,
+.hand-card:not(.is-quiet):not(.draw-arriving):focus-visible {
+  transform: rotate(0deg) translateY(calc(var(--hand-lift, 1.1rem) * -1.15)) scale(1.04);
   z-index: 30;
 }
 
@@ -72,12 +108,12 @@
   animation: card-in 420ms ease;
 }
 
-[data-motion='on'] .tweet-swap {
-  animation: card-in 420ms ease;
+[data-motion='on'] .tweet-enter {
+  animation: tweet-enter 320ms ease;
 }
 
-[data-motion='on'] .reveal-in {
-  animation: card-flip 520ms ease;
+[data-motion='on'] .tweet-leave {
+  animation: tweet-leave 240ms ease;
 }
 
 .draw-arriving {
@@ -137,19 +173,219 @@
   }
 }
 
-@keyframes card-flip {
+@keyframes tweet-enter {
   from {
-    transform: rotateY(90deg);
+    opacity: 0;
+    transform: translateY(8px);
   }
   to {
+    opacity: 1;
     transform: none;
   }
+}
+
+@keyframes tweet-leave {
+  from {
+    opacity: 1;
+    transform: none;
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+
+@keyframes deal-flight {
+  0% {
+    opacity: 0.2;
+    transform: translate(0, 0) scale(0.92);
+  }
+  30% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--dx), var(--dy)) scale(0.6);
+  }
+}
+
+@keyframes seat-nudge {
+  0% {
+    transform: none;
+  }
+  40% {
+    transform: translateX(6px);
+  }
+  100% {
+    transform: none;
+  }
+}
+
+@keyframes seat-nudge-strong {
+  0% {
+    transform: none;
+  }
+  35% {
+    transform: translateX(10px) scale(1.03);
+  }
+  100% {
+    transform: none;
+  }
+}
+
+@keyframes shield-pop {
+  0% {
+    box-shadow: inset 0 0 0 0 #346b99;
+  }
+  40% {
+    box-shadow: inset 0 0 0 3px #346b99;
+  }
+  100% {
+    box-shadow: inset 0 0 0 1px #346b99;
+  }
+}
+
+@keyframes last-call-pop {
+  0% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(1.06);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes results-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.deal-card {
+  position: fixed;
+  z-index: 45;
+  width: 3.25rem;
+  height: 4.5rem;
+  pointer-events: none;
+  opacity: 0;
+}
+
+[data-motion='on'] .deal-card {
+  animation-name: deal-flight;
+  animation-duration: 320ms;
+  animation-timing-function: ease;
+  animation-fill-mode: forwards;
+}
+
+.reveal-card {
+  perspective: 900px;
+}
+
+.reveal-inner {
+  position: relative;
+  height: 100%;
+  width: 100%;
+  transform-style: preserve-3d;
+}
+
+[data-motion='on'] .reveal-inner {
+  transition: transform 320ms ease;
+  transition-delay: inherit;
+}
+
+[data-motion='on'] .reveal-inner.is-flipped {
+  transform: rotateY(180deg);
+}
+
+[data-motion='on'] .reveal-inner.is-dealt {
+  animation: reveal-turn 340ms ease forwards;
+}
+
+@keyframes reveal-turn {
+  from {
+    transform: rotateY(0deg);
+  }
+  to {
+    transform: rotateY(180deg);
+  }
+}
+
+.reveal-face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+}
+
+.reveal-front {
+  transform: rotateY(180deg);
+}
+
+.seat-pulse.seat-attack,
+.seat-pulse.seat-viral {
+  box-shadow: inset 0 0 0 2px #a33e49;
+}
+
+.seat-pulse.seat-shield,
+.seat-pulse.seat-status {
+  box-shadow: inset 0 0 0 2px #346b99;
+}
+
+.seat-pulse.seat-exchange {
+  box-shadow: inset 0 0 0 2px #694b99;
+}
+
+.seat-pulse.seat-winner,
+.seat-pulse.seat-place,
+.winner-card,
+.winner-line {
+  box-shadow: inset 0 0 0 2px #b69aff;
+}
+
+[data-motion='on'] .seat-pulse.seat-attack {
+  animation: seat-nudge 280ms ease;
+}
+
+[data-motion='on'] .seat-pulse.seat-viral {
+  animation: seat-nudge-strong 320ms ease;
+}
+
+[data-motion='on'] .seat-pulse.seat-shield,
+[data-motion='on'] .seat-pulse.seat-status {
+  animation: shield-pop 360ms ease;
+}
+
+.last-call {
+  box-shadow: 0 0 0 2px #b69aff;
+}
+
+[data-motion='on'] .last-call-pop {
+  animation: last-call-pop 480ms ease 1;
+}
+
+.direction-tick {
+  display: inline-block;
+}
+
+[data-motion='on'] .direction-tick {
+  animation: seat-nudge 320ms ease;
+}
+
+[data-motion='on'] .results-enter {
+  animation: results-in 420ms ease;
 }
 
 dialog {
   color: inherit;
   margin: auto;
-  max-height: calc(100vh - 2rem);
+  max-width: calc(100vw - 1rem);
+  max-height: calc(100dvh - 1rem - env(safe-area-inset-top) - env(safe-area-inset-bottom));
   overflow: auto;
 }
 
@@ -168,5 +404,13 @@ body {
 @media (prefers-reduced-motion: reduce) {
   * {
     scroll-behavior: auto !important;
+  }
+
+  [data-motion='off'] *,
+  [data-motion='off'] *::before,
+  [data-motion='off'] *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 }

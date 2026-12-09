@@ -1,4 +1,5 @@
 import type { PlayerStatus, SelectionStatus, StatusEffectType } from '@son-yorum/engine';
+import type { PulseKind } from './motion';
 
 export interface SeatCard {
   id: string;
@@ -40,12 +41,20 @@ function chips(seat: SeatCard, socketDown: boolean): string[] {
   return labels;
 }
 
-export function PlayerRail({ seats, connected }: { seats: SeatCard[]; connected: boolean }) {
+export function PlayerRail({
+  seats,
+  connected,
+  pulse = null,
+}: {
+  seats: SeatCard[];
+  connected: boolean;
+  pulse?: { ids: readonly string[]; kind: PulseKind } | null;
+}) {
   const ranked = seats
     .filter((seat) => seat.status === 'finished' && seat.rank !== null)
     .sort((a, b) => (a.rank ?? 0) - (b.rank ?? 0));
   return (
-    <aside className="order-2 flex min-w-0 gap-2 overflow-x-auto overflow-y-hidden border-b border-white/10 bg-surface p-3 lg:order-none lg:min-h-0 lg:flex-col lg:overflow-x-hidden lg:overflow-y-auto lg:border-r lg:border-b-0">
+    <aside className="player-rail order-2 flex min-w-0 gap-2 overflow-x-auto overflow-y-hidden border-b border-white/10 bg-surface p-3 lg:order-none lg:min-h-0 lg:flex-col lg:overflow-x-hidden lg:overflow-y-auto lg:border-r lg:border-b-0">
       <h2 className="sr-only">Oyuncular</h2>
       {seats.map((seat) => {
         const labels = chips(seat, !connected);
@@ -53,7 +62,7 @@ export function PlayerRail({ seats, connected }: { seats: SeatCard[]; connected:
           <div
             key={seat.id}
             data-seat-id={seat.id}
-            className={`flex min-w-44 shrink-0 items-center gap-2 rounded-xl bg-elevated p-2 lg:min-w-0 ${seat.turn ? 'ring-2 ring-accent' : ''} ${seat.target ? 'ring-2 ring-attack' : ''}`}
+            className={`flex min-w-44 shrink-0 items-center gap-2 rounded-xl bg-elevated p-2 lg:min-w-0 ${seat.turn ? 'ring-2 ring-accent' : ''} ${seat.target ? 'ring-2 ring-attack' : ''} ${pulse?.ids.includes(seat.id) ? `seat-pulse seat-${pulse.kind}` : ''}`}
           >
             <span
               className={`grid h-9 w-9 shrink-0 place-items-center rounded-full bg-table text-sm font-semibold text-accent ${seat.turn ? 'ring-2 ring-accent' : ''}`}

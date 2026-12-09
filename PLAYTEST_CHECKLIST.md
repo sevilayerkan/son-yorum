@@ -74,12 +74,26 @@ Her kart bir normal hamledir. Saldırı yanıtı normal sırayı harcamaz.
 ## Bilinen sınırlar
 
 - Kart yüzündeki kısa yazılar durur. Etki, kategori ve neden oynanamadığı yazısı kartın dışındadır: masaüstünde üzerine gelme ve klavye odağı, mobilde uzun basış. Uzun basış kartı oynatmaz.
-- Gelişmiş animasyon ve uyarlamalı yelpaze yok. Çekme ve oynama uçuşu 420 ms’dir.
+- Kart uçuşu 420 ms’dir. Dağıtma, açılma, saldırı ve yön işaretleri kısa CSS hareketleridir. Animasyon ve ses ayarı bu tarayıcıda saklanır. Ses varsayılan kapalıdır.
 - Oda sahibi sayfayı yenileyince etkinlik listesi kayıtlı olaylardan geri gelir. Diğer oyuncular bu listeyi görmez.
 - Geçersiz ve korunan oyuncular hedef düğmesi olarak çıkmaz. Bağlantı kurulunca eski bağlantı uyarısı silinir.
 - Klavye taslağı alan odaktan çıkınca kaydolur. Odaktan çıkmadan yenilemek yazılmamış harfleri düşürebilir.
 - Eski faz oyunuyla kaydedilmiş oda bu sürümde açılmaz.
-- 9 Aralık 2026 tarayıcı kontrolü: oda XGG6JM, iki sekme, onay, Bora’nın gizli yorumu, sıra Ada’ya geçti. Kart yardımı kartın dışında kategori ve nedeni gösterdi. Oda sahibi sayfayı yenileyince olay listesi duruyordu. Üçüncü sekme açılmadı. Kazanan düğmesi el panelinin altında kalırsa orta sütunu kaydır.
+- 9 Aralık 2026 tarayıcı kontrolü: oda XGG6JM, iki sekme, onay, Bora’nın gizli yorumu, sıra Ada’ya geçti. Kart yardımı kartın dışında kategori ve nedeni gösterdi. Oda sahibi sayfayı yenileyince olay listesi duruyordu. Üçüncü sekme o kontrolde açılmadı. Sonraki üç oyunculu kontrol oda BRR4B3’tür; kazanan düğmeleri elin üstündedir, üçüncüsü orta sütunda kayar.
+
+## Oyun hissi
+
+Üç oyuncuyla aynı odada dene. Sunucu otoriterdir; animasyon bitmeden komut beklemez.
+
+- Oyun açılınca kartlar çekme destesinden koltuklara kısa bir dağıtmayla gider. Yalnız kendi kartların yüzü açık. Sayfayı yenilemek dağıtmayı tekrar oynatmaz.
+- Bir kart çek ve bir yorum oyna. Çoklu çekişte toplam sayı görünür; başkasının çektiği kartın yüzü görünmez.
+- Üç yorum kilitlenince yüzler açılır. “Bu yorum kazansın” düğmeleri el panelinin üstünde kalır. Üçüncü yorum orta sütunun içinde kaydırılarak seçilir.
+- Linç veya Viral oldu açıkken hedef, zincir toplamı ve +2 veya +4 aynı bantta durur. Linç Savar bandı kaldırır. Tepki düğmeleri yerinde kalır.
+- DM kutusu, Takipten çık ve Hesap çalındı kapalı kart hareketiyle gösterilir. Karşı tarafın kart kimliği yazılmaz.
+- Elinde tam bir kart kalınca mevcut Son Yorum düğmesi kısa süre vurgulanır. Süre metni sunucunun yayımladığı süreye bağlıdır.
+- Oda sahibi bir yorum seçince sonraki tweet kendiliğinden açılır. Oyun bitince sonuç ekranı aynı sıralama ve rövanş düğmeleriyle açılır.
+- Ayarlardan Animasyon ve Ses kapatılınca masa oynanır kalır. Ses düzeyi kaydı durur.
+- 360 px genişlikte tweet, oyuncular ve el kaydırılarak erişilir. Sayfa yatay kaymaz. Olay listesi yalnız oda sahibindedir.
 
 ## Hata bildirimi
 

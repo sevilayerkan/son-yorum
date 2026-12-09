@@ -6,6 +6,7 @@ import {
   commentFlightIds,
   lockedSubmitCount,
   newlyLockedPlayerIds,
+  overlayFace,
   pileSizedBox,
   reservedHiddenIds,
   selectionStatusMap,
@@ -17,10 +18,10 @@ import {
 } from './playFlight.js';
 
 describe('CARD_FLIGHT_MS', () => {
-  it('reuses the draw duration inside the 350–500ms window', () => {
+  it('reuses the draw duration inside the 250–420ms window', () => {
     expect(CARD_FLIGHT_MS).toBe(DRAW_FLIGHT_MS);
-    expect(CARD_FLIGHT_MS).toBeGreaterThanOrEqual(350);
-    expect(CARD_FLIGHT_MS).toBeLessThanOrEqual(500);
+    expect(CARD_FLIGHT_MS).toBeGreaterThanOrEqual(250);
+    expect(CARD_FLIGHT_MS).toBeLessThanOrEqual(420);
   });
 });
 
@@ -98,6 +99,23 @@ describe('comment lock visuals', () => {
   it('flies only the comments that were actually in the origin hand', () => {
     expect(commentFlightIds(['c1', 'c2'], ['c2', 'ghost'])).toEqual(['c2']);
     expect(commentFlightIds(null, ['c1'])).toEqual([]);
+  });
+});
+
+describe('overlay privacy', () => {
+  it('never puts a comment face on a flight overlay', () => {
+    const secret = { kind: 'comment' as const, title: 'gizli yorum', body: 'taslak' };
+    expect(overlayFace('comment', secret)).toBeNull();
+    expect(overlayFace('comment', null)).toBeNull();
+    expect(overlayFace('special', null)).toBeNull();
+    expect(
+      overlayFace('special', {
+        kind: 'special',
+        effectId: 'attack_two',
+        title: 'Linç',
+        body: '',
+      })?.title,
+    ).toBe('Linç');
   });
 });
 
