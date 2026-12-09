@@ -2,1286 +2,3417 @@
   {
     "id": "comment_001",
     "type": "comment",
-    "text": "Bunun için ayrı bir departman kurulmalı.",
-    "tags": ["work"]
+    "text": "Sizin hiç mi normal bir derdiniz yok?",
+    "tags": [
+      "slang"
+    ]
   },
   {
     "id": "comment_002",
     "type": "comment",
-    "text": "Resmi açıklama yarın, duygular bugün.",
-    "tags": ["work"]
+    "text": "Bunu yazmadan önce bi düşündün mü?",
+    "tags": [
+      "slang"
+    ]
   },
   {
     "id": "comment_003",
     "type": "comment",
-    "text": "Tutanak tutuldu, kimse imzalamadı.",
-    "tags": ["work"]
+    "text": "Hadi oradan, gerçekten mi?",
+    "tags": [
+      "slang"
+    ]
   },
   {
     "id": "comment_004",
     "type": "comment",
-    "text": "Gündem maddesi oldu, çözüm olmadı.",
-    "tags": ["work"]
+    "text": "Bu özgüvenin kaynağını öğrenebilir miyiz?",
+    "tags": [
+      "slang"
+    ]
   },
   {
     "id": "comment_005",
     "type": "comment",
-    "text": "Komisyon kuruldu, komisyon da tatile çıktı.",
-    "tags": ["work"]
+    "text": "Silme sakın, arkadaşlara atacağım.",
+    "tags": [
+      "slang"
+    ]
   },
   {
     "id": "comment_006",
     "type": "comment",
-    "text": "Bu kadar evrak bir duyguya fazla.",
-    "tags": ["work"]
+    "text": "Bir de kendini haklı buluyor.",
+    "tags": [
+      "slang"
+    ]
   },
   {
     "id": "comment_007",
     "type": "comment",
-    "text": "Süreç devam ediyor, süreç yoruldu.",
-    "tags": ["work"]
+    "text": "Allah başka dert vermesin.",
+    "tags": [
+      "slang"
+    ]
   },
   {
     "id": "comment_008",
     "type": "comment",
-    "text": "İlgili birime ilettim, birim sessiz.",
-    "tags": ["work"]
+    "text": "Keşke internetin çekmeseydi.",
+    "tags": [
+      "slang"
+    ]
   },
   {
     "id": "comment_009",
     "type": "comment",
-    "text": "Kısa değerlendirme: olmuyor.",
-    "tags": ["work"]
+    "text": "Ben de seni anlamıyorum ama bunu topluma duyurmuyorum.",
+    "tags": [
+      "slang"
+    ]
   },
   {
     "id": "comment_010",
     "type": "comment",
-    "text": "Bu karar oy birliğiyle ertelendi.",
-    "tags": ["work"]
+    "text": "Bunu kendi isteğinle mi yazdın?",
+    "tags": [
+      "slang"
+    ]
   },
   {
     "id": "comment_011",
     "type": "comment",
-    "text": "Toplantı notu: herkes yorgun.",
-    "tags": ["work"]
+    "text": "Sana bu cesareti kim verdi?",
+    "tags": [
+      "slang"
+    ]
   },
   {
     "id": "comment_012",
     "type": "comment",
-    "text": "Konu başlığını değiştirin, konu durmuyor.",
-    "tags": ["work"]
+    "text": "Şu an seni savunacak tek kişi avukatın.",
+    "tags": [
+      "slang"
+    ]
   },
-  { "id": "comment_013", "type": "comment", "text": "Ekte hayatın kendisi var.", "tags": ["work"] },
+  {
+    "id": "comment_013",
+    "type": "comment",
+    "text": "İnsan içine çıkarken de böyle misin?",
+    "tags": [
+      "slang"
+    ]
+  },
   {
     "id": "comment_014",
     "type": "comment",
-    "text": "Dönüş sağlanacaktır, tarih yok.",
-    "tags": ["work"]
+    "text": "Bu kadar rahat olmak için ne içiyorsunuz?",
+    "tags": [
+      "slang"
+    ]
   },
   {
     "id": "comment_015",
     "type": "comment",
-    "text": "Bu madde diğer şıkkına sığmaz.",
-    "tags": ["work"]
+    "text": "Kardeşim sen hangi evrende yaşıyorsun?",
+    "tags": [
+      "slang"
+    ]
   },
-  { "id": "comment_016", "type": "comment", "text": "Öncelik sırası duygusal.", "tags": ["work"] },
+  {
+    "id": "comment_016",
+    "type": "comment",
+    "text": "Bunu okuduğuma mı yanayım, anladığıma mı?",
+    "tags": [
+      "slang"
+    ]
+  },
   {
     "id": "comment_017",
     "type": "comment",
-    "text": "Onay kutusu işaretli, içi değil.",
-    "tags": ["work"]
+    "text": "İki dakika sus da dünya güzelleşsin.",
+    "tags": [
+      "slang"
+    ]
   },
-  { "id": "comment_018", "type": "comment", "text": "Sistem yoğun, biz de.", "tags": ["work"] },
+  {
+    "id": "comment_018",
+    "type": "comment",
+    "text": "Sen önce bi su iç.",
+    "tags": [
+      "slang"
+    ]
+  },
   {
     "id": "comment_019",
     "type": "comment",
-    "text": "Talep açıldı, talep bizi açtı.",
-    "tags": ["work"]
+    "text": "Kendi kendine düşünürken bile mi mantıklı geldi?",
+    "tags": [
+      "slang"
+    ]
   },
   {
     "id": "comment_020",
     "type": "comment",
-    "text": "Kapanış konuşması erken başladı.",
-    "tags": ["work"]
+    "text": "Bence bunu bir daha sesli oku.",
+    "tags": [
+      "slang"
+    ]
   },
   {
     "id": "comment_021",
     "type": "comment",
-    "text": "Gündem dışı söz aldım, gündem zaten dışarıdaydı.",
-    "tags": ["work"]
+    "text": "Seni ciddiye alan kişiye de selam olsun.",
+    "tags": [
+      "slang"
+    ]
   },
   {
     "id": "comment_022",
     "type": "comment",
-    "text": "Prosedüre aykırı, prosedür de bize aykırı.",
-    "tags": ["work"]
+    "text": "Ağzına sağlık, bir daha olmasın.",
+    "tags": [
+      "slang"
+    ]
   },
   {
     "id": "comment_023",
     "type": "comment",
-    "text": "İmzayı attım, pişmanlık ekte.",
-    "tags": ["work"]
+    "text": "Bir insan kendini niye böyle ifşa eder?",
+    "tags": [
+      "slang"
+    ]
   },
   {
     "id": "comment_024",
     "type": "comment",
-    "text": "Bilgi amaçlı yazıyorum, bilgi ağır.",
-    "tags": ["work"]
+    "text": "Bu fikri evde bırakıp çıkabilirdin.",
+    "tags": [
+      "slang"
+    ]
   },
   {
     "id": "comment_025",
     "type": "comment",
-    "text": "Revize edildi, daha da kötü oldu.",
-    "tags": ["work"]
+    "text": "Ben utandım, sen devam et.",
+    "tags": [
+      "slang"
+    ]
   },
   {
     "id": "comment_026",
     "type": "comment",
-    "text": "Son tarih esnedi, sinir esnemedi.",
-    "tags": ["work"]
+    "text": "Sana cevap yazarken kendi hayatımı sorguladım.",
+    "tags": [
+      "slang"
+    ]
   },
   {
     "id": "comment_027",
     "type": "comment",
-    "text": "Katılım zorunlu, heves değil.",
-    "tags": ["work"]
+    "text": "Bu nasıl bir düşünce biçimi?",
+    "tags": [
+      "slang"
+    ]
   },
   {
     "id": "comment_028",
     "type": "comment",
-    "text": "Tutanakta gülündü yazıyor.",
-    "tags": ["work"]
+    "text": "Bunun savunması da gelecek şimdi.",
+    "tags": [
+      "slang"
+    ]
   },
   {
     "id": "comment_029",
     "type": "comment",
-    "text": "Bu kadar ciddiye alınmayacak bir laf değildi.",
-    "tags": ["work"]
+    "text": "Yok artık, o kadar da değil dedikçe daha kötüsü geliyor.",
+    "tags": [
+      "slang"
+    ]
   },
   {
     "id": "comment_030",
     "type": "comment",
-    "text": "Dağıtım listesine ruh halim de eklensin.",
-    "tags": ["work"]
+    "text": "Konu hakkında hiçbir şey bilmediğin çok belli.",
+    "tags": [
+      "slang"
+    ]
   },
   {
     "id": "comment_031",
     "type": "comment",
-    "text": "Arşiv kodu: içimden geldi.",
-    "tags": ["work"]
+    "text": "Bu kadar boş yapmak için de yetenek lazım.",
+    "tags": [
+      "slang"
+    ]
   },
   {
     "id": "comment_032",
     "type": "comment",
-    "text": "İtiraz süresi, çay demlenene kadar.",
-    "tags": ["work"]
+    "text": "İnternetin herkese açık olması büyük hata.",
+    "tags": [
+      "slang"
+    ]
   },
   {
     "id": "comment_033",
     "type": "comment",
-    "text": "Kurumsal gülümseme ektedir.",
-    "tags": ["work"]
+    "text": "Bunu yazıp telefonu masaya gururla mı bıraktın?",
+    "tags": [
+      "slang"
+    ]
   },
   {
     "id": "comment_034",
     "type": "comment",
-    "text": "Okunmuş sayılmaz, hissedilmiş sayılır.",
-    "tags": ["work"]
+    "text": "Ben olsam bunu kendime bile anlatmazdım.",
+    "tags": [
+      "slang"
+    ]
   },
   {
     "id": "comment_035",
     "type": "comment",
-    "text": "Yeter sayısı tutmadı, yorgunluk tuttu.",
-    "tags": ["work"]
+    "text": "Seni savunmaya geldim ama vazgeçtim.",
+    "tags": [
+      "slang"
+    ]
   },
   {
     "id": "comment_036",
     "type": "comment",
-    "text": "İlgili kişi ben çıktım, itiraz ediyorum.",
-    "tags": ["work"]
+    "text": "Ne güzel anlatmışsın ne kadar haksız olduğunu.",
+    "tags": [
+      "slang"
+    ]
   },
   {
     "id": "comment_037",
     "type": "comment",
-    "text": "Süreç sahiplenildi, sonuç kimsesiz.",
-    "tags": ["work"]
+    "text": "Bir de bunun açıklama videosu gelir.",
+    "tags": [
+      "slang"
+    ]
   },
   {
     "id": "comment_038",
     "type": "comment",
-    "text": "Bu maddeyi yukarı taşıyalım, aşağı inmesin.",
-    "tags": ["work"]
+    "text": "Sana bir şey anlatmaya çalışmak kendime saygısızlık olur.",
+    "tags": [
+      "slang"
+    ]
   },
   {
     "id": "comment_039",
     "type": "comment",
-    "text": "Kapanış için erken, panik için geç.",
-    "tags": ["work"]
+    "text": "Bunu okuyunca kendi dertlerime şükrettim.",
+    "tags": [
+      "slang"
+    ]
   },
   {
     "id": "comment_040",
     "type": "comment",
-    "text": "Tutanağa bir daha yazıyorum.",
-    "tags": ["work"]
+    "text": "Sana kızacaktım ama nereden başlayacağımı bilemedim.",
+    "tags": [
+      "slang"
+    ]
   },
   {
     "id": "comment_041",
     "type": "comment",
-    "text": "Kaynak: aile WhatsApp grubu.",
-    "tags": ["family"]
+    "text": "Bunu aile grubuna atıp ortadan kaybolacağım.",
+    "tags": [
+      "family"
+    ]
   },
   {
     "id": "comment_042",
     "type": "comment",
-    "text": "Annem bunu duyarsa menü değişir.",
-    "tags": ["family"]
+    "text": "Annen baban biliyor mu böyle olduğunu?",
+    "tags": [
+      "family"
+    ]
   },
   {
     "id": "comment_043",
     "type": "comment",
-    "text": "Babam ben demiştim diye arayacak.",
-    "tags": ["family"]
+    "text": "Annem seni görse beni bir hafta el üstünde tutar.",
+    "tags": [
+      "family"
+    ]
   },
   {
     "id": "comment_044",
     "type": "comment",
-    "text": "Kardeş gruba atmış bile.",
-    "tags": ["family"]
+    "text": "Babamın kumandayı bırakıp dinleyeceği türden bir olay.",
+    "tags": [
+      "family"
+    ]
   },
   {
     "id": "comment_045",
     "type": "comment",
-    "text": "Sofrada bunu açmayın, yemek soğur.",
-    "tags": ["family"]
+    "text": "Teyzem bile bu kadarını yapmazdı.",
+    "tags": [
+      "family"
+    ]
   },
   {
     "id": "comment_046",
     "type": "comment",
-    "text": "Teyzem bunu duyunca iki kez arar.",
-    "tags": ["family"]
+    "text": "Aile meclisi toplansın, ben uzaktan katılırım.",
+    "tags": [
+      "family"
+    ]
   },
-  { "id": "comment_047", "type": "comment", "text": "Evde sesli okunmasın.", "tags": ["family"] },
+  {
+    "id": "comment_047",
+    "type": "comment",
+    "text": "Bunu bayramda anlat da herkes erken dağılsın.",
+    "tags": [
+      "family"
+    ]
+  },
   {
     "id": "comment_048",
     "type": "comment",
-    "text": "Anne tarafı öğrenirse iş büyür.",
-    "tags": ["family"]
+    "text": "Kaynana haklıymış demek ki.",
+    "tags": [
+      "family"
+    ]
   },
   {
     "id": "comment_049",
     "type": "comment",
-    "text": "Baba tarafı zaten biliyordur.",
-    "tags": ["family"]
+    "text": "Annemin terliği şu an havada.",
+    "tags": [
+      "family"
+    ]
   },
   {
     "id": "comment_050",
     "type": "comment",
-    "text": "Bu haber bayram ziyaretini iptal eder.",
-    "tags": ["family"]
+    "text": "Kuzenim bunu görmesin, fikir alır.",
+    "tags": [
+      "family"
+    ]
   },
   {
     "id": "comment_051",
     "type": "comment",
-    "text": "Buzdolabına not olarak asılır.",
-    "tags": ["family"]
+    "text": "Bunun üzerine bir de çay koyulur.",
+    "tags": [
+      "family"
+    ]
   },
   {
     "id": "comment_052",
     "type": "comment",
-    "text": "Aile meclisi acil toplanır.",
-    "tags": ["family"]
+    "text": "Seni aile grubuna yönetici yapalım, tam kaos eksik.",
+    "tags": [
+      "family"
+    ]
   },
   {
     "id": "comment_053",
     "type": "comment",
-    "text": "Dayım bunu siyasi sanır.",
-    "tags": ["family"]
+    "text": "Evdeki kedi bile tarafını seçti.",
+    "tags": [
+      "family"
+    ]
   },
   {
     "id": "comment_054",
     "type": "comment",
-    "text": "Yengem ekran görüntüsü almıştır.",
-    "tags": ["family"]
+    "text": "Bunu anneme okudum, seni tanımadığına şükretti.",
+    "tags": [
+      "family"
+    ]
   },
   {
     "id": "comment_055",
     "type": "comment",
-    "text": "Bu laf sofrada yasaklansın.",
-    "tags": ["family"]
+    "text": "Babam böyle bir şey duysa interneti kökten keser.",
+    "tags": [
+      "family"
+    ]
   },
   {
     "id": "comment_056",
     "type": "comment",
-    "text": "Kuzen grubu bunu kaldıramaz.",
-    "tags": ["family"]
+    "text": "Aileden gizli açılan hesaplar boşuna değil.",
+    "tags": [
+      "family"
+    ]
   },
   {
     "id": "comment_057",
     "type": "comment",
-    "text": "Annemin hı'sı çok anlamlıydı.",
-    "tags": ["family"]
+    "text": "Bunu misafir varken anlatma, ev boşalır.",
+    "tags": [
+      "family"
+    ]
   },
   {
     "id": "comment_058",
     "type": "comment",
-    "text": "Babam televizyonu kısmadan dinledi.",
-    "tags": ["family"]
+    "text": "Annemin bedduası bile daha yapıcı.",
+    "tags": [
+      "family"
+    ]
   },
   {
     "id": "comment_059",
     "type": "comment",
-    "text": "Evdeki en küçük bunu daha iyi anlattı.",
-    "tags": ["family"]
+    "text": "Teyzemin falında sen çıkmışsın, hayra yormadı.",
+    "tags": [
+      "family"
+    ]
   },
   {
     "id": "comment_060",
     "type": "comment",
-    "text": "Misafir varken açılmayacak konu.",
-    "tags": ["family"]
+    "text": "Bayram harçlığını geri ver.",
+    "tags": [
+      "family"
+    ]
   },
   {
     "id": "comment_061",
     "type": "comment",
-    "text": "Bayramda ilk soru bu olur.",
-    "tags": ["family"]
+    "text": "Babanın kredi kartını bi bırak da öyle konuş.",
+    "tags": [
+      "economy"
+    ]
   },
   {
     "id": "comment_062",
     "type": "comment",
-    "text": "Aile albümüne aykırı bir an.",
-    "tags": ["family"]
+    "text": "İnanılmaz mağduriyet, hemen IBAN bırak.",
+    "tags": [
+      "economy"
+    ]
   },
   {
     "id": "comment_063",
     "type": "comment",
-    "text": "Anneanne bunu rüyasında görmüştür.",
-    "tags": ["family"]
+    "text": "Bunun vergisiz versiyonu var mı?",
+    "tags": [
+      "economy"
+    ]
   },
   {
     "id": "comment_064",
     "type": "comment",
-    "text": "Bu laftan sonra evde tatlı dağıtılır.",
-    "tags": ["family"]
+    "text": "Bu ekonomide bu kadar boş yapmak da lüks.",
+    "tags": [
+      "economy"
+    ]
   },
   {
     "id": "comment_065",
     "type": "comment",
-    "text": "Kardeşim bunu bana fatura eder.",
-    "tags": ["family"]
+    "text": "Para her şeyi çözmüyor, seni örnek gösterebiliriz.",
+    "tags": [
+      "economy"
+    ]
   },
   {
     "id": "comment_066",
     "type": "comment",
-    "text": "Kapı önünde fısıldanacak türden.",
-    "tags": ["family"]
+    "text": "Buna harcadığın internet paketine yazık.",
+    "tags": [
+      "economy"
+    ]
   },
   {
     "id": "comment_067",
     "type": "comment",
-    "text": "Ev halkı ikiye bölündü, kedi tarafsız.",
-    "tags": ["family"]
+    "text": "Bir de üstüne hizmet bedeli al istersen.",
+    "tags": [
+      "economy"
+    ]
   },
   {
     "id": "comment_068",
     "type": "comment",
-    "text": "Bunu duyan teyze taksiye binmiştir.",
-    "tags": ["family"]
+    "text": "Bu fikre yatırım yapan varsa parasını geri istesin.",
+    "tags": [
+      "economy"
+    ]
   },
-  { "id": "comment_069", "type": "comment", "text": "Pazar kahvaltısı iptal.", "tags": ["family"] },
+  {
+    "id": "comment_069",
+    "type": "comment",
+    "text": "Benim vergilerimle mi yazdın bunu?",
+    "tags": [
+      "economy"
+    ]
+  },
   {
     "id": "comment_070",
     "type": "comment",
-    "text": "Aile ağacında bu dal titredi.",
-    "tags": ["family"]
+    "text": "Bunun taksitli rezilliği de var mı?",
+    "tags": [
+      "economy"
+    ]
   },
   {
     "id": "comment_071",
     "type": "comment",
-    "text": "Annem sen bilirsin dedi, bilmiyorum.",
-    "tags": ["family"]
+    "text": "Maaşım yatsa da bu kadar rahat olamam.",
+    "tags": [
+      "economy"
+    ]
   },
   {
     "id": "comment_072",
     "type": "comment",
-    "text": "Babam kumandayı masaya bıraktı, olay büyük.",
-    "tags": ["family"]
+    "text": "Bunu duyan banka kredi notunu düşürdü.",
+    "tags": [
+      "economy"
+    ]
   },
   {
     "id": "comment_073",
     "type": "comment",
-    "text": "Bu hikaye bir dahaki doğum gününde anlatılır.",
-    "tags": ["family"]
+    "text": "Hesabı kim ödüyor, asıl onu konuşalım.",
+    "tags": [
+      "economy"
+    ]
   },
   {
     "id": "comment_074",
     "type": "comment",
-    "text": "Evde kimse göz göze gelmesin.",
-    "tags": ["family"]
+    "text": "Bedava olsa bile almam.",
+    "tags": [
+      "economy"
+    ]
   },
   {
     "id": "comment_075",
     "type": "comment",
-    "text": "Gruptan çıkan ilk kişi haklıdır.",
-    "tags": ["family"]
+    "text": "Bunun iadesi var mı, fişi kaybettim.",
+    "tags": [
+      "economy"
+    ]
   },
-  { "id": "comment_076", "type": "comment", "text": "Bu laf buzluğa kaldı.", "tags": ["family"] },
+  {
+    "id": "comment_076",
+    "type": "comment",
+    "text": "İşin içine para girince karakter de çıkmış.",
+    "tags": [
+      "economy"
+    ]
+  },
   {
     "id": "comment_077",
     "type": "comment",
-    "text": "Yengemin emojisi mahkemelik.",
-    "tags": ["family"]
+    "text": "Bu özgüvenin finansmanı nereden geliyor?",
+    "tags": [
+      "economy"
+    ]
   },
   {
     "id": "comment_078",
     "type": "comment",
-    "text": "Dayım geçmiş olsun yazacak, konu o değil.",
-    "tags": ["family"]
+    "text": "Sana zam değil denetim lazım.",
+    "tags": [
+      "economy"
+    ]
   },
   {
     "id": "comment_079",
     "type": "comment",
-    "text": "Sofrada ekmek bölündü, konu da.",
-    "tags": ["family"]
+    "text": "Bunun için bağış kampanyası açmayalım lütfen.",
+    "tags": [
+      "economy"
+    ]
   },
   {
     "id": "comment_080",
     "type": "comment",
-    "text": "Anneannem bunu daha kısa anlatırdı.",
-    "tags": ["family"]
+    "text": "Bütçem buna sinirlenmeye yetmiyor.",
+    "tags": [
+      "economy"
+    ]
   },
   {
     "id": "comment_081",
     "type": "comment",
-    "text": "Sizin hiç mi normal bir derdiniz yok?",
-    "tags": ["relationship"]
+    "text": "Sevgili değil açık cezaevi işletiyorsun.",
+    "tags": [
+      "relationship"
+    ]
   },
   {
     "id": "comment_082",
     "type": "comment",
-    "text": "Okundu, cevap bir sezonluk.",
-    "tags": ["relationship"]
+    "text": "Bununla aynı evde yaşayan insana sabır diliyorum.",
+    "tags": [
+      "relationship"
+    ]
   },
   {
     "id": "comment_083",
     "type": "comment",
-    "text": "Bunu duyunca iyiyim yalan oldu.",
-    "tags": ["relationship"]
+    "text": "Red flag değil, komple bayrak fabrikası.",
+    "tags": [
+      "relationship"
+    ]
   },
   {
     "id": "comment_084",
     "type": "comment",
-    "text": "Ses tonu metinde bile bozuk.",
-    "tags": ["relationship"]
+    "text": "Bunu flörtüne de anlat, çocuk kararını versin.",
+    "tags": [
+      "relationship"
+    ]
   },
   {
     "id": "comment_085",
     "type": "comment",
-    "text": "Üç nokta bir veda biçimi.",
-    "tags": ["relationship"]
+    "text": "Eski sevgilin şu an şükür namazında.",
+    "tags": [
+      "relationship"
+    ]
   },
   {
     "id": "comment_086",
     "type": "comment",
-    "text": "Bunu hikayeden öğrendim, helal olsun.",
-    "tags": ["relationship"]
+    "text": "Bir insanın kendine yaptığı en büyük kötülük seninle tanışmak olabilir.",
+    "tags": [
+      "relationship"
+    ]
   },
   {
     "id": "comment_087",
     "type": "comment",
-    "text": "Konuşalım demek, konuşmayalım demek.",
-    "tags": ["relationship"]
+    "text": "Bunu ilk buluşmada söyle de kimsenin vakti gitmesin.",
+    "tags": [
+      "relationship"
+    ]
   },
   {
     "id": "comment_088",
     "type": "comment",
-    "text": "Eski mesajı yukarı kaydırdım, pişmanım.",
-    "tags": ["relationship"]
+    "text": "İlişki değil müşteri hizmetleri.",
+    "tags": [
+      "relationship"
+    ]
   },
   {
     "id": "comment_089",
     "type": "comment",
-    "text": "İlişki bu lafın altından kalkmaz.",
-    "tags": ["relationship"]
+    "text": "Beni engelleyen kişi demek ki haklıymış.",
+    "tags": [
+      "relationship"
+    ]
   },
   {
     "id": "comment_090",
     "type": "comment",
-    "text": "Barışma yemeği buradan döner.",
-    "tags": ["relationship"]
+    "text": "Bu kadar kontrol merakıyla apartman yöneticisi ol.",
+    "tags": [
+      "relationship"
+    ]
   },
   {
     "id": "comment_091",
     "type": "comment",
-    "text": "Kıskançlık değil, arşivcilik.",
-    "tags": ["relationship"]
+    "text": "Bunun romantik tarafını ararken yaşlandım.",
+    "tags": [
+      "relationship"
+    ]
   },
   {
     "id": "comment_092",
     "type": "comment",
-    "text": "İyi geceler, ama konu açık.",
-    "tags": ["relationship"]
+    "text": "Ayrılmak için dilekçe mi vermek gerekiyor?",
+    "tags": [
+      "relationship"
+    ]
   },
   {
     "id": "comment_093",
     "type": "comment",
-    "text": "Bunu duyan çiçek bile soldu.",
-    "tags": ["relationship"]
+    "text": "Bunu nikâh memuruna da anlatır mısın?",
+    "tags": [
+      "relationship"
+    ]
   },
   {
     "id": "comment_094",
     "type": "comment",
-    "text": "Flört bitti, grup adı duruyor.",
-    "tags": ["relationship"]
+    "text": "Sana değil, karşı tarafa geçmiş olsun.",
+    "tags": [
+      "relationship"
+    ]
   },
   {
     "id": "comment_095",
     "type": "comment",
-    "text": "Birlikte susmak da bir cevap.",
-    "tags": ["relationship"]
+    "text": "Aşkım diye başlayıp savcılıkta biten hikâye.",
+    "tags": [
+      "relationship"
+    ]
   },
   {
     "id": "comment_096",
     "type": "comment",
-    "text": "Bu lafın iadesi yok.",
-    "tags": ["relationship"]
+    "text": "Ben olsam görüldü bile atmazdım.",
+    "tags": [
+      "relationship"
+    ]
   },
   {
     "id": "comment_097",
     "type": "comment",
-    "text": "Menüyü birlikte seçemedik, hayatı hiç.",
-    "tags": ["relationship"]
+    "text": "Bu ilişkiye dışarıdan kayyum atanmalı.",
+    "tags": [
+      "relationship"
+    ]
   },
   {
     "id": "comment_098",
     "type": "comment",
-    "text": "Ekran görüntüsü kalpte duruyor.",
-    "tags": ["relationship"]
+    "text": "Birlikte terapiye değil ayrı ayrı tatile çıkın.",
+    "tags": [
+      "relationship"
+    ]
   },
   {
     "id": "comment_099",
     "type": "comment",
-    "text": "Müsait olunca hiç olmadı.",
-    "tags": ["relationship"]
+    "text": "Seni engellemek yetmez, modem de değişmeli.",
+    "tags": [
+      "relationship"
+    ]
   },
   {
     "id": "comment_100",
     "type": "comment",
-    "text": "Buzluğa yazsan çözülmez.",
-    "tags": ["relationship"]
+    "text": "İlk buluşmada kalkıp gitmenin önemini anladım.",
+    "tags": [
+      "relationship"
+    ]
   },
   {
     "id": "comment_101",
     "type": "comment",
-    "text": "Ayrılık değil, yazım hatası olsun istedim.",
-    "tags": ["relationship"]
+    "text": "Bunu LinkedIn'de paylaş, kesin alkışlarlar.",
+    "tags": [
+      "work"
+    ]
   },
   {
     "id": "comment_102",
     "type": "comment",
-    "text": "Sesli mesajı iki kez dinledim, ikisinde de kötüydü.",
-    "tags": ["relationship"]
+    "text": "Bu açıklamadan sonra yönetim kurulu acil toplansın.",
+    "tags": [
+      "work"
+    ]
   },
   {
     "id": "comment_103",
     "type": "comment",
-    "text": "Bunu söyleyen kişi gözüme bakamaz.",
-    "tags": ["relationship"]
+    "text": "Bir de bunu başarı hikâyesi diye anlatırsın.",
+    "tags": [
+      "work"
+    ]
   },
   {
     "id": "comment_104",
     "type": "comment",
-    "text": "Takipteyim, haberim yokmuş gibi.",
-    "tags": ["relationship"]
+    "text": "Bunun için kimden izin aldın, kendinden mi?",
+    "tags": [
+      "work"
+    ]
   },
   {
     "id": "comment_105",
     "type": "comment",
-    "text": "Bu konuşma ayakta yapılmaz.",
-    "tags": ["relationship"]
+    "text": "Seni işe alan kişiyle görüşmek istiyorum.",
+    "tags": [
+      "work"
+    ]
   },
   {
     "id": "comment_106",
     "type": "comment",
-    "text": "Özür taslakta kaldı.",
-    "tags": ["relationship"]
+    "text": "Bu fikri ortaya atanla uygulayan aynı kişi mi?",
+    "tags": [
+      "work"
+    ]
   },
   {
     "id": "comment_107",
     "type": "comment",
-    "text": "Bir daha aynı şarkıyı açmayın.",
-    "tags": ["relationship"]
+    "text": "Bunu düşünmek için izin mi kullandın?",
+    "tags": [
+      "work"
+    ]
   },
   {
     "id": "comment_108",
     "type": "comment",
-    "text": "Konu kapandı, ben kapanmadım.",
-    "tags": ["relationship"]
+    "text": "Bir dilekçe yazalım, belki vazgeçersin.",
+    "tags": [
+      "work"
+    ]
   },
   {
     "id": "comment_109",
     "type": "comment",
-    "text": "Bu mesaj görüldü olmasın isterdim.",
-    "tags": ["relationship"]
+    "text": "Bunun savunmasını öğle arasında dinleyemem.",
+    "tags": [
+      "work"
+    ]
   },
   {
     "id": "comment_110",
     "type": "comment",
-    "text": "İlişki statüsü: taslak.",
-    "tags": ["relationship"]
+    "text": "Konuya insan kaynakları bile karışmak istemez.",
+    "tags": [
+      "work"
+    ]
   },
   {
     "id": "comment_111",
     "type": "comment",
-    "text": "Bunu duyan garson hesabı getirdi.",
-    "tags": ["relationship"]
+    "text": "Bu kadar özgüvene ayrı bir sandalye lazım.",
+    "tags": [
+      "work"
+    ]
   },
   {
     "id": "comment_112",
     "type": "comment",
-    "text": "Kısa yazmış, uzun acıtmış.",
-    "tags": ["relationship"]
+    "text": "Bunu toplantıda anlatsan herkes erken çıkar.",
+    "tags": [
+      "work"
+    ]
   },
   {
     "id": "comment_113",
     "type": "comment",
-    "text": "Birlikte büyümedik, sadece alıştık.",
-    "tags": ["relationship"]
+    "text": "Seninle aynı ekipte olmadığıma sevindim.",
+    "tags": [
+      "work"
+    ]
   },
   {
     "id": "comment_114",
     "type": "comment",
-    "text": "Bu lafın üstüne su içilir.",
-    "tags": ["relationship"]
+    "text": "Bence bu işin sorumlusu tatile çıkmış.",
+    "tags": [
+      "work"
+    ]
   },
   {
     "id": "comment_115",
     "type": "comment",
-    "text": "Cevap vermemek de bir meslek oldu.",
-    "tags": ["relationship"]
+    "text": "Bunu çözmek için toplantı açmayın ne olur.",
+    "tags": [
+      "work"
+    ]
   },
   {
     "id": "comment_116",
     "type": "comment",
-    "text": "Eski fotoğraf bugün daha net.",
-    "tags": ["relationship"]
+    "text": "Birileri bu karara itiraz etsin artık.",
+    "tags": [
+      "work"
+    ]
   },
   {
     "id": "comment_117",
     "type": "comment",
-    "text": "Sen bilirsin, ilişkinin son cümlesi.",
-    "tags": ["relationship"]
+    "text": "Bu fikir mesai saatleri dışında da kötü.",
+    "tags": [
+      "work"
+    ]
   },
   {
     "id": "comment_118",
     "type": "comment",
-    "text": "Bunu yazan uyumuyordur.",
-    "tags": ["relationship"]
+    "text": "Bunu anlatırken yüzün hiç kızarmadı mı?",
+    "tags": [
+      "work"
+    ]
   },
   {
     "id": "comment_119",
     "type": "comment",
-    "text": "Konuşma bitti, bildirim bitmedi.",
-    "tags": ["relationship"]
+    "text": "Bence önce bir çay molası verelim.",
+    "tags": [
+      "work"
+    ]
   },
   {
     "id": "comment_120",
     "type": "comment",
-    "text": "Bu kadar mesafe bir mesaja sığmaz.",
-    "tags": ["relationship"]
+    "text": "Bu açıklamanın altına kimse imza atmaz.",
+    "tags": [
+      "work"
+    ]
   },
   {
     "id": "comment_121",
     "type": "comment",
-    "text": "Bütçe bu cümleyi karşılamıyor.",
-    "tags": ["economy"]
+    "text": "Modlar uyuyor mu?",
+    "tags": [
+      "slang"
+    ]
   },
   {
     "id": "comment_122",
     "type": "comment",
-    "text": "Kaç taksit diye soran kalp.",
-    "tags": ["economy"]
+    "text": "Chat bunu klip alın.",
+    "tags": [
+      "slang"
+    ]
   },
   {
     "id": "comment_123",
     "type": "comment",
-    "text": "Kasada içimden geçeni söylemedim.",
-    "tags": ["economy"]
+    "text": "Bunun özür videosu kaç dakika sürer?",
+    "tags": [
+      "slang"
+    ]
   },
   {
     "id": "comment_124",
     "type": "comment",
-    "text": "Bu haber ekstrenin üstüne geldi.",
-    "tags": ["economy"]
+    "text": "Aboneliğimi iptal edip geri abone olacağım, iki kere üzülsün.",
+    "tags": [
+      "slang"
+    ]
   },
   {
     "id": "comment_125",
     "type": "comment",
-    "text": "İndirim bitmiş, umut da.",
-    "tags": ["economy"]
+    "text": "Bu olayın reaction videosunu bekliyorum.",
+    "tags": [
+      "slang"
+    ]
   },
   {
     "id": "comment_126",
     "type": "comment",
-    "text": "Kira bunu duyunca zam istedi.",
-    "tags": ["economy"]
+    "text": "Donate atsam susar mısın?",
+    "tags": [
+      "slang"
+    ]
   },
-  { "id": "comment_127", "type": "comment", "text": "Puanım var, param yok.", "tags": ["economy"] },
+  {
+    "id": "comment_127",
+    "type": "comment",
+    "text": "Üç izleyiciyle bu kadar ego nasıl kasılıyor?",
+    "tags": [
+      "slang"
+    ]
+  },
   {
     "id": "comment_128",
     "type": "comment",
-    "text": "Bunu bir kahve parasına saydım, kahve pahalıymış.",
-    "tags": ["economy"]
+    "text": "Bunu yayın tekrarından kesemezsin artık.",
+    "tags": [
+      "slang"
+    ]
   },
   {
     "id": "comment_129",
     "type": "comment",
-    "text": "Fatura tanıdık geldi diyor.",
-    "tags": ["economy"]
+    "text": "Chat haklı, ilk defa.",
+    "tags": [
+      "slang"
+    ]
   },
   {
     "id": "comment_130",
     "type": "comment",
-    "text": "Market arabası beni yargıladı.",
-    "tags": ["economy"]
+    "text": "Bunun sponsoruna geçmiş olsun.",
+    "tags": [
+      "slang"
+    ]
   },
-  { "id": "comment_131", "type": "comment", "text": "Bugünlük nakit ahlakı.", "tags": ["economy"] },
-  { "id": "comment_132", "type": "comment", "text": "Bu lafın vergisi ayrı.", "tags": ["economy"] },
+  {
+    "id": "comment_131",
+    "type": "comment",
+    "text": "Bir de Discord'da açıklama yapar şimdi.",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_132",
+    "type": "comment",
+    "text": "Bunu izlemek için reklam geçtim, yazıklar olsun.",
+    "tags": [
+      "slang"
+    ]
+  },
   {
     "id": "comment_133",
     "type": "comment",
-    "text": "Hesap kesildi, moral de.",
-    "tags": ["economy"]
+    "text": "Moderatör yetkisini kim verdi buna?",
+    "tags": [
+      "slang"
+    ]
   },
   {
     "id": "comment_134",
     "type": "comment",
-    "text": "Birikim bu cümlede eridi.",
-    "tags": ["economy"]
+    "text": "Bunun için ayrı bir drama kanalı açılır.",
+    "tags": [
+      "slang"
+    ]
   },
   {
     "id": "comment_135",
     "type": "comment",
-    "text": "Poşet ister misiniz bugün felsefe.",
-    "tags": ["economy"]
+    "text": "Ban atınca haklı olmuyorsun kardeşim.",
+    "tags": [
+      "slang"
+    ]
   },
   {
     "id": "comment_136",
     "type": "comment",
-    "text": "Fiyatı görünce selamı kestim.",
-    "tags": ["economy"]
+    "text": "Klip başlığı hazır: kendi kendini bitirdi.",
+    "tags": [
+      "slang"
+    ]
   },
   {
     "id": "comment_137",
     "type": "comment",
-    "text": "Bu haber asgari ücrete aykırı.",
-    "tags": ["economy"]
+    "text": "Bu içeriğe yaş sınırı değil akıl sınırı lazım.",
+    "tags": [
+      "slang"
+    ]
   },
   {
     "id": "comment_138",
     "type": "comment",
-    "text": "Taksit, duygunun ödeme planı.",
-    "tags": ["economy"]
+    "text": "Yayın kapandıktan sonra da böyle misin?",
+    "tags": [
+      "slang"
+    ]
   },
   {
     "id": "comment_139",
     "type": "comment",
-    "text": "Bakiye yetersiz, espri de.",
-    "tags": ["economy"]
+    "text": "Bunun subathon'u yapılır, rezillik bitmez.",
+    "tags": [
+      "slang"
+    ]
   },
   {
     "id": "comment_140",
     "type": "comment",
-    "text": "İndirim kuponu bu acıyı kapsamaz.",
-    "tags": ["economy"]
+    "text": "Chatten biri su getirsin.",
+    "tags": [
+      "slang"
+    ]
   },
   {
     "id": "comment_141",
     "type": "comment",
-    "text": "Kendime iyi bakamadım, bütçe de bakmadı.",
-    "tags": ["economy"]
+    "text": "Kedime okudum, kumuna gömdü.",
+    "tags": [
+      "absurd"
+    ]
   },
   {
     "id": "comment_142",
     "type": "comment",
-    "text": "Fişin en alt satırı bu olsun.",
-    "tags": ["economy"]
+    "text": "Bunu duyan güvercin yürüyerek uzaklaştı.",
+    "tags": [
+      "absurd"
+    ]
   },
   {
     "id": "comment_143",
     "type": "comment",
-    "text": "Kur yükselince laf da yükseldi.",
-    "tags": ["economy"]
+    "text": "Ben bu olayda patatesin tarafındayım.",
+    "tags": [
+      "absurd"
+    ]
   },
   {
     "id": "comment_144",
     "type": "comment",
-    "text": "Harcama itirazı: duygusal.",
-    "tags": ["economy"]
+    "text": "Şu an bir yerlerde bir noter ağlıyor.",
+    "tags": [
+      "absurd"
+    ]
   },
   {
     "id": "comment_145",
     "type": "comment",
-    "text": "Marketten eli boş çıkmak da bir tercih.",
-    "tags": ["economy"]
+    "text": "Bunun üzerine iki yumurta kırıp kahvaltı yaparım.",
+    "tags": [
+      "absurd"
+    ]
   },
   {
     "id": "comment_146",
     "type": "comment",
-    "text": "Bu kadar pahalı bir gerçek.",
-    "tags": ["economy"]
+    "text": "Günde sekiz bardak su içmek lazım. Konuyla alakası yok ama neyse.",
+    "tags": [
+      "absurd"
+    ]
   },
   {
     "id": "comment_147",
     "type": "comment",
-    "text": "Ödeme onaylandı, pişmanlık bedava.",
-    "tags": ["economy"]
+    "text": "Köydeki keçiye anlattım, ipini kopardı.",
+    "tags": [
+      "absurd"
+    ]
   },
   {
     "id": "comment_148",
     "type": "comment",
-    "text": "Fiş uzundu, gün kısaydı.",
-    "tags": ["economy"]
+    "text": "Bunun için belediyeden izin aldınız mı?",
+    "tags": [
+      "absurd"
+    ]
   },
-  { "id": "comment_149", "type": "comment", "text": "İadesi yok, fişi var.", "tags": ["economy"] },
+  {
+    "id": "comment_149",
+    "type": "comment",
+    "text": "Ben yanlışlıkla buraya geldim, çıkış nerede?",
+    "tags": [
+      "absurd"
+    ]
+  },
   {
     "id": "comment_150",
     "type": "comment",
-    "text": "Bütçe toplantısı iptal, konu net.",
-    "tags": ["economy"]
+    "text": "Şu an tek isteğim sıcak bir poğaça.",
+    "tags": [
+      "absurd"
+    ]
   },
   {
     "id": "comment_151",
     "type": "comment",
-    "text": "Kasada sıradaki kişi de duydu.",
-    "tags": ["economy"]
+    "text": "Bunu okuyan robot süpürge kendini merdivenden attı.",
+    "tags": [
+      "absurd"
+    ]
   },
   {
     "id": "comment_152",
     "type": "comment",
-    "text": "Bu fiyat kişilik haklarına aykırı.",
-    "tags": ["economy"]
+    "text": "Kedim adına özür diliyorum, o da okudu.",
+    "tags": [
+      "absurd"
+    ]
   },
   {
     "id": "comment_153",
     "type": "comment",
-    "text": "Puan sordum, gurur sorguyu kesti.",
-    "tags": ["economy"]
+    "text": "Bence bu işin içine bir de düdüklü tencere girmeli.",
+    "tags": [
+      "absurd"
+    ]
   },
   {
     "id": "comment_154",
     "type": "comment",
-    "text": "Bugünkü lüks: evde çay.",
-    "tags": ["economy"]
+    "text": "Bunu uzaylılara göstermeyin, gelmekten vazgeçerler.",
+    "tags": [
+      "absurd"
+    ]
   },
   {
     "id": "comment_155",
     "type": "comment",
-    "text": "Ekstre geldi, selam vermedi.",
-    "tags": ["economy"]
+    "text": "Mahalledeki güvercinler daha iyi organize oluyor.",
+    "tags": [
+      "absurd"
+    ]
   },
   {
     "id": "comment_156",
     "type": "comment",
-    "text": "Taksitle bile hafiflemez.",
-    "tags": ["economy"]
+    "text": "Benim turşu kavanozumun bile sınırları var.",
+    "tags": [
+      "absurd"
+    ]
   },
   {
     "id": "comment_157",
     "type": "comment",
-    "text": "İndirim yazısı yalan söylemiş.",
-    "tags": ["economy"]
+    "text": "Bu olayın sonunda kesin birileri halı yıkıyor.",
+    "tags": [
+      "absurd"
+    ]
   },
   {
     "id": "comment_158",
     "type": "comment",
-    "text": "Cüzdan bildirimden önce iç çekti.",
-    "tags": ["economy"]
+    "text": "Şu an bir simitçinin fikrini almak istiyorum.",
+    "tags": [
+      "absurd"
+    ]
   },
   {
     "id": "comment_159",
     "type": "comment",
-    "text": "Bu haber bakiyeye düştü.",
-    "tags": ["economy"]
+    "text": "Bunu yazdıran cinle görüşebilir miyiz?",
+    "tags": [
+      "absurd"
+    ]
   },
   {
     "id": "comment_160",
     "type": "comment",
-    "text": "Ödemeyi erteledim, gerçeği erteleyemedim.",
-    "tags": ["economy"]
+    "text": "Ben bu tartışmaya kaşarlı tost olarak katılıyorum.",
+    "tags": [
+      "absurd"
+    ]
   },
   {
     "id": "comment_161",
     "type": "comment",
-    "text": "Bunu duyan bulut parçalandı.",
-    "tags": ["absurd"]
+    "text": "Bunun belgeselini çeken kameramanı düşünün.",
+    "tags": [
+      "absurd"
+    ]
   },
   {
     "id": "comment_162",
     "type": "comment",
-    "text": "Kedim odadan çıktı, haklı.",
-    "tags": ["absurd"]
+    "text": "Kedim bu konuda basın açıklaması yapmayacak.",
+    "tags": [
+      "absurd"
+    ]
   },
   {
     "id": "comment_163",
     "type": "comment",
-    "text": "Asansör bu haberi taşımıyor.",
-    "tags": ["absurd"]
+    "text": "Bir dakika, ben ocağı açık mı bıraktım?",
+    "tags": [
+      "absurd"
+    ]
   },
   {
     "id": "comment_164",
     "type": "comment",
-    "text": "Şarjım bu cümlede bitti.",
-    "tags": ["absurd"]
+    "text": "Bunu okuyunca evdeki bütün mandallar yere düştü.",
+    "tags": [
+      "absurd"
+    ]
   },
-  { "id": "comment_165", "type": "comment", "text": "Rüyama kadar geldi.", "tags": ["absurd"] },
+  {
+    "id": "comment_165",
+    "type": "comment",
+    "text": "Bence önce bir nüfus sayımı yapalım.",
+    "tags": [
+      "absurd"
+    ]
+  },
   {
     "id": "comment_166",
     "type": "comment",
-    "text": "Bitki bunu duyunca yaprak döktü.",
-    "tags": ["absurd"]
+    "text": "Bunu duyan martı simidi geri bıraktı.",
+    "tags": [
+      "absurd"
+    ]
   },
   {
     "id": "comment_167",
     "type": "comment",
-    "text": "Otobüs bu yüzden kapıyı kapattı.",
-    "tags": ["absurd"]
+    "text": "O sırada ben pazardan kabak seçiyorum.",
+    "tags": [
+      "absurd"
+    ]
   },
   {
     "id": "comment_168",
     "type": "comment",
-    "text": "Hava durumu içeride kalın dedi.",
-    "tags": ["absurd"]
+    "text": "Bu meseleye bir de muhtar el atsın.",
+    "tags": [
+      "absurd"
+    ]
   },
-  { "id": "comment_169", "type": "comment", "text": "Buzdolabı ışığı şahit.", "tags": ["absurd"] },
-  { "id": "comment_170", "type": "comment", "text": "Alarm erteledi, ben de.", "tags": ["absurd"] },
+  {
+    "id": "comment_169",
+    "type": "comment",
+    "text": "Bunun çözümü kesin bir kavanoz salça değildir ama deneyelim.",
+    "tags": [
+      "absurd"
+    ]
+  },
+  {
+    "id": "comment_170",
+    "type": "comment",
+    "text": "Benim burada bulunmam tamamen tesadüf.",
+    "tags": [
+      "absurd"
+    ]
+  },
   {
     "id": "comment_171",
     "type": "comment",
-    "text": "Yerçekimi bunu tutmuyor.",
-    "tags": ["absurd"]
+    "text": "Helal olsun, çıtayı yerin altına indirdin.",
+    "tags": [
+      "slang"
+    ]
   },
   {
     "id": "comment_172",
     "type": "comment",
-    "text": "Fotoğrafta gözüm kapalı, iyi olmuş.",
-    "tags": ["absurd"]
+    "text": "Müthiş fikir, kimse uygulamasın.",
+    "tags": [
+      "slang"
+    ]
   },
   {
     "id": "comment_173",
     "type": "comment",
-    "text": "Kulaklık bitince şehir bağırdı.",
-    "tags": ["absurd"]
+    "text": "Çok haklısın, özellikle haksız olduğun kısımda.",
+    "tags": [
+      "slang"
+    ]
   },
   {
     "id": "comment_174",
     "type": "comment",
-    "text": "Otomatik kapı beni geri çevirdi.",
-    "tags": ["absurd"]
+    "text": "Seni ayakta alkışlardım ama oturuyorum.",
+    "tags": [
+      "slang"
+    ]
   },
   {
     "id": "comment_175",
     "type": "comment",
-    "text": "Gece üçte içilecek su değil bu.",
-    "tags": ["absurd"]
+    "text": "Harika bir örnek, ne yapılmaması gerektiğine.",
+    "tags": [
+      "slang"
+    ]
   },
   {
     "id": "comment_176",
     "type": "comment",
-    "text": "Takvim bugünü boş sanıyormuş.",
-    "tags": ["absurd"]
+    "text": "Bence daha da ileri git, rezilliğin yarım kalmasın.",
+    "tags": [
+      "slang"
+    ]
   },
   {
     "id": "comment_177",
     "type": "comment",
-    "text": "Çamaşır bunu duyunca kurumadı.",
-    "tags": ["absurd"]
+    "text": "Bu kadar istikrarlı yanlış yapmak takdire şayan.",
+    "tags": [
+      "slang"
+    ]
   },
   {
     "id": "comment_178",
     "type": "comment",
-    "text": "Ayna bugün selamı almadı.",
-    "tags": ["absurd"]
+    "text": "İşte aradığımız vizyon, gözlerimi kapatıyorum.",
+    "tags": [
+      "slang"
+    ]
   },
   {
     "id": "comment_179",
     "type": "comment",
-    "text": "Bir rüya bunu fazla bulur.",
-    "tags": ["absurd"]
+    "text": "Çok güzel düşünmüşsün, düşünmesen daha güzelmiş.",
+    "tags": [
+      "slang"
+    ]
   },
   {
     "id": "comment_180",
     "type": "comment",
-    "text": "Yağmur tam bu lafın üstüne başladı.",
-    "tags": ["absurd"]
+    "text": "Tebrikler, bugün de şaşırtmadın.",
+    "tags": [
+      "slang"
+    ]
   },
-  { "id": "comment_181", "type": "comment", "text": "Harita geri dön dedi.", "tags": ["absurd"] },
+  {
+    "id": "comment_181",
+    "type": "comment",
+    "text": "Bu fikri sakın geliştirme, mevcut hali yeterince kötü.",
+    "tags": [
+      "slang"
+    ]
+  },
   {
     "id": "comment_182",
     "type": "comment",
-    "text": "Bildirim sesi bile utandı.",
-    "tags": ["absurd"]
+    "text": "Senin adına çok mutluyum, kendim adına endişeliyim.",
+    "tags": [
+      "slang"
+    ]
   },
   {
     "id": "comment_183",
     "type": "comment",
-    "text": "Yüzde ikilik şarjla söylenmiş.",
-    "tags": ["absurd"]
+    "text": "Emeğine sağlık, sonucu görmezden gelelim.",
+    "tags": [
+      "slang"
+    ]
   },
   {
     "id": "comment_184",
     "type": "comment",
-    "text": "Kedi toplantıyı terk etti.",
-    "tags": ["absurd"]
+    "text": "Mükemmel açıklama, hiçbir şey açıklamadı.",
+    "tags": [
+      "slang"
+    ]
   },
   {
     "id": "comment_185",
     "type": "comment",
-    "text": "Buzdolabı kapısı dedikodu yaptı.",
-    "tags": ["absurd"]
+    "text": "Bence ödül verelim, bir daha yapmasın.",
+    "tags": [
+      "slang"
+    ]
   },
   {
     "id": "comment_186",
     "type": "comment",
-    "text": "Asansör aynasında iki kez gördüm.",
-    "tags": ["absurd"]
+    "text": "Sana katılıyorum, tartışma bitsin diye.",
+    "tags": [
+      "slang"
+    ]
   },
-  { "id": "comment_187", "type": "comment", "text": "Gök gürültüsü onayladı.", "tags": ["absurd"] },
+  {
+    "id": "comment_187",
+    "type": "comment",
+    "text": "Böyle devam et, rakiplerin çok memnun.",
+    "tags": [
+      "slang"
+    ]
+  },
   {
     "id": "comment_188",
     "type": "comment",
-    "text": "Bitki ben karışmam dedi.",
-    "tags": ["absurd"]
+    "text": "Güzel bir başlangıç, keşke sonu da olsaydı.",
+    "tags": [
+      "slang"
+    ]
   },
   {
     "id": "comment_189",
     "type": "comment",
-    "text": "Otobüs durağında herkes duydu.",
-    "tags": ["absurd"]
+    "text": "Sen bilirsin, ben ekran görüntüsünü aldım.",
+    "tags": [
+      "slang"
+    ]
   },
-  { "id": "comment_190", "type": "comment", "text": "Bu haber uykuya aykırı.", "tags": ["absurd"] },
+  {
+    "id": "comment_190",
+    "type": "comment",
+    "text": "Saygı duydum, uzaktan.",
+    "tags": [
+      "slang"
+    ]
+  },
   {
     "id": "comment_191",
     "type": "comment",
-    "text": "Ekran karardı, iyi etti.",
-    "tags": ["absurd"]
+    "text": "Yok artık, bu kadarı da fazla.",
+    "tags": [
+      "slang"
+    ]
   },
-  { "id": "comment_192", "type": "comment", "text": "Rüzgar notu alıp gitti.", "tags": ["absurd"] },
+  {
+    "id": "comment_192",
+    "type": "comment",
+    "text": "Bir dakika, gerçekten ciddi misin?",
+    "tags": [
+      "slang"
+    ]
+  },
   {
     "id": "comment_193",
     "type": "comment",
-    "text": "Merdiven bu lafla çıkılmaz.",
-    "tags": ["absurd"]
+    "text": "Bu fikir hangi aşamada kontrolden çıktı?",
+    "tags": [
+      "slang"
+    ]
   },
   {
     "id": "comment_194",
     "type": "comment",
-    "text": "Lamba kendiliğinden söndü.",
-    "tags": ["absurd"]
+    "text": "İyice abarttınız artık.",
+    "tags": [
+      "slang"
+    ]
   },
   {
     "id": "comment_195",
     "type": "comment",
-    "text": "Saat geri alındı, laf duruyor.",
-    "tags": ["absurd"]
+    "text": "Bunu anlamaya ömrümüz yetmez.",
+    "tags": [
+      "slang"
+    ]
   },
   {
     "id": "comment_196",
     "type": "comment",
-    "text": "Bu kadar absürt bir gerçek.",
-    "tags": ["absurd"]
+    "text": "Ne anlatıyorsun sen Allah aşkına?",
+    "tags": [
+      "slang"
+    ]
   },
   {
     "id": "comment_197",
     "type": "comment",
-    "text": "Komşu kapıyı araladı, sonra kapattı.",
-    "tags": ["absurd"]
+    "text": "Bu kadar da rahat olunmaz.",
+    "tags": [
+      "slang"
+    ]
   },
-  { "id": "comment_198", "type": "comment", "text": "Duvar ince, laf kalın.", "tags": ["absurd"] },
+  {
+    "id": "comment_198",
+    "type": "comment",
+    "text": "Kendi kendine kural uydurmayı bırak.",
+    "tags": [
+      "slang"
+    ]
+  },
   {
     "id": "comment_199",
     "type": "comment",
-    "text": "Bunu duyan merdiven gıcırdadı.",
-    "tags": ["absurd"]
+    "text": "Bunu da düşünmeseydik keşke.",
+    "tags": [
+      "slang"
+    ]
   },
-  { "id": "comment_200", "type": "comment", "text": "Gece bu lafla bitti.", "tags": ["absurd"] },
-  { "id": "comment_201", "type": "comment", "text": "Ayıp oldu ama doğru.", "tags": ["slang"] },
+  {
+    "id": "comment_200",
+    "type": "comment",
+    "text": "Bütün günümün huzurunu aldın, teşekkürler.",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_201",
+    "type": "comment",
+    "text": "Buna gerçekten inanmamızı mı bekliyorsun?",
+    "tags": [
+      "slang"
+    ]
+  },
   {
     "id": "comment_202",
     "type": "comment",
-    "text": "Fena değildi, fena bitti.",
-    "tags": ["slang"]
+    "text": "İki dakika sessizlik rica ediyorum.",
+    "tags": [
+      "slang"
+    ]
   },
-  { "id": "comment_203", "type": "comment", "text": "Bittik, haberimiz yok.", "tags": ["slang"] },
-  { "id": "comment_204", "type": "comment", "text": "Bu kadar net yenilmez.", "tags": ["slang"] },
+  {
+    "id": "comment_203",
+    "type": "comment",
+    "text": "Bu ne biçim iş arkadaşım?",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_204",
+    "type": "comment",
+    "text": "Küçücük meseleden ulusal kriz çıkardınız.",
+    "tags": [
+      "slang"
+    ]
+  },
   {
     "id": "comment_205",
     "type": "comment",
-    "text": "Ağzım açık kaldı, kapanmıyor.",
-    "tags": ["slang"]
+    "text": "Hangi akla hizmet yaptın bunu?",
+    "tags": [
+      "slang"
+    ]
   },
   {
     "id": "comment_206",
     "type": "comment",
-    "text": "Şaşırmadım, yine de kötü.",
-    "tags": ["slang"]
+    "text": "Günüm zaten kötüydü, sağ ol.",
+    "tags": [
+      "slang"
+    ]
   },
-  { "id": "comment_207", "type": "comment", "text": "İçimden hadi ya geçti.", "tags": ["slang"] },
+  {
+    "id": "comment_207",
+    "type": "comment",
+    "text": "Sana anlatacağıma duvara anlatırım.",
+    "tags": [
+      "slang"
+    ]
+  },
   {
     "id": "comment_208",
     "type": "comment",
-    "text": "Bu laf sokakta bağırılmaz.",
-    "tags": ["slang"]
+    "text": "Yemin ederim sabrımı sınayacaksınız.",
+    "tags": [
+      "slang"
+    ]
   },
   {
     "id": "comment_209",
     "type": "comment",
-    "text": "Komşu duysa ayıp, duymuştur.",
-    "tags": ["slang"]
+    "text": "Ben niye bu tartışmanın içindeyim?",
+    "tags": [
+      "slang"
+    ]
   },
   {
     "id": "comment_210",
     "type": "comment",
-    "text": "Bir daha anlatma, bir daha da anlat.",
-    "tags": ["slang"]
+    "text": "Bunun da suyunu çıkardınız.",
+    "tags": [
+      "slang"
+    ]
   },
-  { "id": "comment_211", "type": "comment", "text": "Gülmek ayıp, tutamadım.", "tags": ["slang"] },
+  {
+    "id": "comment_211",
+    "type": "comment",
+    "text": "Bu açıklamayı mezar taşıma yazmayın sakın.",
+    "tags": [
+      "absurd"
+    ]
+  },
   {
     "id": "comment_212",
     "type": "comment",
-    "text": "Bu kadar sade bir felaket.",
-    "tags": ["slang"]
+    "text": "Cenazemde bunu okuyanı vasiyetimden çıkarıyorum.",
+    "tags": [
+      "absurd"
+    ]
   },
   {
     "id": "comment_213",
     "type": "comment",
-    "text": "Yüzüm düştü, yerden almadım.",
-    "tags": ["slang"]
+    "text": "Öbür dünyada bile bunun hesabı sorulur.",
+    "tags": [
+      "absurd"
+    ]
   },
-  { "id": "comment_214", "type": "comment", "text": "İyi bari diyemedim.", "tags": ["slang"] },
+  {
+    "id": "comment_214",
+    "type": "comment",
+    "text": "Ben öldükten sonra arama geçmişimi değil bu yorumu silin.",
+    "tags": [
+      "absurd"
+    ]
+  },
   {
     "id": "comment_215",
     "type": "comment",
-    "text": "Ayakta yakalayan cinsten.",
-    "tags": ["slang"]
+    "text": "Bu olayın ardından ruhuma Fatiha okuyabilirsiniz.",
+    "tags": [
+      "absurd"
+    ]
   },
   {
     "id": "comment_216",
     "type": "comment",
-    "text": "Haber doğruysa oturuyoruz.",
-    "tags": ["slang"]
+    "text": "Azrail bile randevuyu ertelemiştir.",
+    "tags": [
+      "absurd"
+    ]
   },
-  { "id": "comment_217", "type": "comment", "text": "İçim ısınmadı, üşüdü.", "tags": ["slang"] },
+  {
+    "id": "comment_217",
+    "type": "comment",
+    "text": "Mezarda ters dönecek kadar vaktim olur umarım.",
+    "tags": [
+      "absurd"
+    ]
+  },
   {
     "id": "comment_218",
     "type": "comment",
-    "text": "Bunu diyen pişman olsun, olmayacak.",
-    "tags": ["slang"]
+    "text": "Bunu duyunca yaşam sevincim izin dilekçesi verdi.",
+    "tags": [
+      "absurd"
+    ]
   },
   {
     "id": "comment_219",
     "type": "comment",
-    "text": "Lafın gelişi değil, gidişi kötü.",
-    "tags": ["slang"]
+    "text": "Cenazeye çelenk yerine özür mektubu gönderin.",
+    "tags": [
+      "absurd"
+    ]
   },
-  { "id": "comment_220", "type": "comment", "text": "Tam üstüne geldi.", "tags": ["slang"] },
+  {
+    "id": "comment_220",
+    "type": "comment",
+    "text": "Ölmeden önce görmediğim bir bu kalmıştı.",
+    "tags": [
+      "absurd"
+    ]
+  },
   {
     "id": "comment_221",
     "type": "comment",
-    "text": "Bir nefes aldım, yetmedi.",
-    "tags": ["slang"]
+    "text": "Bu hikâyenin devamını öğrenmek istemiyorum.",
+    "tags": [
+      "relationship"
+    ]
   },
   {
     "id": "comment_222",
     "type": "comment",
-    "text": "Bu kadarını beklemiyordum, beklemeliymişim.",
-    "tags": ["slang"]
+    "text": "Bunu kendi aranızda çözseniz daha iyi olurdu.",
+    "tags": [
+      "relationship"
+    ]
   },
   {
     "id": "comment_223",
     "type": "comment",
-    "text": "Sessiz kaldım, o da cevap.",
-    "tags": ["slang"]
+    "text": "Bu kadar hazırlığa sonuç biraz zayıf kalmış.",
+    "tags": [
+      "relationship"
+    ]
   },
   {
     "id": "comment_224",
     "type": "comment",
-    "text": "Gözlerimi kaçırdım, laf kaçmadı.",
-    "tags": ["slang"]
+    "text": "Bunun için mum yakmaya gerek yok, zaten ortam yanıyor.",
+    "tags": [
+      "relationship"
+    ]
   },
-  { "id": "comment_225", "type": "comment", "text": "Bu iş burada kapanmaz.", "tags": ["slang"] },
+  {
+    "id": "comment_225",
+    "type": "comment",
+    "text": "Bu özgüvenle devam ediyorsan herkese başarılar.",
+    "tags": [
+      "relationship"
+    ]
+  },
   {
     "id": "comment_226",
     "type": "comment",
-    "text": "Eline sağlık, ama konu o değil.",
-    "tags": ["slang"]
+    "text": "Her konuda bu kadar uzun açıklama yapıyor musun?",
+    "tags": [
+      "relationship"
+    ]
   },
   {
     "id": "comment_227",
     "type": "comment",
-    "text": "Duyunca eski bir yorgunluk geldi.",
-    "tags": ["slang"]
+    "text": "Bunun şaka olduğunu varsayıp hayatıma devam edeceğim.",
+    "tags": [
+      "relationship"
+    ]
   },
   {
     "id": "comment_228",
     "type": "comment",
-    "text": "Kısa kestim, içim kesmedi.",
-    "tags": ["slang"]
+    "text": "Bu kadar iddialı bir başlangıca böyle bir son beklemiyordum.",
+    "tags": [
+      "relationship"
+    ]
   },
-  { "id": "comment_229", "type": "comment", "text": "Pazartesi sabahına ait.", "tags": ["slang"] },
+  {
+    "id": "comment_229",
+    "type": "comment",
+    "text": "Bunu özelden konuşun, biz niye buradayız?",
+    "tags": [
+      "relationship"
+    ]
+  },
   {
     "id": "comment_230",
     "type": "comment",
-    "text": "Akşam üstü duyulacak haber değil.",
-    "tags": ["slang"]
+    "text": "Romantizm öldü, katili de açıklama yapıyor.",
+    "tags": [
+      "relationship"
+    ]
   },
   {
     "id": "comment_231",
     "type": "comment",
-    "text": "Mahalle duysa türkü olur.",
-    "tags": ["slang"]
+    "text": "Kaynak: tamamen kendi hayal gücüm.",
+    "tags": [
+      "slang"
+    ]
   },
   {
     "id": "comment_232",
     "type": "comment",
-    "text": "İçimden alkış geçti, el kalkmadı.",
-    "tags": ["slang"]
+    "text": "Başlığı görünce geldim, içeriği görünce pişman oldum.",
+    "tags": [
+      "slang"
+    ]
   },
   {
     "id": "comment_233",
     "type": "comment",
-    "text": "Bu kadar çıplak bir doğruluk.",
-    "tags": ["slang"]
+    "text": "Edit: aşağıdaki arkadaş haklıymış.",
+    "tags": [
+      "slang"
+    ]
   },
   {
     "id": "comment_234",
     "type": "comment",
-    "text": "Güldük, sonra hesap geldi.",
-    "tags": ["slang"]
+    "text": "Yine bir şeyler olmuş, yine bize sormamışlar.",
+    "tags": [
+      "slang"
+    ]
   },
-  { "id": "comment_235", "type": "comment", "text": "Laf ağzımda kaldı.", "tags": ["slang"] },
+  {
+    "id": "comment_235",
+    "type": "comment",
+    "text": "Bu entry burada dursun, sonra lazım olur.",
+    "tags": [
+      "slang"
+    ]
+  },
   {
     "id": "comment_236",
     "type": "comment",
-    "text": "Bunu söyleyen ayakta duruyordur.",
-    "tags": ["slang"]
+    "text": "Olayı bilen biri özet geçsin, sinirlenmeye hazırım.",
+    "tags": [
+      "slang"
+    ]
   },
   {
     "id": "comment_237",
     "type": "comment",
-    "text": "Bir dahaki sefere susarız.",
-    "tags": ["slang"]
+    "text": "Bunu yazan arkadaşla aynı ülkede yaşıyoruz.",
+    "tags": [
+      "slang"
+    ]
   },
-  { "id": "comment_238", "type": "comment", "text": "Haber kötü, anlatan iyi.", "tags": ["slang"] },
+  {
+    "id": "comment_238",
+    "type": "comment",
+    "text": "Şu flood'u okumadan tarafımı seçtim.",
+    "tags": [
+      "slang"
+    ]
+  },
   {
     "id": "comment_239",
     "type": "comment",
-    "text": "Çay bu lafın üstüne soğur.",
-    "tags": ["slang"]
+    "text": "Ekran görüntüsü alındı, geçmiş olsun.",
+    "tags": [
+      "slang"
+    ]
   },
   {
     "id": "comment_240",
     "type": "comment",
-    "text": "Yorum bu kadar, gerisi sesli.",
-    "tags": ["slang"]
+    "text": "Gündemden düşmek için daha büyük bir rezalet gerekiyor.",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_241",
+    "type": "comment",
+    "text": "Silivri soğuktur",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_242",
+    "type": "comment",
+    "text": "Evet savcım bu twit",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_243",
+    "type": "comment",
+    "text": "Cimer'e yazıyorum",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_244",
+    "type": "comment",
+    "text": "Bir sigara yakaccağım biliyorum çok zararlı",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_245",
+    "type": "comment",
+    "text": "Kanım dondu",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_246",
+    "type": "comment",
+    "text": "Müge Anlı bulur",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_247",
+    "type": "comment",
+    "text": "10 otobüs çıktık geliyoruz",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_248",
+    "type": "comment",
+    "text": "Bitirmek için 4 gün süren var.",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_249",
+    "type": "comment",
+    "text": "Nasada mı çalışıyorsunuz?",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_250",
+    "type": "comment",
+    "text": "Olmadım",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_251",
+    "type": "comment",
+    "text": "Elbet bir gün",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_252",
+    "type": "comment",
+    "text": "Aşağı yukarı",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_253",
+    "type": "comment",
+    "text": "Doktur yok muuu dokturrr",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_254",
+    "type": "comment",
+    "text": "Attım hafızaya beyin bedava",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_255",
+    "type": "comment",
+    "text": "Evet",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_256",
+    "type": "comment",
+    "text": "Hayır",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_257",
+    "type": "comment",
+    "text": "Başka sorun varsa sor",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_258",
+    "type": "comment",
+    "text": "Kaldırım mühendisi",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_259",
+    "type": "comment",
+    "text": "Hakem katletti maçı",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_260",
+    "type": "comment",
+    "text": "Abartma istersen feriha",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_261",
+    "type": "comment",
+    "text": "Bir de bayıl istersen feriha",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_262",
+    "type": "comment",
+    "text": "Fava at bekle",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_263",
+    "type": "comment",
+    "text": "asdfsdffdsgdfsg",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_264",
+    "type": "comment",
+    "text": "Senin bir deli olup bunu uydurmadığını nasıl bilcez?",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_265",
+    "type": "comment",
+    "text": "Yemin edebilirim ama kanıtlayamam",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_266",
+    "type": "comment",
+    "text": "Ülkece delirdik",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_267",
+    "type": "comment",
+    "text": "Kesin bilgi yayalım",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_268",
+    "type": "comment",
+    "text": "Benim bundan niye haberim yok",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_269",
+    "type": "comment",
+    "text": "Kaynak: götüm",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_270",
+    "type": "comment",
+    "text": "Sil bunu aramızda kalsın",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_271",
+    "type": "comment",
+    "text": "Ezgi Yen bu işe el atmalı",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_272",
+    "type": "comment",
+    "text": "Bunun sorumluları derhal istifa etmeli",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_273",
+    "type": "comment",
+    "text": "Avrupa bizi kıskanıyor",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_274",
+    "type": "comment",
+    "text": "Bunu da mı görecektik",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_275",
+    "type": "comment",
+    "text": "Admin yanlış hesaptasın",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_276",
+    "type": "comment",
+    "text": "Ne anlatıyon be abla",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_277",
+    "type": "comment",
+    "text": "Şu olay Almanya'da yaşansa var ya",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_278",
+    "type": "comment",
+    "text": "Bunun için mi vergi ödüyoruz",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_279",
+    "type": "comment",
+    "text": "Beni bu işlere karıştırmayın",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_280",
+    "type": "comment",
+    "text": "Ben yaptım özür dilerim",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_281",
+    "type": "comment",
+    "text": "Aynısı dayımın başına geldi",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_282",
+    "type": "comment",
+    "text": "Ülkece bunu konuşmalıyız",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_283",
+    "type": "comment",
+    "text": "Konunun uzmanı olarak söylüyorum hiçbir fikrim yok",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_284",
+    "type": "comment",
+    "text": "Bunun ekonomiye katkısı ne olacak",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_285",
+    "type": "comment",
+    "text": "Anlık mı",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_286",
+    "type": "comment",
+    "text": "Konuyla ilgili açıklama bekliyoruz",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_287",
+    "type": "comment",
+    "text": "Başımıza taş yağacak",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_288",
+    "type": "comment",
+    "text": "Photoshop olduğu çok belli",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_289",
+    "type": "comment",
+    "text": "Sırf bunun için Twitter yükledim",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_290",
+    "type": "comment",
+    "text": "Bu bilgiyle ne yapacağım şimdi",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_291",
+    "type": "comment",
+    "text": "Bence dış güçlerin parmağı var",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_292",
+    "type": "comment",
+    "text": "Kardeşim özelden yazar mısın",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_293",
+    "type": "comment",
+    "text": "Ben bu filmi daha önce izledim",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_294",
+    "type": "comment",
+    "text": "Fiyat bilgisi alabilir miyim",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_295",
+    "type": "comment",
+    "text": "Konum at geliyorum",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_296",
+    "type": "comment",
+    "text": "Allah başka dert vermesin",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_297",
+    "type": "comment",
+    "text": "Bunu CİMER'e yazdınız mı",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_298",
+    "type": "comment",
+    "text": "Gerekli yerlere şikayetimi yaptım",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_299",
+    "type": "comment",
+    "text": "Eşimin haberi olmasın",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_300",
+    "type": "comment",
+    "text": "Bizim köyde de var bundan",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_301",
+    "type": "comment",
+    "text": "Bu hizmet ücretsiz mi",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_302",
+    "type": "comment",
+    "text": "Nasıl bir aile ortamında büyüdünüz",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_303",
+    "type": "comment",
+    "text": "Bunun videosu yok mu",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_304",
+    "type": "comment",
+    "text": "O sırada ben niye uyuyordum",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_305",
+    "type": "comment",
+    "text": "Ben geçen sene söylemiştim",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_306",
+    "type": "comment",
+    "text": "İade kabul ediyor musunuz",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_307",
+    "type": "comment",
+    "text": "Kargo dahil mi",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_308",
+    "type": "comment",
+    "text": "Olayın takipçisi olacağım",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_309",
+    "type": "comment",
+    "text": "Burada mağdur olan benim",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_310",
+    "type": "comment",
+    "text": "Kanıtlamak zorunda değilim",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_311",
+    "type": "comment",
+    "text": "Şimdi bunu övüyor muyuz gömüyor muyuz",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_312",
+    "type": "comment",
+    "text": "Yorumu sildirmek için ne kadar verirsiniz",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_313",
+    "type": "comment",
+    "text": "Benim bildiğim kadarıyla haram",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_314",
+    "type": "comment",
+    "text": "O kadar para verdik sonuç bu mu",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_315",
+    "type": "comment",
+    "text": "Avukatım gerekli açıklamayı yapacak",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_316",
+    "type": "comment",
+    "text": "Olay tamamen yanlış anlaşılmadan ibaret",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_317",
+    "type": "comment",
+    "text": "Ben bunun vergisini ödedim",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_318",
+    "type": "comment",
+    "text": "İnternete bunun için para veriyorum",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_319",
+    "type": "comment",
+    "text": "Bu twit internetin parasını çıkardı",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_320",
+    "type": "comment",
+    "text": "İnternet bugün de şaşırtmadı",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_321",
+    "type": "comment",
+    "text": "Bugünlük internet bu kadar yeter",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_322",
+    "type": "comment",
+    "text": "Twitter kapatılırsa sebebi sensin",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_323",
+    "type": "comment",
+    "text": "Bu uygulama bedava olmamalı",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_324",
+    "type": "comment",
+    "text": "Şu siteye girdiğime bir kere bile pişman olmadım",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_325",
+    "type": "comment",
+    "text": "Twitter'ı silmemem için bir sebep daha",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_326",
+    "type": "comment",
+    "text": "Sabah sabah ne okuyorum ben",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_327",
+    "type": "comment",
+    "text": "Okuduğumu anlamak için üç kere okudum",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_328",
+    "type": "comment",
+    "text": "Keşke okuma yazma bilmeseydim",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_329",
+    "type": "comment",
+    "text": "Bunu okuyabilecek yaşa geldiğim için çok mutluyum",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_330",
+    "type": "comment",
+    "text": "Bu ülkede mizah yapmak için ekstra çaba gerekmiyor",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_331",
+    "type": "comment",
+    "text": "Kurgu olsa bu kadar iyi yazılmaz",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_332",
+    "type": "comment",
+    "text": "Bunu senarist yazsa inanmazsın",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_333",
+    "type": "comment",
+    "text": "Şaka olduğunu söyleyin lütfen",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_334",
+    "type": "comment",
+    "text": "Çok şükür bugün de normal bir güne uyanmadık",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_335",
+    "type": "comment",
+    "text": "Bu bilgiden önce daha mutlu bir insandım",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_336",
+    "type": "comment",
+    "text": "Ben bunu niye sonuna kadar okudum",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_337",
+    "type": "comment",
+    "text": "Okurken benim başıma geldi sandım",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_338",
+    "type": "comment",
+    "text": "Bu tweeti gelecek nesillere aktarmamız lazım",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_339",
+    "type": "comment",
+    "text": "Tarihe tanıklık ediyoruz",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_340",
+    "type": "comment",
+    "text": "Şuraya kamp sandalyesi atıp yorumları okuyayım",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_341",
+    "type": "comment",
+    "text": "Yorumlara bakmaya geldim",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_342",
+    "type": "comment",
+    "text": "Yorumlar yine şaşırtmadı",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_343",
+    "type": "comment",
+    "text": "Yorumları okumaktan asıl olayı unuttum",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_344",
+    "type": "comment",
+    "text": "Bu tweet ders kitaplarına girmeli",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_345",
+    "type": "comment",
+    "text": "Belgeselini bekliyorum",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_346",
+    "type": "comment",
+    "text": "Netflix bunun dizisini çeker",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_347",
+    "type": "comment",
+    "text": "Şu tweeti yabancılara nasıl açıklayacağız",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_348",
+    "type": "comment",
+    "text": "Türkçe bildiğim için çok şanslıyım",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_349",
+    "type": "comment",
+    "text": "Bunu İngilizceye çevirsek diplomatik kriz çıkar",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_350",
+    "type": "comment",
+    "text": "Bunun devamı gelecek mi",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_351",
+    "type": "comment",
+    "text": "Flood sandım gerçekmiş",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_352",
+    "type": "comment",
+    "text": "Parodi hesap sandım",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_353",
+    "type": "comment",
+    "text": "Telefonu anneme verdim o da anlamadı",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_354",
+    "type": "comment",
+    "text": "Evdekilere anlatıyorum kimse inanmıyor",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_355",
+    "type": "comment",
+    "text": "Ben gülmekten şikayetçi olacağım",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_356",
+    "type": "comment",
+    "text": "İş yerinde açtım Allah belamı versin",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_357",
+    "type": "comment",
+    "text": "Gülmekten olaya üzülemedim",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_358",
+    "type": "comment",
+    "text": "Özür dilerim ama çok komik",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_359",
+    "type": "comment",
+    "text": "Buna gülmemek için hiçbir sebebim yok",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_360",
+    "type": "comment",
+    "text": "Bu tweetin altında bulunmak bir şereftir",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_361",
+    "type": "comment",
+    "text": "Sonunda kaliteli bir gündem",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_362",
+    "type": "comment",
+    "text": "Bütün dertlerimi unuttum şu an",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_363",
+    "type": "comment",
+    "text": "Psikoloğuma göstereceğim",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_364",
+    "type": "comment",
+    "text": "Bunu aile grubuna atıyorum",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_365",
+    "type": "comment",
+    "text": "Şunu sabitle de her moralim bozulduğunda okuyayım",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_366",
+    "type": "comment",
+    "text": "Bu tweeti müzeye kaldırın",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_367",
+    "type": "comment",
+    "text": "İyi ki aynı dönemde yaşamışız",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_368",
+    "type": "comment",
+    "text": "Psikoloğum bozuldu",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_369",
+    "type": "comment",
+    "text": "Terapi masraflarımı kim ödicek şimdi",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_370",
+    "type": "comment",
+    "text": "Yeto cidden",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_371",
+    "type": "comment",
+    "text": "Her şey daha güzel olacak",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_372",
+    "type": "comment",
+    "text": "Ben artık hiçbir şeye şaşırmıyorum",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_373",
+    "type": "comment",
+    "text": "Bu da bizim sınavımız herhalde",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_374",
+    "type": "comment",
+    "text": "Allahım sen konuyu biliyosun",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_375",
+    "type": "comment",
+    "text": "Ben ne alaka şimdi",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_376",
+    "type": "comment",
+    "text": "O sırada devletin bekası",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_377",
+    "type": "comment",
+    "text": "Bu konu hakkında konuşmak istemiyorum",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_378",
+    "type": "comment",
+    "text": "Beni salın artık",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_379",
+    "type": "comment",
+    "text": "Şaka maka ciddi ciddi yaşıyoruz bunları",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_380",
+    "type": "comment",
+    "text": "Çok yanlış zamanda doğmuşum",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_381",
+    "type": "comment",
+    "text": "Bunu da kişisel algıladım",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_382",
+    "type": "comment",
+    "text": "Bi akıllı ben miyim bu memlekette",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_383",
+    "type": "comment",
+    "text": "Neyse ki bugün de rezil olmadık",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_384",
+    "type": "comment",
+    "text": "Ben bu ülkeye fazla duygusalım",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_385",
+    "type": "comment",
+    "text": "Kimse de dememiş ki bu ne",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_386",
+    "type": "comment",
+    "text": "Neyse nazar değmesin",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_387",
+    "type": "comment",
+    "text": "Bi bitmediniz",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_388",
+    "type": "comment",
+    "text": "Kendi adıma utandım",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_389",
+    "type": "comment",
+    "text": "Bunu yaşanmamış kabul edebilir miyiz",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_390",
+    "type": "comment",
+    "text": "Benim sabrım da buraya kadarmış",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_391",
+    "type": "comment",
+    "text": "Normalde böyle şeylere karışmam",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_392",
+    "type": "comment",
+    "text": "Beni de engelleyin kurtulayım",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_393",
+    "type": "comment",
+    "text": "Yine mi biz",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_394",
+    "type": "comment",
+    "text": "Allah affetsin favladım",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_395",
+    "type": "comment",
+    "text": "Hayallerim arasında yoktu ama olsun",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_396",
+    "type": "comment",
+    "text": "Benim bildiklerimi bilseniz uyuyamazsınız",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_397",
+    "type": "comment",
+    "text": "Herkesin içinde konuşulacak şey mi bu",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_398",
+    "type": "comment",
+    "text": "Ailece şok içerisindeyiz",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_399",
+    "type": "comment",
+    "text": "Bunun için mi üniversite okudum",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_400",
+    "type": "comment",
+    "text": "Olayın benimle hiçbir ilgisi yok ama çok sinirlendim",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_401",
+    "type": "comment",
+    "text": "Ben olsam ülkeden giderdim",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_402",
+    "type": "comment",
+    "text": "Bu neyin özgüveni",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_403",
+    "type": "comment",
+    "text": "Bunu hangi akla hizmet yaptınız",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_404",
+    "type": "comment",
+    "text": "Bence konuyu kapatalım",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_405",
+    "type": "comment",
+    "text": "Biraz da başkaları utansın",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_406",
+    "type": "comment",
+    "text": "Nerden tutsam elimde kalıyor",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_407",
+    "type": "comment",
+    "text": "Çok şükür benim başıma gelmemiş",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_408",
+    "type": "comment",
+    "text": "Ben olsam üstüne para verirdim",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_409",
+    "type": "comment",
+    "text": "Allah kimseyi bu duruma düşürmesin",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_410",
+    "type": "comment",
+    "text": "Çok acil normalleşmemiz lazım",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_411",
+    "type": "comment",
+    "text": "Sen de haklısın canım benim",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_412",
+    "type": "comment",
+    "text": "Kime neyi ispatlıyoruz şu an",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_413",
+    "type": "comment",
+    "text": "Bu işten alnımızın akıyla çıktık",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_414",
+    "type": "comment",
+    "text": "Gözlerim doldu sinirden",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_415",
+    "type": "comment",
+    "text": "Hayır yani gerek var mıydı",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_416",
+    "type": "comment",
+    "text": "Ben bu konuyu rüyamda görsem sadaka veririm",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_417",
+    "type": "comment",
+    "text": "Yapılan açıklamayı yeterli bulmadım",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_418",
+    "type": "comment",
+    "text": "Muhatap olmak istemiyorum",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_419",
+    "type": "comment",
+    "text": "Ortada fol yok yumurta yok",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_420",
+    "type": "comment",
+    "text": "Bunu da mı ben halledicem",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_421",
+    "type": "comment",
+    "text": "Arkadaşlar aranızda doktor var mı",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_422",
+    "type": "comment",
+    "text": "Şu an gerçekten bunu mu konuşuyoruz",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_423",
+    "type": "comment",
+    "text": "Benim de bi hayatım vardı eskiden",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_424",
+    "type": "comment",
+    "text": "Ruh sağlığımı sokakta bulmadım",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_425",
+    "type": "comment",
+    "text": "Yaşama hevesim vardı iki dakika önce",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_426",
+    "type": "comment",
+    "text": "Hepimize geçmiş olsun",
+    "tags": [
+      "slang"
+    ]
+  },
+  {
+    "id": "comment_427",
+    "type": "comment",
+    "text": "İyi tarafından bakmaya çalışıyorum ama iyi tarafı yok",
+    "tags": [
+      "slang"
+    ]
   }
 ]

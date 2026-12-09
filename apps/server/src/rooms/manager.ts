@@ -161,6 +161,7 @@ export class RoomManager {
       const arrived = await this.finishArrival(runtime, found.id, wasPaused, wasAway, wasEmpty);
       if (arrived !== null) return { ack: { ok: false, errorCode: arrived } };
       this.broadcast(runtime, []);
+      await this.emitHostHistory(runtime, found.id, socketId);
       this.reschedule(runtime);
       return {
         ack: { ok: true, playerId: found.id, version: runtime.room.version },
@@ -352,6 +353,22 @@ export class RoomManager {
     if (room.game.players[memberId]) {
       channel.emit(socketId, 'game:privateState', toPrivateView(room.game, memberId));
     }
+  }
+
+  /** Stored activity returns only to the current host, without keyboard drafts. */
+  private async emitHostHistory(
+    runtime: Runtime,
+    memberId: string,
+    socketId: string,
+  ): Promise<void> {
+    if (memberId !== runtime.room.ownerId || runtime.room.game === null) return;
+    const events = await this.deps.store.recentEvents(runtime.room.id, 80);
+    if (events.length === 0) return;
+    this.deps.channel.emit(socketId, 'game:event', {
+      version: runtime.room.version,
+      events,
+      replace: true,
+    });
   }
 
   /** Sends every connection its own view; hands only ever go to their owner. */

@@ -1,3 +1,4 @@
+import type { GameEvent } from '@son-yorum/engine';
 import type pg from 'pg';
 import type { CommandReceipt, RoomSnapshot } from '../rooms/types.js';
 
@@ -133,5 +134,39 @@ export class RoomStore {
       [roomId],
     );
     return Number(result.rows[0]?.count ?? 0);
+  }
+
+  /** Newest events first in the query, returned oldest-first. Host resume only. */
+  async recentEvents(roomId: string, limit: number): Promise<GameEvent[]> {
+    const result = await this.pool.query<{ payload: unknown }>(
+      'SELECT payload FROM room_events WHERE room_id = $1 ORDER BY id DESC LIMIT $2',
+      [roomId, limit],
+    );
+    const events: GameEvent[] = [];
+    for (const row of result.rows.reverse()) {
+      const event = hostedEvent(row.payload);
+      if (event !== null) events.push(event);
+    }
+    return events;
+  }
+}
+
+/** Drops keyboard drafts before a stored reveal is shown again. */
+function hostedEvent(payload: unknown): GameEvent | null {
+  const value = typeof payload === 'string' ? readJson(payload) : payload;
+  if (value === null || typeof value !== 'object' || !('type' in value)) return null;
+  const event = value as GameEvent;
+  if (event.type !== 'commentsRevealed') return event;
+  return {
+    ...event,
+    entries: event.entries.map((entry) => ({ ...entry, keyboardText: null })),
+  };
+}
+
+function readJson(payload: string): unknown {
+  try {
+    return JSON.parse(payload) as unknown;
+  } catch {
+    return null;
   }
 }

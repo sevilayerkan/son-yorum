@@ -106,3 +106,37 @@ export function give(
   Object.assign(state, next);
   return id;
 }
+
+/** One legal V1 command. Comment play is preferred so a simulation cannot stall on a chooser. */
+export function legalStep(state: GameState): GameCommand | null {
+  if (state.phase === 'FINISHED') return null;
+  if (state.phase === 'EVALUATION') {
+    const commentInstanceId = Object.values(state.submissions).flatMap((submission) => [
+      ...submission.commentIds,
+      ...submission.supportIds,
+    ])[0];
+    if (commentInstanceId === undefined) return null;
+    return { type: 'chooseWinner', actorId: state.ownerId, commentInstanceId };
+  }
+  if (state.phase === 'PIN_BONUS' && state.pin) {
+    const instanceId = state.hands[state.pin.playerId]?.[0];
+    if (instanceId === undefined) return null;
+    return { type: 'pinDiscard', actorId: state.pin.playerId, instanceId };
+  }
+  if (state.pendingAttack) {
+    return { type: 'respondAttack', actorId: state.pendingAttack.targetId, action: 'accept' };
+  }
+  if (state.keyboard) return { type: 'cancelChoice', actorId: state.keyboard.playerId };
+  if (state.choice) {
+    if (state.choice.kind === 'edit') {
+      return { type: 'confirmChoice', actorId: state.choice.playerId, cardIds: [] };
+    }
+    return { type: 'cancelChoice', actorId: state.choice.playerId };
+  }
+  if (state.drawDecision) return { type: 'keepDrawn', actorId: state.drawDecision.playerId };
+  const actorId = state.turnPlayerId;
+  if (actorId === null) return null;
+  const comment = state.hands[actorId]?.find((id) => state.cards[id]?.kind === 'comment');
+  if (comment !== undefined) return { type: 'playComment', actorId, instanceIds: [comment] };
+  return { type: 'drawCard', actorId };
+}

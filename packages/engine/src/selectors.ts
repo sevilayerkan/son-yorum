@@ -1,4 +1,5 @@
 import { effectOf, handOf, isComment } from './deck.js';
+import { validTarget } from './flow.js';
 import { awaitedActions } from './lifecycle.js';
 import { hasSubmission, isActive, isShadowed, owesComment } from './players.js';
 import { copiedEffect } from './play.js';
@@ -95,6 +96,8 @@ export interface PublicGameView {
   tweetContentId: string | null;
   lastRoundResult: { winnerId: string; commentInstanceId: string } | null;
   openChoice: PublicChoice | null;
+  /** Players the current chooser may target. Empty when nobody is choosing. */
+  legalTargetIds: string[];
 }
 
 export interface OwnSubmission {
@@ -150,7 +153,7 @@ function currentPlayerId(state: GameState): string | null {
   return state.turnPlayerId;
 }
 
-export function toPublicView(state: GameState): PublicGameView {
+export function toPublicView(state: GameState, connectedIds?: ReadonlySet<string>): PublicGameView {
   const statuses: PublicStatus[] = [];
   for (const playerId of state.blocks) statuses.push({ playerId, type: 'blocked' });
   for (const playerId of state.shadowBanned) statuses.push({ playerId, type: 'shadowBanned' });
@@ -221,6 +224,7 @@ export function toPublicView(state: GameState): PublicGameView {
       : state.choice
         ? { playerId: state.choice.playerId, effect: state.choice.effect, kind: state.choice.kind }
         : null,
+    legalTargetIds: legalTargetIds(state, connectedIds),
   };
 }
 
@@ -350,4 +354,20 @@ function allowed(state: GameState, playerId: string, playable: string[]): Allowe
     }
   }
   return actions;
+}
+
+/** Targets the open chooser may legally pick. Omitted connections count as online. */
+function legalTargetIds(state: GameState, connectedIds?: ReadonlySet<string>): string[] {
+  const context = connectedIds === undefined ? { now: 0 } : { now: 0, connectedIds };
+  const choice = state.choice;
+  if (choice?.kind === 'target' || choice?.kind === 'unfollow') {
+    return state.seatOrder.filter(
+      (id) => validTarget(state, choice.playerId, id, choice.effect, context) === 'ok',
+    );
+  }
+  const attack = state.pendingAttack;
+  if (attack === null) return [];
+  return state.seatOrder.filter(
+    (id) => validTarget(state, attack.targetId, id, attack.latestAttack, context) === 'ok',
+  );
 }

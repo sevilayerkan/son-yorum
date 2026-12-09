@@ -72,6 +72,8 @@ export interface PublicGameMessage extends PublicGameView {
 export interface GameEventsMessage {
   version: number;
   events: GameEvent[];
+  /** Host resume replaces the local activity list instead of appending. */
+  replace?: boolean;
 }
 
 export interface SessionInfo {

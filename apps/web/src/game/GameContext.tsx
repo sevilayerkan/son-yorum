@@ -36,7 +36,7 @@ interface Bridge {
   setRoom: (view: RoomView) => void;
   setTable: (view: PublicGameMessage) => void;
   setHand: (view: PrivateGameView) => void;
-  pushEvents: (events: GameEvent[]) => void;
+  pushEvents: (events: GameEvent[], replace?: boolean) => void;
   setNotice: (notice: string | null) => void;
   setClosed: (closed: string | null) => void;
   setConnected: (connected: boolean) => void;
@@ -56,6 +56,7 @@ function ensureSocket(): GameSocket {
   const next: GameSocket = io(SERVER_URL, { autoConnect: true, transports: ['websocket'] });
   next.on('connect', () => {
     bridge?.setConnected(true);
+    bridge?.setNotice(null);
     if (session) {
       void next.emitWithAck('room:resume', { code: session.roomCode, token: session.token });
     }
@@ -77,7 +78,7 @@ function ensureSocket(): GameSocket {
     bridge?.setHand(view);
   });
   next.on('game:event', (message) => {
-    bridge?.pushEvents(message.events);
+    bridge?.pushEvents(message.events, message.replace === true);
   });
   next.on('room:closed', (reason) => {
     if (reason === 'replaced') {
@@ -96,6 +97,7 @@ function remember(next: SessionInfo): void {
   session = next;
   saveSession(next);
   bridge?.setClosed(null);
+  bridge?.setNotice(null);
 }
 
 async function createRoom(nickname: string): Promise<SessionInfo | null> {
@@ -128,6 +130,7 @@ async function resume(code: string, token: string): Promise<boolean> {
     return false;
   }
   session = { roomCode: code, playerId: ack.playerId, token, role: 'player' };
+  bridge?.setNotice(null);
   return true;
 }
 
@@ -172,8 +175,8 @@ export function GameProvider({ children }: { children: ReactNode }) {
       setRoom,
       setTable,
       setHand,
-      pushEvents(incoming) {
-        setEvents((prev) => [...prev, ...incoming].slice(-80));
+      pushEvents(incoming, replace = false) {
+        setEvents((prev) => (replace ? incoming : [...prev, ...incoming]).slice(-80));
       },
       setNotice,
       setClosed,

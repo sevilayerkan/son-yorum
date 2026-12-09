@@ -52,7 +52,7 @@ export function publicGameMessage(
   connectedIds: ReadonlySet<string>,
 ): PublicGameMessage {
   return {
-    ...toPublicView(game),
+    ...toPublicView(game, connectedIds),
     deadlineAt: deadlineOf(game),
     disconnectedPlayerIds: game.seatOrder.filter(
       (id) => game.players[id]?.status === 'active' && !connectedIds.has(id),

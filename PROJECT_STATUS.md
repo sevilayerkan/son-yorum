@@ -1,5 +1,47 @@
 # Son Yorum! proje durum raporu
 
+## İçerik revizyonu (9 Aralık 2026)
+
+Tweet ve yorum metinleri elle yenilendi. Metinler, kimlikler ve etiketler olduğu gibi duruyor; oyun, arayüz, özel kartlar ve animasyonlar değişmedi. Deste hâlâ rastgele karılır. Etiketler dağıtım veya tweet-yorum eşleşmesi için kullanılmaz.
+
+Katalog: 100 tweet (`tweet_001`–`tweet_100`), 240 yorum (`comment_001`–`comment_240`) ve 17 özel kart türünden 60 kopya. Oynanabilir deste 300 karttır. Kimlikler katalog genelinde tektir ve sıradadır. Tweet ve yorum metinleri birbirinden ayrıdır. Şema `{id, type, text, tags}` şeklindedir. Her tweet ve yorumda tek etiket vardır: `absurd`, `economy`, `family`, `relationship`, `slang`, `work`.
+
+Tweet etiketleri: absurd 25, economy 15, family 15, relationship 15, slang 15, work 15. Yorum etiketleri: absurd 40, economy 20, family 20, relationship 30, slang 110, work 20.
+
+Biçim denetimi JSON satır sonlarını düzeltti. Ayrıştırılmış kimlik, etiket ve metinler biçimden önce ve sonra aynıdır.
+
+9 Aralık 2026 içerik doğrulaması, PostgreSQL ayaktayken (`son-yorum-postgres-1`, sağlıklı, `127.0.0.1:5432`):
+
+| Komut | Sonuç |
+|---|---|
+| `pnpm format:check` | Geçti. |
+| `pnpm lint` | Geçti. |
+| `pnpm typecheck` | Geçti. engine, shared, content, server, web. |
+| `pnpm test` | Geçti. 23 dosya, 136 test. Engine 41 (5 dosya), server 41 (7), web 38 (8), shared 10 (2), content 6 (1). |
+| `pnpm build` | Geçti. Web JS `index-C3cDtEsg.js` 502.08 kB (gzip 152.93 kB). CSS `index-CaQZUkN9.css` 27.93 kB (gzip 6.24 kB). Sunucu `dist/index.js` 187.62 kB. |
+
+Web derlemesi 500 kB üstü bir parça uyarısı verdi; çıkış kodu 0’dır. Uyarı, yenilenen metinlerin istemci paketine girmesinden gelir. Katalog playtest için hazırdır.
+
+## Denge ve kullanılabilirlik (9 Aralık 2026)
+
+Sıra motoru duruyor. Bu turda katalog 60 özel karta indi. Oynanabilir deste 300 karttır: 240 yorum ve 60 özel kart. Açılış eli 5 yorum ve 1 özel karttır. Kart etkileri değişmedi.
+
+Hedef listesi motorun `legalTargetIds` alanından gelir. Korunan, çevrimdışı, eli boş, yorumu kilitli olmayan ve ikinci kez engellenen oyuncular düğme olarak çıkmaz. Bağlantı kurulunca eski bağlantı uyarısı silinir. Oda sahibi etkinlik listesi yenilemede kayıtlı olaylardan geri gelir ve 80 olaydan sonra da yeni olayı gösterir. Diğer oyuncular bu listeyi almaz. Klavye taslağı olaylara yazılmaz.
+
+Kart yüzü aynıdır. Etki, kategori ve oynanamama nedeni kartın dışında durur: masaüstünde üzerine gelme ve klavye odağı, mobilde uzun basış. Uzun basış kartı oynatmaz. Kurallar ve kart sayfası üç kategoriyi anlatır. Linç ve Viral oldu hem hamle hem reaksiyondur. Retweet kopyaladığı kategoriyi alır.
+
+9 Aralık 2026 doğrulaması, PostgreSQL ayaktayken (`son-yorum-postgres-1`, sağlıklı, `127.0.0.1:5432`):
+
+| Komut | Sonuç |
+|---|---|
+| `pnpm format:check` | Geçti. |
+| `pnpm lint` | Geçti. |
+| `pnpm typecheck` | Geçti. engine, shared, content, server, web. |
+| `pnpm test` | Geçti. 23 dosya, 135 test. Engine 41 (5 dosya), server 41 (7), web 38 (8), shared 10 (2), content 5 (1). |
+| `pnpm build` | Geçti. Web JS `index-Do_B3el5.js` 498.35 kB (gzip 151.32 kB). CSS `index-CaQZUkN9.css` 27.93 kB (gzip 6.24 kB). Sunucu `dist/index.js` 182.40 kB. |
+
+İki sekmeli masa doğrulandı: oda `XGG6JM`, onay, gizli yorum kilidi, sıra geçişi, kart yardım metni ve yenilemeden sonra oda sahibi olay listesi. Bora’nın yorum metni Ada’nın olay listesinde yoktu. Üçüncü tarayıcı sekmesi açılmadı. Kazanan düğmesi el panelinin altında kalabilir; orta sütun kaydırılır.
+
 ## Oynanabilir V1 (8 Aralık 2026)
 
 Canlı oyun sıra motorudur. Fazlar `TURN`, `EVALUATION`, `PIN_BONUS` ve `FINISHED`. Faz reducer’ı, eski soket komutları ve o komutları anlatan motor testleri kaldırıldı. Yeni odalar `schemaVersion: 1` ile yazılır. Damgasız, şema 0 veya eski fazlı bir kayıt reddedilir; satır silinmez ve üzerine yazılmaz.

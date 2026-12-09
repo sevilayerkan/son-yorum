@@ -8,6 +8,16 @@ const SECTIONS: { title: string; points: string[] }[] = [
     ],
   },
   {
+    title: 'Kart türleri',
+    points: [
+      'Hamle kartları sıran gelince oynanır: Engelle, Edit, DM kutusu, Gündem değişti, Gölge ban, Takipten çık, Hesap çalındı, Topluluk notu, Mavi tik ve U dönüşü.',
+      'Reaksiyon kartı Linç Savar’dır. Yalnız açık bir saldırıya cevap verir ve bütün zinciri iptal eder.',
+      'Yorum destek kartları yorumunla birlikte oynanır: Klavye delikanlısı, Başa sabitle ve Flood.',
+      'Linç ve Viral oldu hem normal hamle hem reaksiyondur. Hedef kabul eder, üstüne ekler veya başka oyuncuya yönlendirir.',
+      'Retweet, kopyaladığı etkinin kategorisini alır. Saldırı kopyaladıysa reaksiyon da olabilir.',
+    ],
+  },
+  {
     title: 'Sıra',
     points: [
       'Sıran geldiğinde bir kart oynarsın ya da bir kart çekersin. Çektiğin kartı hemen oynayabilir veya elde tutup sırayı bitirebilirsin.',

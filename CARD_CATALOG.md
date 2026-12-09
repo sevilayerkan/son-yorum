@@ -1,25 +1,25 @@
 # Kart kataloğu
-100 özgün tweet, 240 özgün yorum, 66 özel kart = 406 kart. Özel kartların önceki 15 türü toplam 60 adettir; yeni iki türle 66. Adetler playtest ile değişebilir; Viral oldu en fazla 2 kopya. İçerik Türkçe; ilişki, aile, ekonomi, iş, absürt gündem ve argo karışık. Gerçek kişilere yönelik saldırı veya kişisel veri kullanma. Aşağıdaki örnekler tam içerik destesi değildir.
+100 özgün tweet, 240 özgün yorum ve 60 özel kart. Oynanabilir deste 300 karttır: yüzde 80 yorum, yüzde 20 özel kart. Viral oldu en fazla 2 kopyadır. İçerik Türkçe; ilişki, aile, ekonomi, iş, absürt gündem ve argo karışık. Gerçek kişilere yönelik saldırı veya kişisel veri kullanma. Aşağıdaki örnekler tam içerik destesi değildir.
 
 | ID | Kart | Adet | Etki |
 |---|---|---:|---|
-| attack_two | Linç | 8 | Hedefe +2, zincirlenebilir |
-| attack_four | Viral oldu | 2 | Hedefe +4, zincirlenebilir |
-| shield | Linç Savar | 8 | Mevcut saldırı zincirini iptal eder |
-| block | Engelle | 4 | Hedef sonraki turu atlar |
-| edit | Edit | 4 | Elden iki kartı değiştir |
-| dm | DM kutusu | 3 | Hedefle rastgele birer kart takas et |
-| trend | Gündem değişti | 3 | Ortak tweeti değiştir |
-| keyboard | Klavye delikanlısı | 4 | Kendi yorumunu yaz |
-| pin | Başa sabitle | 3 | Tur kazanılırsa ek bir kart at |
-| shadow | Gölge ban | 4 | Hedef sonraki tur aktif özel kart kullanamaz |
-| retweet | Retweet | 3 | Son geçerli özel kart etkisini kopyala |
-| unfollow | Takipten çık | 4 | Seçtiğin bir kartı başka oyuncuya ver |
-| hacked | Hesap çalındı | 2 | Hedefle tüm elleri değiştir |
-| note | Topluluk notu | 4 | Hedef seçtiği yorumu değiştirir |
-| verified | Mavi tik | 4 | Sonraki tur boyunca koruma |
-| reverse | U dönüşü | 3 | Özel hamle yönünü tersine çevir |
-| flood | Flood | 3 | İki yorum oynat; kazanırsa ikisi eksilir, kaybederse ikisi yenilenir |
+| attack_two | Linç | 6 | Hamle ve reaksiyon. Hedefe +2, zincirlenebilir |
+| attack_four | Viral oldu | 2 | Hamle ve reaksiyon. Hedefe +4, zincirlenebilir |
+| shield | Linç Savar | 5 | Reaksiyon. Açık saldırı zincirini iptal eder |
+| block | Engelle | 4 | Hamle. Hedefin sonraki normal sırasını bir kez atlatır |
+| edit | Edit | 4 | Hamle. En fazla iki kartı değiştirir |
+| dm | DM kutusu | 4 | Hamle. Hedefle rastgele birer kart değişir |
+| trend | Gündem değişti | 3 | Hamle. Yeni tweete geçer, kilitli yorumlar döner |
+| keyboard | Klavye delikanlısı | 4 | Yorum desteği. Kendi yorumunu yaz |
+| pin | Başa sabitle | 3 | Yorum desteği. Kazanılırsa ek bir kart atılır |
+| shadow | Gölge ban | 3 | Hamle. Bu tweette hedefin normal özel kartını keser |
+| retweet | Retweet | 3 | Kopyalanan etkinin kategorisini alır |
+| unfollow | Takipten çık | 4 | Hamle. Seçilen bir kart hedefe verilir |
+| hacked | Hesap çalındı | 2 | Hamle. Kalan eller değişir |
+| note | Topluluk notu | 3 | Hamle. Kilitli yorum sahibine geri verilir |
+| verified | Mavi tik | 4 | Hamle. Bu tweette hedefli özel kart işlemez |
+| reverse | U dönüşü | 3 | Hamle. Yönü çevirir; iki rakipte sırayı da atlatır |
+| flood | Flood | 3 | Yorum desteği. İki yorum ayrı ayrı yarışır |
 
 Örnek tweet: “Evden çalışıyorum diye ailem bütün kargoları bana yönlendirmiş.”
 Örnek yorumlar: “Bunun için ayrı bir departman kurulmalı.” / “Sizin hiç mi normal bir derdiniz yok?” / “Kaynak: aile WhatsApp grubu.”

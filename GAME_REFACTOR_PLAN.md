@@ -12,7 +12,7 @@ Monorepo, pnpm, TypeScript. The server is authoritative. The client sends intent
 |---|---|
 | `packages/engine` | Pure `reduce(state, command, {now, connectedIds})`. Deep-copies before mutation. Rejected commands do not change state. RNG and clock are injected. |
 | `packages/shared` | Socket.IO event names, Zod envelopes `{commandId, expectedVersion, payload}`, ack `{ok, version}` or `{ok:false, errorCode}`. |
-| `packages/content` | 100 tweets, 240 comments, 17 special types, 66 special copies. Weights are unchanged for this playtest. |
+| `packages/content` | 100 tweets, 240 comments, 17 special types, 60 special copies. The playable deck is 300 cards, 80% comments and 20% specials. |
 | `apps/server` | Socket.IO, per-room promise queue, optimistic room version, PostgreSQL JSONB snapshot + event rows + command receipts in one transaction. |
 | `apps/web` | React 19 / Vite / Tailwind. Table UI in `PlayPage` and `game/table`. Network state in `GameContext`. |
 
@@ -78,7 +78,7 @@ What the phase engine does that V1 removes or replaces:
 - Late join closes after the first rank. V1 still admits an approved player on the next tweet, with a fresh 5+1 and no inherited effects, up to 16. A finished player cannot rejoin that game.
 - First player is random. Direction still starts clockwise and persists. With exactly two competitors, U dönüşü also skips.
 
-Catalog line “60 specials, 80/20” conflicts with the shipped 66 copies and with “exact weights need playtest”. Do not change `specials.json` until weights are approved. Viral oldu is already 2.
+The provisional weight table is now the catalog: 240 comments and 60 specials. Viral oldu stays at 2. The sentence above records the conflict that existed before that approval.
 
 UI constraint: keep the current layout, card faces, flights, and routes. `phaseNotice`, the action row, and `RulesContent` currently tell the player there is no turn order. Those strings must change with the rules. That is copy, not a new visual system. Hover / long-press help is specified in V1 and should be a later slice on the existing card, not a face redesign.
 
@@ -320,20 +320,19 @@ The turn engine is the only gameplay engine. Server commands, persistence, and t
 
 Still deferred, on purpose:
 
-- Special-card copy weights. The shipped catalog stays at 66.
-- Advanced animation, adaptive hand geometry, and rich tooltips.
+- Advanced animation and adaptive hand geometry.
 - Production release work.
 - Resuming a schema 0 room. Those rows stay in the database and are refused.
 
 ## Approved resolutions
 
-The 18 gameplay resolutions and the technical safeguards are recorded in `GAME_DESIGN_V1.md`. Deck weights are the only content choice still waiting: the target is 240 comments and 60 specials, and the shipped 66-card catalog stays until a weight table is approved.
+The 18 gameplay resolutions and the technical safeguards are recorded in `GAME_DESIGN_V1.md`. The provisional playtest weights are the live catalog: 240 comments and 60 specials.
 
 Remaining risks for the playtest, not open rules:
 
 - A room saved by the phase engine cannot be opened on this build.
 - Keyboard text is saved when the field loses focus. A refresh before that can drop unsent keystrokes.
-- The host activity list is the live session. It is not rebuilt from old database events.
+- The host activity list is rebuilt from stored events when that host resumes. Other players still do not receive it.
 - Evaluation timeout reminds the host. It never picks a winner.
-- Card faces still use the short blurbs. The longer V1 descriptions are on the card’s accessible text and the rules page.
+- Card faces still use the short blurbs. Hover, keyboard focus, and a long press show the effect, category, and why a card cannot be played. That text sits outside the face.
 - Two players in one browser need two tabs. One tab’s refresh uses that tab’s session only.

@@ -1,6 +1,6 @@
 # Son Yorum! playtest listesi
 
-Bu liste ilk V1 oynanış denemesidir. Üretim yayını değildir. Kart ağırlıkları değişmedi: 100 tweet, 240 yorum, 66 özel kart.
+Bu liste V1 oynanış denemesidir. Üretim yayını değildir. Oynanabilir deste 300 karttır: 240 yorum ve 60 özel kart. Tweet destesi 100 karttır.
 
 ## Yerelde açma
 
@@ -73,13 +73,13 @@ Her kart bir normal hamledir. Saldırı yanıtı normal sırayı harcamaz.
 
 ## Bilinen sınırlar
 
-- Özel kart adetleri dengelenmedi.
-- Kart yüzündeki kısa yazılar eski kısa metindir. Uzun açıklama kartın erişilebilir metnindedir.
-- Gelişmiş animasyon, uyarlamalı yelpaze ve zengin ipucu yok. Çekme ve oynama uçuşu 420 ms’dir.
-- Oda sahibi etkinlik listesi yalnız açık oturumdadır. Eski veritabanı olayları listeye geri yüklenmez.
+- Kart yüzündeki kısa yazılar durur. Etki, kategori ve neden oynanamadığı yazısı kartın dışındadır: masaüstünde üzerine gelme ve klavye odağı, mobilde uzun basış. Uzun basış kartı oynatmaz.
+- Gelişmiş animasyon ve uyarlamalı yelpaze yok. Çekme ve oynama uçuşu 420 ms’dir.
+- Oda sahibi sayfayı yenileyince etkinlik listesi kayıtlı olaylardan geri gelir. Diğer oyuncular bu listeyi görmez.
+- Geçersiz ve korunan oyuncular hedef düğmesi olarak çıkmaz. Bağlantı kurulunca eski bağlantı uyarısı silinir.
 - Klavye taslağı alan odaktan çıkınca kaydolur. Odaktan çıkmadan yenilemek yazılmamış harfleri düşürebilir.
 - Eski faz oyunuyla kaydedilmiş oda bu sürümde açılmaz.
-- Tarayıcıda iki kişilik el doğrulandı: iki sekme, onay, gizli yorum, birlikte açılma, kazanan seçimi ve kendiliğinden ikinci tweet. Üçüncü sekme bu oturumda açılmadı; üç kişilik akış sunucu testindedir. Kazanan düğmesi el panelinin altında kalırsa orta sütunu kaydır.
+- 9 Aralık 2026 tarayıcı kontrolü: oda XGG6JM, iki sekme, onay, Bora’nın gizli yorumu, sıra Ada’ya geçti. Kart yardımı kartın dışında kategori ve nedeni gösterdi. Oda sahibi sayfayı yenileyince olay listesi duruyordu. Üçüncü sekme açılmadı. Kazanan düğmesi el panelinin altında kalırsa orta sütunu kaydır.
 
 ## Hata bildirimi
 

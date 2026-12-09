@@ -206,7 +206,13 @@ describe('game over sockets', () => {
     expect(owner.room).toMatchObject({ status: 'finished', settings: { timers } });
     await owner.must('game:rematch', {});
     await newcomer.until(() => newcomer.privateState?.hand.length === 6);
-    expect(owner.publicState).toMatchObject({ phase: 'TURN', round: 1, rankings: [] });
+    expect(owner.publicState).toMatchObject({
+      phase: 'TURN',
+      round: 1,
+      rankings: [],
+      retweetMemory: null,
+      direction: 1,
+    });
     expect(owner.room?.settings.timers).toEqual(timers);
     expect(owner.privateState?.hand).toHaveLength(6);
     closeAll([...clients, newcomer]);

@@ -5,7 +5,7 @@
     "text": "Linç",
     "tags": [],
     "effectId": "attack_two",
-    "copyCount": 8
+    "copyCount": 6
   },
   {
     "id": "attack_four",
@@ -21,7 +21,7 @@
     "text": "Linç Savar",
     "tags": [],
     "effectId": "shield",
-    "copyCount": 8
+    "copyCount": 5
   },
   {
     "id": "block",
@@ -45,7 +45,7 @@
     "text": "DM kutusu",
     "tags": [],
     "effectId": "dm",
-    "copyCount": 3
+    "copyCount": 4
   },
   {
     "id": "trend",
@@ -77,7 +77,7 @@
     "text": "Gölge ban",
     "tags": [],
     "effectId": "shadow",
-    "copyCount": 4
+    "copyCount": 3
   },
   {
     "id": "retweet",
@@ -109,7 +109,7 @@
     "text": "Topluluk notu",
     "tags": [],
     "effectId": "note",
-    "copyCount": 4
+    "copyCount": 3
   },
   {
     "id": "verified",

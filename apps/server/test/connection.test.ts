@@ -108,6 +108,25 @@ describe('identity and reconnect', () => {
     expect(results.some((r) => !r.ok && r.errorCode === 'RATE_LIMITED')).toBe(true);
     client.close();
   });
+
+  it('restores host activity on resume and keeps it off other players', async () => {
+    const clients = await startedGame(ctx.url, 2);
+    const [owner, second] = clients;
+    if (!owner?.session || !second?.session) throw new Error('setup');
+    const back = await TestClient.connect(ctx.url);
+    expect(await back.resume(owner.session.roomCode, owner.session.token)).toMatchObject({
+      ok: true,
+    });
+    await back.until(() => back.events.some((event) => event.type === 'gameStarted'));
+    expect(JSON.stringify(back.events)).not.toContain('keyboardText":"');
+    const guest = await TestClient.connect(ctx.url);
+    expect(await guest.resume(second.session.roomCode, second.session.token)).toMatchObject({
+      ok: true,
+    });
+    await sleep(100);
+    expect(guest.events).toEqual([]);
+    closeAll([...clients, back, guest]);
+  });
 });
 
 describe('disconnections', () => {

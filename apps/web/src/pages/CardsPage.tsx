@@ -1,6 +1,6 @@
 import { specialCards } from '../game/content';
 import { effectName } from '../game/labels';
-import { CARD_DETAILS } from '../site/cardDetails';
+import { CARD_DETAILS, cardCategory } from '../site/cardDetails';
 import { PageTitle, SiteLayout } from '../site/SiteLayout';
 
 export function CardsPage() {
@@ -20,7 +20,8 @@ export function CardsPage() {
                   {card.copyCount} kopya
                 </span>
               </summary>
-              <p className="mt-3 text-neutral-300">{CARD_DETAILS[card.effectId]}</p>
+              <p className="mt-3 text-sm text-neutral-400">{cardCategory(card.effectId)}</p>
+              <p className="mt-1 text-neutral-300">{CARD_DETAILS[card.effectId]}</p>
             </details>
           ))}
         </div>

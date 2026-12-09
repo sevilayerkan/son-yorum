@@ -177,6 +177,7 @@ export function beginSpecial(
     return undefined;
   }
   if (isShadowed(state, actorId)) return engineError('SHADOW_BANNED', 'Shadow banned');
+  if (effect === 'shield') return engineError('CARD_NOT_PLAYABLE', 'Reaction only');
   if (effect === 'verified' && state.verified.includes(actorId)) {
     return engineError('CARD_NOT_PLAYABLE', 'Already verified');
   }

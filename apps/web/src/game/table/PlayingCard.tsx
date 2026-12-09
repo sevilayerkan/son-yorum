@@ -1,5 +1,6 @@
 import type { SpecialEffectId } from '@son-yorum/engine';
-import type { CSSProperties, Ref } from 'react';
+import { useRef, type CSSProperties, type PointerEvent, type Ref } from 'react';
+import { LONG_PRESS_MS } from '../cardPress';
 import { cardFamily, cardMarkId, FAMILY_LABEL, type CardFamily } from './cardVisual';
 import { CardMark } from './CardMark';
 
@@ -79,8 +80,10 @@ export function PlayingCard({
   quiet,
   fan,
   arriving = false,
+  help,
   ref,
   onClick,
+  onInspect,
 }: {
   kind: 'comment' | 'special';
   effectId?: SpecialEffectId;
@@ -91,17 +94,59 @@ export function PlayingCard({
   quiet: boolean;
   fan: number;
   arriving?: boolean | undefined;
+  help?: string | undefined;
   ref?: Ref<HTMLButtonElement> | undefined;
   onClick: () => void;
+  onInspect?: ((text: string | null) => void) | undefined;
 }) {
   const style = { '--fan': String(fan) } as CSSProperties;
+  const hold = useRef<number | null>(null);
+  const suppressClick = useRef(false);
+  const clearHold = (): void => {
+    if (hold.current === null) return;
+    window.clearTimeout(hold.current);
+    hold.current = null;
+  };
+  const showHelp = (): void => {
+    onInspect?.(help ?? null);
+  };
   return (
     <button
       ref={ref}
       type="button"
       aria-pressed={selected}
       aria-label={spoken}
-      onClick={onClick}
+      onPointerEnter={(event) => {
+        if (event.pointerType === 'mouse') showHelp();
+      }}
+      onPointerLeave={(event) => {
+        if (event.pointerType === 'mouse') onInspect?.(null);
+      }}
+      onFocus={showHelp}
+      onBlur={() => {
+        onInspect?.(null);
+      }}
+      onPointerDown={(event: PointerEvent<HTMLButtonElement>) => {
+        if (event.pointerType === 'mouse' || help === undefined) return;
+        clearHold();
+        hold.current = window.setTimeout(() => {
+          hold.current = null;
+          suppressClick.current = true;
+          showHelp();
+        }, LONG_PRESS_MS);
+      }}
+      onPointerUp={clearHold}
+      onPointerCancel={clearHold}
+      onContextMenu={(event) => {
+        event.preventDefault();
+      }}
+      onClick={() => {
+        if (suppressClick.current) {
+          suppressClick.current = false;
+          return;
+        }
+        onClick();
+      }}
       style={style}
       className={`hand-card relative h-44 w-36 shrink-0 rounded-xl hover:z-30 focus-visible:z-30 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${selected ? 'z-20 ring-2 ring-accent' : ''} ${arriving ? 'draw-arriving' : ''} ${quiet && !arriving ? 'is-quiet' : ''}`}
     >

@@ -1,6 +1,8 @@
-import type { HandCardView, SelectionStatus, SpecialEffectId } from '@son-yorum/engine';
+import type { GameEvent, HandCardView, SelectionStatus, SpecialEffectId } from '@son-yorum/engine';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { cardHelpText, unavailableReason } from '../game/cardHelp';
 import { interpretCardClick } from '../game/cardPlay';
+import { freshHostEvents } from '../game/freshEvents';
 import { useGame } from '../game/GameContext';
 import { cardText } from '../game/content';
 import { describeEvent, effectName, phaseName } from '../game/labels';
@@ -63,6 +65,13 @@ export function PlayPage() {
   const [redirectId, setRedirectId] = useState<string | null>(null);
   const [reporting, setReporting] = useState(false);
   const [hint, setHint] = useState<string | null>(null);
+  const [cardHelp, setCardHelp] = useState<string | null>(null);
+  const handKey = hand?.hand.map((card) => card.instanceId).join(' ') ?? '';
+  const [helpHand, setHelpHand] = useState(handKey);
+  if (helpHand !== handKey) {
+    setHelpHand(handKey);
+    setCardHelp(null);
+  }
   const rulesRef = useRef<HTMLDialogElement>(null);
   const [comments, setComments] = useState<string[]>([]);
   const [keyboardText, setKeyboardText] = useState('');
@@ -82,7 +91,7 @@ export function PlayPage() {
   const [toast, setToast] = useState<string | null>(null);
   const [liveCue, setLiveCue] = useState<FeelCue | null>(null);
   const snapRef = useRef<PublicSnap | null>(null);
-  const eventSeen = useRef<number | null>(null);
+  const seenEvents = useRef<GameEvent[] | null>(null);
   const draftRound = useRef<number | null>(null);
   const serverSelectionKey = useRef<string | null>(null);
   const drawOriginIds = useRef<string[] | null>(null);
@@ -156,12 +165,10 @@ export function PlayPage() {
   }, [table, motionOn, soundOn, volume]);
 
   useEffect(() => {
-    if (eventSeen.current === null) {
-      eventSeen.current = events.length;
-      return;
-    }
-    const fresh = events.slice(eventSeen.current);
-    eventSeen.current = events.length;
+    const prior = seenEvents.current;
+    seenEvents.current = events;
+    if (prior === null) return;
+    const fresh = freshHostEvents(prior, events);
     if (fresh.some((event) => event.type === 'attackShielded')) {
       setToast('Linç Savar zinciri iptal etti.');
       if (soundOn) playCue('direction', volume);
@@ -601,9 +608,7 @@ export function PlayPage() {
   ) {
     targetIds.add(choiceTarget);
   } else if (redirectId !== null) {
-    for (const player of table.players) {
-      if (player.id !== me && player.status === 'active') targetIds.add(player.id);
-    }
+    for (const id of table.legalTargetIds) targetIds.add(id);
   }
 
   const seats: SeatCard[] = table.players.map((player) => ({
@@ -879,6 +884,11 @@ export function PlayPage() {
             {hint}
           </p>
         ) : null}
+        {cardHelp ? (
+          <p id="card-help" className="mb-2 text-sm text-ink" role="tooltip">
+            {cardHelp}
+          </p>
+        ) : null}
         {useKeyboard ||
         (table.openChoice?.playerId === me && table.openChoice.kind === 'keyboard') ? (
           <label className="mx-auto mb-3 flex w-full max-w-lg flex-col gap-1 text-center text-sm">
@@ -934,14 +944,11 @@ export function PlayPage() {
             </p>
             {table.openChoice.kind === 'target' || table.openChoice.kind === 'unfollow' ? (
               <div className="mb-2 flex flex-wrap gap-2">
+                {table.legalTargetIds.length === 0 ? (
+                  <p className="text-muted">Şu anda geçerli hedef yok.</p>
+                ) : null}
                 {table.players
-                  .filter(
-                    (player) =>
-                      player.id !== me &&
-                      player.status === 'active' &&
-                      !table.disconnectedPlayerIds.includes(player.id) &&
-                      (table.openChoice?.effect !== 'note' || player.selectionStatus === 'locked'),
-                  )
+                  .filter((player) => table.legalTargetIds.includes(player.id))
                   .map((player) => (
                     <button
                       key={player.id}
@@ -961,6 +968,14 @@ export function PlayPage() {
                 className="btn-play"
                 type="button"
                 onClick={() => {
+                  const needsTarget =
+                    table.openChoice?.kind === 'target' || table.openChoice?.kind === 'unfollow';
+                  if (
+                    needsTarget &&
+                    (choiceTarget === null || !table.legalTargetIds.includes(choiceTarget))
+                  ) {
+                    return;
+                  }
                   const payload: { targetId?: string; cardIds?: string[] } = {};
                   if (choiceTarget) payload.targetId = choiceTarget;
                   if (choiceCards.length > 0) payload.cardIds = choiceCards;
@@ -1155,6 +1170,33 @@ export function PlayPage() {
                 card.effectId === 'pin' ||
                 card.effectId === 'keyboard');
             const spread = fanCards.length > 8 ? 1.5 : 3;
+            const mine = table.players.find((player) => player.id === me);
+            const copied =
+              card.effectId === 'retweet'
+                ? (table.pendingAttack?.latestAttack ?? table.retweetMemory)
+                : null;
+            const help = cardHelpText({
+              kind: card.kind,
+              title,
+              ...(card.effectId === undefined ? {} : { effectId: card.effectId }),
+              copiedEffect: copied,
+              unavailable:
+                action.kind === 'ignore'
+                  ? unavailableReason({
+                      because: action.because,
+                      myTurn: table.currentPlayerId === me,
+                      locked: mine?.selectionStatus === 'locked',
+                      shadowed: table.statuses.some(
+                        (item) => item.playerId === me && item.type === 'shadowBanned',
+                      ),
+                      alreadyVerified: table.statuses.some(
+                        (item) => item.playerId === me && item.type === 'verified',
+                      ),
+                      ...(card.effectId === undefined ? {} : { effectId: card.effectId }),
+                      retweetEmpty: table.retweetMemory === null && table.pendingAttack === null,
+                    })
+                  : null,
+            });
             return (
               <PlayingCard
                 key={card.instanceId}
@@ -1167,6 +1209,8 @@ export function PlayPage() {
                 quiet={!selectionTool && !choosingCards && action.kind === 'ignore'}
                 fan={(index - (fanCards.length - 1) / 2) * spread}
                 arriving={arrivingIds.includes(card.instanceId)}
+                help={help}
+                onInspect={setCardHelp}
                 ref={(el) => {
                   if (el) cardElById.current.set(card.instanceId, el);
                   else cardElById.current.delete(card.instanceId);
@@ -1268,8 +1312,11 @@ export function PlayPage() {
         {redirectId ? (
           <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">
             <span>Saldırıyı yönlendir:</span>
+            {table.legalTargetIds.length === 0 ? (
+              <span className="text-muted">Şu anda geçerli hedef yok.</span>
+            ) : null}
             {table.players
-              .filter((player) => player.status === 'active' && player.id !== me)
+              .filter((player) => table.legalTargetIds.includes(player.id))
               .map((player) => (
                 <button
                   key={player.id}
