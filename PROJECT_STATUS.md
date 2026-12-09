@@ -1,5 +1,29 @@
 # Son Yorum! proje durum raporu
 
+## Oyun araç çubuğu (9 Aralık 2026)
+
+Üst şerit `flex-wrap` idi. Animasyon, ses, ses düzeyi, Kurallar ve Ayrıl aynı satırda durmuyordu. 360×800 ölçüsünde kontroller iki sağa yaslı satıra bölündü ve şerit 140 px oldu. 1024×768 oda sahibi düzeninde orta sütun 480 px’e indi; Ayrıl tek başına ikinci satıra düştü, şerit yine 140 px oldu. 768×1024 ölçüsünde beş kontrol geniş bir şerit kaplıyordu.
+
+Animasyon, ses ve düzey artık tek Ayarlar düğmesinin sabit panelindedir. Panel belge akışının dışındadır; açılınca şerit yüksekliği değişmez. Kayıt aynı `rememberPrefs` yolunu kullanır. Ses kapalıyken düzey kaydırıcısı kullanılamaz. Değişiklik anında yazılır. Araçlar, şeridin kendi genişliği metinli kümeyle birlikte oda özetine yetmezse 44 px’lik simgeye iner. Bu genişlik yan sütunları da hesaba katar. Ayrıl yine onay sormadan `room:leave` gönderir.
+
+Canlı oda `BRR4B3`. Oda sahibi Bora, normal oyuncu diğer sekme. Şerit yüksekliği 360 ve 390’da 64 px, diğer ölçülerde 44 px oldu. Düğmeler tek satırda kaldı. Sayfa genişliği görünür alanı aşmadı. 768’de `scrollWidth` 753, görünür genişlik 768’di.
+
+| Ölçü | Oda sahibi | Normal oyuncu |
+|---|---|---|
+| 360×800 | Simge, 64 px | Simge, 64 px, olay listesi yok |
+| 390×844 | Simge, 64 px | Simge, 64 px, olay listesi yok |
+| 768×1024 | Metin, 44 px | Metin, 44 px, olay listesi yok |
+| 1024×768 | Simge, 44 px, orta sütun 480 px | Metin, 44 px, orta sütun 768 px |
+| 1175×750 | Metin, 44 px, şerit 584 px | Metin, 44 px, orta sütun 919 px |
+| 1440×900 | Metin, 44 px | Metin, 44 px |
+| 1920×1080 | Metin, 44 px | Metin, 44 px |
+
+Ayarlar paneli `position: fixed` ve `body` altında. 360’ta şerit 64 px kaldı. Escape odağı Ayarlar’a geri verdi. Dışarı tıklamak paneli kapattı. Tab uçlarda döndü. Ses kapanınca kaydırıcı kapandı; açılınca yerel ve oturum kaydı `on` oldu. Düzey 0.3 yazıldı ve 1’e geri alındı. Animasyon anahtarı da eski kayda döndü. Kurallar diyaloğu açılıp kapandı. Ayrıl tıklanmadı.
+
+360’ta açık panel ilk açık kartın üstünü örttü. Kazanan düğmesi panelin altında görünür kaldı. El paneli örtülmedi. Saldırı penceresi bu turda yoktu; masa değerlendirmedeydi.
+
+Beş kapı geçti. Testler 32 dosya, 201 test. Web 97 (16 dosya). Derleme `index-vroZfruT.js` 554.78 kB (gzip 166.76 kB) ve `index-BRU3G_WT.css` 32.60 kB (gzip 7.28 kB). Parça uyarısı duruyor. Oyun kuralı değişmedi.
+
 ## El düzeni (9 Aralık 2026)
 
 Üç ayrı neden vardı. Yedi ve daha kalabalık eller, sığsalar bile adım 72 px ile sıkıştırılıyordu; kartlar ortaya yığılıyor, alttaki yazı görünüyordu. Oynanamayan kartın tamamı %70 saydamdı. Masaüstü el satırı `46vh` ile ayrıldığı için panel yüksekliği karttan bağımsız büyüyor, çekme ve atık destesi orta sütunda kesiliyordu.

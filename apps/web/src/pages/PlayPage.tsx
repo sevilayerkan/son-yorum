@@ -28,6 +28,7 @@ import {
   isUsableBox,
   type FlightBox,
 } from '../game/table/drawFlight';
+import { GameToolbar } from '../game/table/GameToolbar';
 import { fanDegrees, HAND_DOCK_CLASS, handGeometry } from '../game/table/handLayout';
 import {
   acceptVisuals,
@@ -1039,88 +1040,39 @@ export function PlayPage() {
       <PlayerRail seats={seats} connected={connected} pulse={pulse} />
 
       <main className="order-1 flex min-h-0 min-w-0 flex-col gap-3 p-4 lg:order-none lg:overflow-y-auto">
-        <header className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <p className="flex flex-wrap items-center gap-2 text-sm text-accent">
-              <span>{room.code}</span>
-              <span>Tur {table.round}</span>
-              <span className="rounded-full bg-accent px-2 py-0.5 text-xs font-semibold text-table">
-                {phaseName(table.phase)}
-              </span>
-              <span
-                key={`${table.direction}-${directionTick}`}
-                className={directionTick > 0 ? 'direction-tick' : ''}
-              >
-                yön {table.direction === 1 ? 'düz →' : '← ters'}
-              </span>
-            </p>
-            <p className="text-sm text-muted">
-              {secondsLeft === null ? 'Süre yok' : `${String(secondsLeft)} sn`}
-              {room.paused ? ' · oda duraklatıldı' : ''}
-              {connected ? '' : ' · bağlantı yok'}
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center justify-end gap-2">
-            <button
-              className="btn-quiet"
-              type="button"
-              aria-pressed={motionOn}
-              onClick={() => {
-                const next = !motionOn;
-                setMotionOn(next);
-                rememberPrefs({ motionOn: next, soundOn, volume });
-              }}
-            >
-              Animasyon
-            </button>
-            <button
-              className="btn-quiet"
-              type="button"
-              aria-pressed={soundOn}
-              onClick={() => {
-                const next = !soundOn;
-                setSoundOn(next);
-                rememberPrefs({ motionOn, soundOn: next, volume });
-                if (next) unlockSound();
-                else releaseSound();
-              }}
-            >
-              Ses
-            </button>
-            <input
-              className="w-20"
-              type="range"
-              min="0"
-              max="1"
-              step="0.1"
-              value={volume}
-              aria-label="Ses düzeyi"
-              onChange={(event) => {
-                const next = Number(event.target.value);
-                setVolume(next);
-                rememberPrefs({ motionOn, soundOn, volume: next });
-              }}
-            />
-            <button
-              className="btn-quiet"
-              type="button"
-              onClick={() => {
-                rulesRef.current?.showModal();
-              }}
-            >
-              Kurallar
-            </button>
-            <button
-              className="btn-quiet"
-              type="button"
-              onClick={() => {
-                void send('room:leave', {});
-              }}
-            >
-              Ayrıl
-            </button>
-          </div>
-        </header>
+        <GameToolbar
+          roomCode={room.code}
+          round={table.round}
+          phaseLabel={phaseName(table.phase)}
+          direction={table.direction}
+          directionTick={directionTick}
+          secondsLeft={secondsLeft}
+          paused={room.paused}
+          connected={connected}
+          motionOn={motionOn}
+          soundOn={soundOn}
+          volume={volume}
+          onMotionChange={(next) => {
+            setMotionOn(next);
+            rememberPrefs({ motionOn: next, soundOn, volume });
+          }}
+          onSoundChange={(next) => {
+            setSoundOn(next);
+            rememberPrefs({ motionOn, soundOn: next, volume });
+            if (next) unlockSound();
+            else releaseSound();
+          }}
+          onVolumeChange={(next) => {
+            setVolume(next);
+            rememberPrefs({ motionOn, soundOn, volume: next });
+          }}
+          onRules={() => {
+            rulesRef.current?.showModal();
+          }}
+          onLeave={() => {
+            void send('room:leave', {});
+          }}
+        />
         {guide ? (
           <p
             className="mx-auto w-fit max-w-full rounded-full bg-elevated px-3 py-1 text-center text-sm text-ink"
@@ -1232,7 +1184,10 @@ export function PlayPage() {
 
       {isOwner ? <ActivityLog lines={events.map((event) => describeEvent(event, nameOf))} /> : null}
 
-      <section className={`${HAND_DOCK_CLASS} ${isOwner ? 'lg:col-span-3' : 'lg:col-span-2'}`}>
+      <section
+        data-hand-dock=""
+        className={`${HAND_DOCK_CLASS} ${isOwner ? 'lg:col-span-3' : 'lg:col-span-2'}`}
+      >
         {notice ? (
           <p
             className="mb-2 rounded-xl border border-attack px-3 py-2 text-sm text-ink"
