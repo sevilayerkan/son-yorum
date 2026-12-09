@@ -15,6 +15,8 @@ import { cardText } from '../game/content';
 import { describeEvent, effectName, phaseName } from '../game/labels';
 import { selectionDraftFromServer } from '../game/selectionDraft';
 import { ActivityLog } from '../game/table/ActivityLog';
+import { CARD_TIP_BRIDGE_MS } from '../game/table/cardTooltip';
+import { CardHelpTip } from '../game/table/CardHelpTip';
 import { CARD_BLURB } from '../game/table/cardVisual';
 import { DealLayer } from '../game/table/DealLayer';
 import { consumeDeal, markDealPlayed } from '../game/table/dealWitness';
@@ -157,13 +159,28 @@ export function PlayPage() {
   const [redirectId, setRedirectId] = useState<string | null>(null);
   const [reporting, setReporting] = useState(false);
   const [hint, setHint] = useState<string | null>(null);
-  const [cardHelp, setCardHelp] = useState<string | null>(null);
+  const [tipAnchor, setTipAnchor] = useState<{ id: string; el: HTMLElement } | null>(null);
+  const hideTip = useRef<number | null>(null);
   const handKey = hand?.hand.map((card) => card.instanceId).join(' ') ?? '';
   const [helpHand, setHelpHand] = useState(handKey);
   if (helpHand !== handKey) {
     setHelpHand(handKey);
-    setCardHelp(null);
+    setTipAnchor(null);
   }
+  const inspectCard = (id: string, anchor: HTMLElement | null): void => {
+    if (hideTip.current !== null) {
+      window.clearTimeout(hideTip.current);
+      hideTip.current = null;
+    }
+    if (anchor !== null) {
+      setTipAnchor({ id, el: anchor });
+      return;
+    }
+    hideTip.current = window.setTimeout(() => {
+      hideTip.current = null;
+      setTipAnchor((current) => (current?.id === id ? null : current));
+    }, CARD_TIP_BRIDGE_MS);
+  };
   const rulesRef = useRef<HTMLDialogElement>(null);
   const [comments, setComments] = useState<string[]>([]);
   const [keyboardText, setKeyboardText] = useState('');
@@ -230,6 +247,12 @@ export function PlayPage() {
   const [playFlights, setPlayFlights] = useState<PlayFlight[]>([]);
 
   const selectionKey = JSON.stringify(hand?.selection ?? null);
+
+  useEffect(() => {
+    return () => {
+      if (hideTip.current !== null) window.clearTimeout(hideTip.current);
+    };
+  }, []);
 
   useEffect(() => {
     const unlock = (): void => {
@@ -997,6 +1020,7 @@ export function PlayPage() {
     effect: table.statuses.find((item) => item.playerId === player.id)?.type ?? null,
   }));
   const guide = phaseNotice(table.phase);
+  const helpById = new Map<string, string>();
 
   return (
     <div
@@ -1220,11 +1244,6 @@ export function PlayPage() {
         {hint ? (
           <p className="mb-2 text-sm text-accent" role="status">
             {hint}
-          </p>
-        ) : null}
-        {cardHelp ? (
-          <p id="card-help" className="mb-2 text-sm text-ink" role="tooltip">
-            {cardHelp}
           </p>
         ) : null}
         {useKeyboard ||
@@ -1554,6 +1573,7 @@ export function PlayPage() {
                     })
                   : null,
             });
+            helpById.set(card.instanceId, help);
             return (
               <PlayingCard
                 key={card.instanceId}
@@ -1567,7 +1587,9 @@ export function PlayPage() {
                 fan={fanDegrees(index, fanCards.length, geometry.edgeAngle)}
                 arriving={arrivingIds.includes(card.instanceId)}
                 help={help}
-                onInspect={setCardHelp}
+                onInspect={(anchor) => {
+                  inspectCard(card.instanceId, anchor);
+                }}
                 ref={(el) => {
                   if (el) cardElById.current.set(card.instanceId, el);
                   else cardElById.current.delete(card.instanceId);
@@ -1684,6 +1706,9 @@ export function PlayPage() {
             );
           })}
         </div>
+        {tipAnchor !== null && helpById.has(tipAnchor.id) ? (
+          <CardHelpTip text={helpById.get(tipAnchor.id) ?? ''} anchor={tipAnchor.el} />
+        ) : null}
         {redirectId ? (
           <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">
             <span>Saldırıyı yönlendir:</span>

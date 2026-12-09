@@ -1,5 +1,17 @@
 # Son Yorum! proje durum raporu
 
+## Kart açıklaması (9 Aralık 2026)
+
+Kartın üzerine gelince çıkan açıklama, el panelinin içinde normal akışta duran bir paragraftı. Metin belirince panelin yüksekliği, masa ızgarası ve kartların yeri değişiyor; panel dikey kaydırma çubuğu açabiliyordu.
+
+Açıklama artık kartın dışında, `position: fixed` bir katmanda. Yeri kartın kutusundan hesaplanır, belge akışına girmez ve işaretçi olayını almaz. Sığdığı yerde kartın üstünde durur; taşarsa alta iner ve görünür alanın kenarında kalır. Aynı anda tek açıklama vardır. Kartlar arasında 48 ms’lik geçiş, boş bir ara kare bırakmaz. Metin hâlâ mevcut etki, kategori, Retweet ve oynanamama cümlesidir. Uzun basış kartı oynatmaz.
+
+El ve masa kutuları açıklama açıkken değişmedi. Masaüstü ölçüm 1176×724, el paneli 333 px; 360×740 ölçümde panel 277 px. Kısa yorum, uzun Hesap çalındı metni, ilk ve son kart, klavye odağı, animasyon kapalı ve dokunmatik uzun basış bu yükseklikleri değiştirmedi. Dikey taşma 0 kaldı. Sayfa genişliği 360 px’de yatay taşmadı. Canlı elde 7 kart vardı. 1, 12, 20 ve 30 kartın yerleşim hesabı birim testindedir; bu sayılar tarayıcıda kurulmadı. Pencere küçük olduğu için ekran görüntüsü alınamadı; ölçüler canlı DOM’dan okundu.
+
+Değişen dosyalar: `PlayPage.tsx`, `PlayingCard.tsx`, `index.css`, `cardTooltip.ts`, `cardTooltip.test.ts`, `CardHelpTip.tsx`. Oyun kuralı ve sunucu sözleşmesi değişmedi.
+
+Aynı turda beş kapı geçti. Testler 30 dosya ve 185 testtir; web 81 (14 dosya). Yeni yerleşim testleri `cardTooltip.test.ts` içindedir. Derleme `index-BbwDC3SR.js` 548.79 kB (gzip 165.05 kB) ve `index-B4foms21.css` 31.61 kB (gzip 7.12 kB) üretti. Parça uyarısı duruyor.
+
 ## Oyun hissi (9 Aralık 2026)
 
 Sunum katmanı genişletildi. Motor kuralları, kart etkileri, katalog, deste örneklemesi, soket sözleşmesi, projeksiyon ve kalıcılık şeması değişmedi. Katalog 156 tweet ve 427 yorumdur. 17 özel kart türü ve 60 kopya duruyor. Her maç 240 benzersiz yorum ve 60 özel kart kullanır. Açılış eli 5 yorum ve 1 özel karttır.

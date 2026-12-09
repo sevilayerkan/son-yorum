@@ -1,5 +1,12 @@
 import type { SpecialEffectId } from '@son-yorum/engine';
-import { useRef, type CSSProperties, type PointerEvent, type Ref } from 'react';
+import {
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type PointerEvent,
+  type Ref,
+} from 'react';
 import { LONG_PRESS_MS } from '../cardPress';
 import { cardFamily, cardMarkId, FAMILY_LABEL, type CardFamily } from './cardVisual';
 import { CardMark } from './CardMark';
@@ -97,35 +104,59 @@ export function PlayingCard({
   help?: string | undefined;
   ref?: Ref<HTMLButtonElement> | undefined;
   onClick: () => void;
-  onInspect?: ((text: string | null) => void) | undefined;
+  onInspect?: ((anchor: HTMLElement | null) => void) | undefined;
 }) {
   const style = { '--fan': String(fan) } as CSSProperties;
+  const buttonRef = useRef<HTMLButtonElement | null>(null);
+  const inspectRef = useRef(onInspect);
+  const open = useRef(false);
   const hold = useRef<number | null>(null);
   const suppressClick = useRef(false);
+  const [described, setDescribed] = useState(false);
+  useEffect(() => {
+    inspectRef.current = onInspect;
+  }, [onInspect]);
   const clearHold = (): void => {
     if (hold.current === null) return;
     window.clearTimeout(hold.current);
     hold.current = null;
   };
   const showHelp = (): void => {
-    onInspect?.(help ?? null);
+    open.current = true;
+    setDescribed(true);
+    inspectRef.current?.(buttonRef.current);
   };
+  const hideHelp = (): void => {
+    open.current = false;
+    setDescribed(false);
+    inspectRef.current?.(null);
+  };
+  useEffect(() => {
+    return () => {
+      if (!open.current) return;
+      open.current = false;
+      inspectRef.current?.(null);
+    };
+  }, []);
   return (
     <button
-      ref={ref}
+      ref={(node) => {
+        buttonRef.current = node;
+        if (typeof ref === 'function') ref(node);
+        else if (ref !== undefined && ref !== null) ref.current = node;
+      }}
       type="button"
       aria-pressed={selected}
+      aria-describedby={described ? 'card-help' : undefined}
       aria-label={spoken}
       onPointerEnter={(event) => {
         if (event.pointerType === 'mouse') showHelp();
       }}
       onPointerLeave={(event) => {
-        if (event.pointerType === 'mouse') onInspect?.(null);
+        if (event.pointerType === 'mouse') hideHelp();
       }}
       onFocus={showHelp}
-      onBlur={() => {
-        onInspect?.(null);
-      }}
+      onBlur={hideHelp}
       onPointerDown={(event: PointerEvent<HTMLButtonElement>) => {
         if (event.pointerType === 'mouse' || help === undefined) return;
         clearHold();
