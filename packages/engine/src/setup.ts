@@ -2,12 +2,19 @@ import { engineError, type EngineError } from './errors.js';
 import type { GameEvent } from './events.js';
 import { templatesFromCards } from './deck.js';
 import { beginTweet, syncWait } from './flow.js';
-import { INITIAL_COMMENTS, INITIAL_SPECIALS, MAX_PLAYERS, MIN_PLAYERS } from './limits.js';
+import {
+  INITIAL_COMMENTS,
+  INITIAL_SPECIALS,
+  MATCH_DECK_COMMENTS,
+  MAX_PLAYERS,
+  MIN_PLAYERS,
+} from './limits.js';
 import { normalizeSeed, randomInt, shuffleInPlace } from './rng.js';
 import {
   SPECIAL_EFFECT_IDS,
   type CardInstance,
   type CommandContext,
+  type CommentDefinition,
   type ContentCatalog,
   type GameSettings,
   type GameState,
@@ -16,7 +23,7 @@ import {
   type TweetInstance,
 } from './types.js';
 
-export { INITIAL_COMMENTS, INITIAL_SPECIALS, MAX_PLAYERS, MIN_PLAYERS };
+export { INITIAL_COMMENTS, INITIAL_SPECIALS, MATCH_DECK_COMMENTS, MAX_PLAYERS, MIN_PLAYERS };
 
 export interface NewPlayer {
   id: string;
@@ -115,6 +122,22 @@ function buildInstances(catalog: ContentCatalog): {
   return { cards, commentIds, specialIds, tweets, tweetIds };
 }
 
+/** Picks the match's comments. A catalog at or below the match size is used whole. */
+function sampleMatchComments(
+  holder: { rngState: number },
+  comments: readonly CommentDefinition[],
+): CommentDefinition[] {
+  if (comments.length <= MATCH_DECK_COMMENTS) return [...comments];
+  const order = comments.map((_, index) => index);
+  shuffleInPlace(holder, order);
+  const selected: CommentDefinition[] = [];
+  for (const index of order.slice(0, MATCH_DECK_COMMENTS)) {
+    const comment = comments[index];
+    if (comment !== undefined) selected.push(comment);
+  }
+  return selected;
+}
+
 export function createGame(input: CreateGameInput, context: CommandContext): CreateGameResult {
   const { players, ownerId, catalog } = input;
   if (players.length < MIN_PLAYERS || players.length > MAX_PLAYERS) {
@@ -137,7 +160,12 @@ export function createGame(input: CreateGameInput, context: CommandContext): Cre
   if (catalogError !== null)
     return { ok: false, error: engineError('INVALID_CONTENT', catalogError) };
 
-  const { cards, commentIds, specialIds, tweets, tweetIds } = buildInstances(catalog);
+  const rng = { rngState: normalizeSeed(input.seed) };
+  const comments = sampleMatchComments(rng, catalog.comments);
+  const { cards, commentIds, specialIds, tweets, tweetIds } = buildInstances({
+    ...catalog,
+    comments,
+  });
   if (
     commentIds.length < players.length * INITIAL_COMMENTS ||
     specialIds.length < players.length * INITIAL_SPECIALS
@@ -161,7 +189,7 @@ export function createGame(input: CreateGameInput, context: CommandContext): Cre
 
   const state: GameState = {
     version: 0,
-    rngState: normalizeSeed(input.seed),
+    rngState: rng.rngState,
     settings,
     ownerId,
     phase: 'TURN',

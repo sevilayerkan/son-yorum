@@ -31,7 +31,7 @@ Bu depo mevcut bir projedir. Baştan yazma, çalışan davranışı koru ve değ
 - `apps/server`: Node/Socket.IO, oda yönetimi, güvenlik, PostgreSQL persistence ve HTTP uçları.
 - `packages/engine`: Saf ve deterministik oyun motoru. RNG ve saat dışarıdan enjekte edilir.
 - `packages/shared`: Socket sözleşmeleri ve Zod doğrulaması.
-- `packages/content`: 100 tweet, 240 yorum ve 17 özel kart türünden 60 kopya.
+- `packages/content`: 156 tweet, 427 yorum ve 17 özel kart türünden 60 kopya. Her maç 240 yorum örneği ile 60 özel kartı kullanır.
 
 Motor değişikliklerinde giriş state'ini mutate etme. Reddedilen komut state'i değiştirmemeli. Fiziksel kart ve tweet korunumunu sürdür. Oda komutları seri, sürümlü ve `commandId` ile idempotent kalmalı. Snapshot, olaylar ve başarılı receipt aynı transaction içinde yazılmalı.
 

@@ -21,7 +21,7 @@ const QUESTIONS: { q: string; a: string }[] = [
   },
   {
     q: 'Tweet ve yorumlar kesin mi?',
-    a: '100 tweet ve 240 yorum taslak destedir. Beğenmediğin metni iletişim formundan yazabilirsin; kendiliğinden değişmez.',
+    a: 'Katalogda 156 tweet ve 427 yorum vardır. Her maç bunlardan 240 yorum ile 60 özel kart kullanır. Beğenmediğin metni iletişim formundan yazabilirsin; kendiliğinden değişmez.',
   },
 ];
 

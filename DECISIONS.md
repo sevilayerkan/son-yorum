@@ -90,4 +90,4 @@ Kullanıcı tarafından 6 Aralık 2026'da onaylanmıştır. Bu dosya OPEN_DECISI
 | Konu | Karar |
 |---|---|
 | Veritabanı testleri | Yerelde Docker Compose ile gerçek PostgreSQL; CI'da PostgreSQL servisi. |
-| Yer tutucu içerik | Özgün 100 tweet ve 240 yorum destededir; metinler kullanıcı incelemesi bekler. Özel kart adetleri katalogla aynıdır (60). |
+| Yer tutucu içerik | Katalog 156 tweet ve 427 yorumdur. Her maç 240 yorum seçer. Özel kart adetleri katalogla aynıdır (60). |

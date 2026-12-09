@@ -1,5 +1,5 @@
 # Kart kataloğu
-100 özgün tweet, 240 özgün yorum ve 60 özel kart. Oynanabilir deste 300 karttır: yüzde 80 yorum, yüzde 20 özel kart. Viral oldu en fazla 2 kopyadır. İçerik Türkçe; ilişki, aile, ekonomi, iş, absürt gündem ve argo karışık. Gerçek kişilere yönelik saldırı veya kişisel veri kullanma. Aşağıdaki örnekler tam içerik destesi değildir.
+156 özgün tweet, 427 özgün yorum ve 60 özel kart. Her maç bu yorumlardan 240 tanesini seçer ve 60 özel kartla karıştırır. Oynanabilir deste 300 karttır: yüzde 80 yorum, yüzde 20 özel kart. Tweet destesi katalogdaki 156 tweetin tamamıdır. Viral oldu en fazla 2 kopyadır. İçerik Türkçe; ilişki, aile, ekonomi, iş, absürt gündem ve argo karışık. Gerçek kişilere yönelik saldırı veya kişisel veri kullanma. Aşağıdaki örnek tam içerik destesi değildir.
 
 | ID | Kart | Adet | Etki |
 |---|---|---:|---|
@@ -21,7 +21,6 @@
 | reverse | U dönüşü | 3 | Hamle. Yönü çevirir; iki rakipte sırayı da atlatır |
 | flood | Flood | 3 | Yorum desteği. İki yorum ayrı ayrı yarışır |
 
-Örnek tweet: “Evden çalışıyorum diye ailem bütün kargoları bana yönlendirmiş.”
-Örnek yorumlar: “Bunun için ayrı bir departman kurulmalı.” / “Sizin hiç mi normal bir derdiniz yok?” / “Kaynak: aile WhatsApp grubu.”
+Örnek yorum: “Sizin hiç mi normal bir derdiniz yok?”
 
-İçerik şeması: `{id, type, text, tags, effectId?, copyCount?}`. Kart örneği kimliği (instanceId) içerik kimliğinden ayrıdır. 100 tweet ve 240 yorum `packages/content` içindedir. Metinler kullanıcı incelemesi bekler; beğenilmeyen satır değiştirilir, adetler katalogla aynı kalır.
+İçerik şeması: `{id, type, text, tags, effectId?, copyCount?}`. Kart örneği kimliği (instanceId) içerik kimliğinden ayrıdır. 156 tweet ve 427 yorum `packages/content` içindedir. Maç, yorum kataloğundan 240 kart seçer. Özel kart adetleri katalogla aynı kalır.

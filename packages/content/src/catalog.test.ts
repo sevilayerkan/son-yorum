@@ -1,8 +1,39 @@
-import { SPECIAL_EFFECT_IDS, validateCatalog } from '@son-yorum/engine';
+import {
+  MATCH_DECK_COMMENTS,
+  SPECIAL_EFFECT_IDS,
+  checkInvariants,
+  createGame,
+  validateCatalog,
+  type GameState,
+} from '@son-yorum/engine';
 import { describe, expect, it } from 'vitest';
 import { loadCatalog } from './index.js';
 
 const SUPPORTED_TAGS = ['absurd', 'economy', 'family', 'relationship', 'slang', 'work'] as const;
+
+function match(seed: number, players = 2): GameState {
+  const result = createGame(
+    {
+      players: Array.from({ length: players }, (_, index) => ({
+        id: `p${String(index + 1)}`,
+        nickname: `Oyuncu ${String(index + 1)}`,
+      })),
+      ownerId: 'p1',
+      catalog: loadCatalog(),
+      seed,
+    },
+    { now: 0 },
+  );
+  if (!result.ok) throw new Error(result.error.code);
+  return result.state;
+}
+
+function contentIds(state: GameState, kind: 'comment' | 'special'): string[] {
+  return Object.values(state.cards)
+    .filter((card) => card.kind === kind)
+    .map((card) => card.contentId)
+    .sort();
+}
 
 const EXPECTED_SPECIAL_COPIES: Record<string, number> = {
   attack_two: 6,
@@ -31,14 +62,11 @@ describe('content catalog', () => {
     expect(validateCatalog(catalog)).toBeNull();
   });
 
-  it('matches the playable deck: 100 tweets, 240 comments, 60 specials', () => {
-    expect(catalog.tweets).toHaveLength(100);
-    expect(catalog.comments).toHaveLength(240);
+  it('holds 156 tweets, 427 comments, and 60 special copies', () => {
+    expect(catalog.tweets).toHaveLength(156);
+    expect(catalog.comments).toHaveLength(427);
     const specialCopies = catalog.specials.reduce((sum, s) => sum + s.copyCount, 0);
     expect(specialCopies).toBe(60);
-    expect(catalog.comments.length + specialCopies).toBe(300);
-    expect(catalog.comments.length / 300).toBeCloseTo(0.8);
-    expect(specialCopies / 300).toBeCloseTo(0.2);
   });
 
   it('defines all 17 special cards with catalog copy counts', () => {
@@ -60,14 +88,47 @@ describe('content catalog', () => {
     expect(new Set(ids).size).toBe(ids.length);
     expect(new Set(texts).size).toBe(texts.length);
     expect(catalog.tweets.map((card) => card.id)).toEqual(
-      Array.from({ length: 100 }, (_, index) => `tweet_${String(index + 1).padStart(3, '0')}`),
+      Array.from({ length: 156 }, (_, index) => `tweet_${String(index + 1).padStart(3, '0')}`),
     );
     expect(catalog.comments.map((card) => card.id)).toEqual(
-      Array.from({ length: 240 }, (_, index) => `comment_${String(index + 1).padStart(3, '0')}`),
+      Array.from({ length: 427 }, (_, index) => `comment_${String(index + 1).padStart(3, '0')}`),
     );
     for (const text of texts) {
       expect(text.includes('[TEST]'), text).toBe(false);
     }
+  });
+
+  it('builds a 240-comment, 60-special match from the full catalog', () => {
+    const first = match(1);
+    const same = match(1);
+    const rematch = match(9);
+    const specialCopies = catalog.specials.reduce((sum, card) => sum + card.copyCount, 0);
+    const comments = contentIds(first, 'comment');
+    const known = new Set(catalog.comments.map((card) => card.id));
+    expect(comments).toHaveLength(MATCH_DECK_COMMENTS);
+    expect(new Set(comments).size).toBe(MATCH_DECK_COMMENTS);
+    expect(comments.every((id) => known.has(id))).toBe(true);
+    expect(contentIds(first, 'special')).toHaveLength(specialCopies);
+    expect(comments.length / (comments.length + specialCopies)).toBeCloseTo(0.8);
+    expect(specialCopies / (comments.length + specialCopies)).toBeCloseTo(0.2);
+    expect(
+      Object.values(first.tweets)
+        .map((tweet) => tweet.contentId)
+        .sort(),
+    ).toEqual(catalog.tweets.map((tweet) => tweet.id).sort());
+    expect(contentIds(first, 'comment')).toEqual(contentIds(same, 'comment'));
+    expect(contentIds(first, 'comment')).not.toEqual(contentIds(rematch, 'comment'));
+    for (const state of [first, rematch]) {
+      for (const playerId of state.seatOrder) {
+        const hand = state.hands[playerId] ?? [];
+        expect(hand.filter((id) => state.cards[id]?.kind === 'comment')).toHaveLength(5);
+        expect(hand.filter((id) => state.cards[id]?.kind === 'special')).toHaveLength(1);
+      }
+      expect(checkInvariants(state)).toEqual([]);
+    }
+    const wide = match(3, 16);
+    expect(checkInvariants(wide)).toEqual([]);
+    expect(contentIds(wide, 'comment')).toHaveLength(MATCH_DECK_COMMENTS);
   });
 
   it('uses one supported tag on every tweet and comment', () => {

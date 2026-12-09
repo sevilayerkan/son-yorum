@@ -1,5 +1,33 @@
 # Son Yorum! proje durum raporu
 
+## Ek tweet (9 Aralık 2026)
+
+`tweet_156` eklendi. Etiket `absurd`. Metin olduğu gibi duruyor. Katalog 156 tweet ve 427 yorumdur. Özel kartlar ve oyun kuralları değişmedi. Tweet etiketlerinden `absurd` 26 oldu.
+
+## Katalog genişlemesi (9 Aralık 2026)
+
+Tweet ve yorum katalogları verilen dosyalarla değiştirildi. Metinler, kimlikler, yazım, noktalama ve etiketler olduğu gibi duruyor. Özel kart kataloğu ve kopya ağırlıkları değişmedi. Etiketler dağıtım veya eşleşme için kullanılmaz.
+
+Katalog: 155 tweet (`tweet_001`–`tweet_155`), 427 yorum (`comment_001`–`comment_427`) ve 17 özel kart türünden 60 kopya. Kimlikler ve metinler katalog genelinde tektir. Şema `{id, type, text, tags}` şeklindedir. Her tweet ve yorumda tek etiket vardır: `absurd`, `economy`, `family`, `relationship`, `slang`, `work`.
+
+Tweet etiketleri: absurd 25, economy 15, family 15, relationship 15, slang 70, work 15. Yorum etiketleri: absurd 40, economy 20, family 20, relationship 30, slang 297, work 20.
+
+Her yeni maç ve rövanş, enjekte edilen RNG ile 427 yorumdan 240 benzersiz yorum seçer, bunları 60 özel kartla birleştirir. Oynanabilir deste 300 karttır: yüzde 80 yorum, yüzde 20 özel kart. 155 tweetin tamamı tweet destesine girer. Açılış eli 5 yorum ve 1 özel karttır. Katalog 240 veya daha az yorum içeriyorsa örnekleme yapılmaz; test fikstürleri bu yolu kullanır. Kayıtlı maç yeniden kurulmaz. Snapshot, dağıtılmış kart örneklerini tutar ve devam etme katalogdan deste üretmez.
+
+Biçim denetimi JSON satır sonlarını düzeltti. Ayrıştırılmış kimlik, etiket ve metinler biçimden önce ve sonra aynıdır.
+
+9 Aralık 2026 katalog doğrulaması, PostgreSQL ayaktayken (`son-yorum-postgres-1`, sağlıklı, `127.0.0.1:5432`):
+
+| Komut | Sonuç |
+|---|---|
+| `pnpm format:check` | Geçti. |
+| `pnpm lint` | Geçti. |
+| `pnpm typecheck` | Geçti. engine, shared, content, server, web. |
+| `pnpm test` | Geçti. 24 dosya, 142 test. Engine 46 (6 dosya), server 41 (7), web 38 (8), shared 10 (2), content 7 (1). |
+| `pnpm build` | Geçti. Web JS `index-CJQMIl4C.js` 526.41 kB (gzip 158.21 kB). CSS `index-CaQZUkN9.css` 27.93 kB (gzip 6.24 kB). Sunucu `dist/index.js` 219.58 kB. |
+
+Web derlemesi 500 kB üstü bir parça uyarısı verdi; çıkış kodu 0’dır. Uyarı, katalog metinlerinin istemci paketine girmesinden gelir. Parça bölünmedi.
+
 ## İçerik revizyonu (9 Aralık 2026)
 
 Tweet ve yorum metinleri elle yenilendi. Metinler, kimlikler ve etiketler olduğu gibi duruyor; oyun, arayüz, özel kartlar ve animasyonlar değişmedi. Deste hâlâ rastgele karılır. Etiketler dağıtım veya tweet-yorum eşleşmesi için kullanılmaz.

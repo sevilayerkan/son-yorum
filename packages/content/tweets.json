@@ -3,1240 +3,936 @@
     "id": "tweet_001",
     "type": "tweet",
     "text": "Evden çalışıyorsan ev işlerini de mesai saatinde yapabilirsin bence.",
-    "tags": [
-      "family"
-    ]
+    "tags": ["family"]
   },
   {
     "id": "tweet_002",
     "type": "tweet",
     "text": "Düğünüme çeyrekten az takan akrabalarımla görüşmüyorum.",
-    "tags": [
-      "family"
-    ]
+    "tags": ["family"]
   },
   {
     "id": "tweet_003",
     "type": "tweet",
     "text": "Annem sevgilimle kavga ettiğimizi öğrenince çocuğu benden önce engellemiş.",
-    "tags": [
-      "family"
-    ]
+    "tags": ["family"]
   },
   {
     "id": "tweet_004",
     "type": "tweet",
     "text": "Aile grubundan çıkmak neden vatana ihanet muamelesi görüyor?",
-    "tags": [
-      "family"
-    ]
+    "tags": ["family"]
   },
   {
     "id": "tweet_005",
     "type": "tweet",
     "text": "Misafir çocuğu bilgisayarımı bozdu, annem de çocuktur yapar dedi.",
-    "tags": [
-      "family"
-    ]
+    "tags": ["family"]
   },
   {
     "id": "tweet_006",
     "type": "tweet",
     "text": "Bence evlenince annenize evinizin yedek anahtarını vermelisiniz.",
-    "tags": [
-      "family"
-    ]
+    "tags": ["family"]
   },
   {
     "id": "tweet_007",
     "type": "tweet",
     "text": "Kuzenim düğününde beni masraflara ortak etmek istiyor, daha davetiye bile göndermedi.",
-    "tags": [
-      "family"
-    ]
+    "tags": ["family"]
   },
   {
     "id": "tweet_008",
     "type": "tweet",
     "text": "Babam bütün aileye benim maaşımı söylemiş, şimdi herkes borç istiyor.",
-    "tags": [
-      "family"
-    ]
+    "tags": ["family"]
   },
   {
     "id": "tweet_009",
     "type": "tweet",
     "text": "Bayramda el öpmeye gelmeyen yeğenime harçlık vermedim.",
-    "tags": [
-      "family"
-    ]
+    "tags": ["family"]
   },
   {
     "id": "tweet_010",
     "type": "tweet",
     "text": "Annem odama kapıyı çalmadan giriyor diye kapıya zil taktım.",
-    "tags": [
-      "family"
-    ]
+    "tags": ["family"]
   },
   {
     "id": "tweet_011",
     "type": "tweet",
     "text": "Akrabalarım gelmeden evdeki iyi çikolataları saklıyorum.",
-    "tags": [
-      "family"
-    ]
+    "tags": ["family"]
   },
   {
     "id": "tweet_012",
     "type": "tweet",
     "text": "Çocuğumun öğretmenine ödevleri benim yapacağımı söyledim, çocuk yorulmasın.",
-    "tags": [
-      "family"
-    ]
+    "tags": ["family"]
   },
   {
     "id": "tweet_013",
     "type": "tweet",
     "text": "Annem eski sevgilimle hâlâ bayramlaşıyor.",
-    "tags": [
-      "family"
-    ]
+    "tags": ["family"]
   },
   {
     "id": "tweet_014",
     "type": "tweet",
     "text": "Kardeşim benim Netflix hesabımı eski sevgilisine vermiş.",
-    "tags": [
-      "family"
-    ]
+    "tags": ["family"]
   },
   {
     "id": "tweet_015",
     "type": "tweet",
     "text": "Evde bulaşıkları yıkayan tek kişi olduğum için aileme abonelik sistemi başlattım.",
-    "tags": [
-      "family"
-    ]
+    "tags": ["family"]
   },
   {
     "id": "tweet_016",
     "type": "tweet",
     "text": "Çalışanlarıma gece mesaj atıyorum, cevap vermek zorunda değiller ama not ediyorum.",
-    "tags": [
-      "work"
-    ]
+    "tags": ["work"]
   },
   {
     "id": "tweet_017",
     "type": "tweet",
     "text": "İşe yeni başlayanların ilk ay çayları dağıtması gerektiğini düşünüyorum.",
-    "tags": [
-      "work"
-    ]
+    "tags": ["work"]
   },
   {
     "id": "tweet_018",
     "type": "tweet",
     "text": "İş yerinde doğum günü kutlamasına katılmayanlardan pasta parası topluyorum.",
-    "tags": [
-      "work"
-    ]
+    "tags": ["work"]
   },
   {
     "id": "tweet_019",
     "type": "tweet",
     "text": "Arkadaşımın hazırladığı sunumu kendi adıma sundum, sonuçta aynı ekipteyiz.",
-    "tags": [
-      "work"
-    ]
+    "tags": ["work"]
   },
   {
     "id": "tweet_020",
     "type": "tweet",
     "text": "Öğle arasında dışarı çıkan çalışanların molasını maaşından kesiyorum.",
-    "tags": [
-      "work"
-    ]
+    "tags": ["work"]
   },
   {
     "id": "tweet_021",
     "type": "tweet",
     "text": "Ofiste kendi kupamı kasaya kilitliyorum, kimse kullanmasın.",
-    "tags": [
-      "work"
-    ]
+    "tags": ["work"]
   },
   {
     "id": "tweet_022",
     "type": "tweet",
     "text": "İş görüşmesinde maaş soran adayları direkt eliyorum.",
-    "tags": [
-      "work"
-    ]
+    "tags": ["work"]
   },
   {
     "id": "tweet_023",
     "type": "tweet",
     "text": "İş arkadaşım beni öğle yemeğine çağırmadı diye toplantı davetini iptal ettim.",
-    "tags": [
-      "work"
-    ]
+    "tags": ["work"]
   },
   {
     "id": "tweet_024",
     "type": "tweet",
     "text": "Pazartesi sabahı herkesin motivasyon konuşması yapmasını zorunlu tuttum.",
-    "tags": [
-      "work"
-    ]
+    "tags": ["work"]
   },
   {
     "id": "tweet_025",
     "type": "tweet",
     "text": "Bence müdürlerin izin istemesine gerek yok, zaten müdürler.",
-    "tags": [
-      "work"
-    ]
+    "tags": ["work"]
   },
   {
     "id": "tweet_026",
     "type": "tweet",
     "text": "Şirket olarak zam yerine çalışanlarımıza vizyon kazandırmayı tercih ettik.",
-    "tags": [
-      "work"
-    ]
+    "tags": ["work"]
   },
   {
     "id": "tweet_027",
     "type": "tweet",
     "text": "İş görüşmesine annemle gittim, maaş pazarlığını o yaptı.",
-    "tags": [
-      "work"
-    ]
+    "tags": ["work"]
   },
   {
     "id": "tweet_028",
     "type": "tweet",
     "text": "Toplantımız iki saat sürüyor çünkü herkes hafta sonunu anlatıyor.",
-    "tags": [
-      "work"
-    ]
+    "tags": ["work"]
   },
   {
     "id": "tweet_029",
     "type": "tweet",
     "text": "Ofiste en çok kahve içen kişiye ayın çalışanı ödülünü verdik.",
-    "tags": [
-      "work"
-    ]
+    "tags": ["work"]
   },
   {
     "id": "tweet_030",
     "type": "tweet",
     "text": "İstifa eden arkadaşımın veda pastasından iki dilim aldım, bana kırılmış.",
-    "tags": [
-      "work"
-    ]
+    "tags": ["work"]
   },
   {
     "id": "tweet_031",
     "type": "tweet",
     "text": "İlk buluşmada hesabı bölüşmek isteyen biriyle ikinci kez buluşmam.",
-    "tags": [
-      "relationship"
-    ]
+    "tags": ["relationship"]
   },
   {
     "id": "tweet_032",
     "type": "tweet",
     "text": "Sevgilimin telefon şifresini bilmek en doğal hakkım.",
-    "tags": [
-      "relationship"
-    ]
+    "tags": ["relationship"]
   },
   {
     "id": "tweet_033",
     "type": "tweet",
     "text": "Eski sevgilimin düğününe gittim, gelinle aynı elbiseyi giymişiz.",
-    "tags": [
-      "relationship"
-    ]
+    "tags": ["relationship"]
   },
   {
     "id": "tweet_034",
     "type": "tweet",
     "text": "Sevgilim konumunu kapattığı için annesini aradım.",
-    "tags": [
-      "relationship"
-    ]
+    "tags": ["relationship"]
   },
   {
     "id": "tweet_035",
     "type": "tweet",
     "text": "Bir insanın bin kişiyi takip etmesi benim için red flag.",
-    "tags": [
-      "relationship"
-    ]
+    "tags": ["relationship"]
   },
   {
     "id": "tweet_036",
     "type": "tweet",
     "text": "Sevgilime sadakat testi yapmak için sahte hesap açtım, bana da yürüdü.",
-    "tags": [
-      "relationship"
-    ]
+    "tags": ["relationship"]
   },
   {
     "id": "tweet_037",
     "type": "tweet",
     "text": "Bence ayrıldıktan sonra ortak arkadaşların velayeti belirlenmeli.",
-    "tags": [
-      "relationship"
-    ]
+    "tags": ["relationship"]
   },
   {
     "id": "tweet_038",
     "type": "tweet",
     "text": "Flörtümün doğum gününü öğrenmek için e-Devlet'e girmesini istedim.",
-    "tags": [
-      "relationship"
-    ]
+    "tags": ["relationship"]
   },
   {
     "id": "tweet_039",
     "type": "tweet",
     "text": "Sevgilim oyun oynarken beni duymuyor diye Discord sunucusuna girdim.",
-    "tags": [
-      "relationship"
-    ]
+    "tags": ["relationship"]
   },
   {
     "id": "tweet_040",
     "type": "tweet",
     "text": "Eski sevgilimden aldığım hediyeleri yeni sevgilime veriyorum, israf olmasın.",
-    "tags": [
-      "relationship"
-    ]
+    "tags": ["relationship"]
   },
   {
     "id": "tweet_041",
     "type": "tweet",
     "text": "İlişkide özel alan diye bir şey olmamalı bence.",
-    "tags": [
-      "relationship"
-    ]
+    "tags": ["relationship"]
   },
   {
     "id": "tweet_042",
     "type": "tweet",
     "text": "Buluşmaya annemi de getirdim, sonuçta onun da fikri önemli.",
-    "tags": [
-      "relationship"
-    ]
+    "tags": ["relationship"]
   },
   {
     "id": "tweet_043",
     "type": "tweet",
     "text": "Sevgilimle ayrıldık ama Spotify aile paketinden çıkarmaya kıyamıyorum.",
-    "tags": [
-      "relationship"
-    ]
+    "tags": ["relationship"]
   },
   {
     "id": "tweet_044",
     "type": "tweet",
     "text": "Beni engelleyen eski sevgilime kargo notuyla ulaştım.",
-    "tags": [
-      "relationship"
-    ]
+    "tags": ["relationship"]
   },
   {
     "id": "tweet_045",
     "type": "tweet",
     "text": "İlk buluşmada burcunu beğenmediğim için hesabı isteyip kalktım.",
-    "tags": [
-      "relationship"
-    ]
+    "tags": ["relationship"]
   },
   {
     "id": "tweet_046",
     "type": "tweet",
     "text": "Asgari ücretle geçinemeyenlerin para yönetmeyi bilmediğini düşünüyorum.",
-    "tags": [
-      "economy"
-    ]
+    "tags": ["economy"]
   },
   {
     "id": "tweet_047",
     "type": "tweet",
     "text": "30 yaşına kadar ev alamadıysan finansal okuryazarlığını sorgulamalısın.",
-    "tags": [
-      "economy"
-    ]
+    "tags": ["economy"]
   },
   {
     "id": "tweet_048",
     "type": "tweet",
     "text": "Kiracım klima kullanıyor, demek ki zam yapabilirim.",
-    "tags": [
-      "economy"
-    ]
+    "tags": ["economy"]
   },
   {
     "id": "tweet_049",
     "type": "tweet",
     "text": "Arkadaşımın doğum gününe hediye almak yerine kendime yatırım yaptım.",
-    "tags": [
-      "economy"
-    ]
+    "tags": ["economy"]
   },
   {
     "id": "tweet_050",
     "type": "tweet",
     "text": "Kahveye para veren insanların ev sahibi olamamasına şaşırmıyorum.",
-    "tags": [
-      "economy"
-    ]
+    "tags": ["economy"]
   },
   {
     "id": "tweet_051",
     "type": "tweet",
     "text": "Babamın şirketinde çalışıyorum ama her şeyi sıfırdan başardım.",
-    "tags": [
-      "economy"
-    ]
+    "tags": ["economy"]
   },
   {
     "id": "tweet_052",
     "type": "tweet",
     "text": "Restoranda suya para vermemek için termosla gittim, garson bozuldu.",
-    "tags": [
-      "economy"
-    ]
+    "tags": ["economy"]
   },
   {
     "id": "tweet_053",
     "type": "tweet",
     "text": "Kredi kartı borcumu ödemek yerine yeni kart çıkardım, sorun çözüldü.",
-    "tags": [
-      "economy"
-    ]
+    "tags": ["economy"]
   },
   {
     "id": "tweet_054",
     "type": "tweet",
     "text": "Ev sahibim kirayı artırmak için evin manzarasını övmeye başladı.",
-    "tags": [
-      "economy"
-    ]
+    "tags": ["economy"]
   },
   {
     "id": "tweet_055",
     "type": "tweet",
     "text": "Arkadaşlarıma borç verirken enflasyon farkı istiyorum.",
-    "tags": [
-      "economy"
-    ]
+    "tags": ["economy"]
   },
   {
     "id": "tweet_056",
     "type": "tweet",
     "text": "Bence herkes maaşının yarısını biriktirebilir, ben ailemle yaşıyorum.",
-    "tags": [
-      "economy"
-    ]
+    "tags": ["economy"]
   },
   {
     "id": "tweet_057",
     "type": "tweet",
     "text": "İkinci el telefonumu sıfır fiyatından satıyorum çünkü manevi değeri var.",
-    "tags": [
-      "economy"
-    ]
+    "tags": ["economy"]
   },
   {
     "id": "tweet_058",
     "type": "tweet",
     "text": "Düğün salonu pahalı diye nikâhı şirketin toplantı odasında yapacağız.",
-    "tags": [
-      "economy"
-    ]
+    "tags": ["economy"]
   },
   {
     "id": "tweet_059",
     "type": "tweet",
     "text": "Markette indirimli ürünü bulana kadar üç şube gezdim, taksiye daha çok verdim.",
-    "tags": [
-      "economy"
-    ]
+    "tags": ["economy"]
   },
   {
     "id": "tweet_060",
     "type": "tweet",
     "text": "Kendi doğum günüme giriş ücreti koydum, sonuçta organizasyon yapıyorum.",
-    "tags": [
-      "economy"
-    ]
+    "tags": ["economy"]
   },
   {
     "id": "tweet_061",
     "type": "tweet",
     "text": "Komşumun internetini üç yıldır kullanıyorum, şifresini değiştirmiş çok ayıp.",
-    "tags": [
-      "absurd"
-    ]
+    "tags": ["absurd"]
   },
   {
     "id": "tweet_062",
     "type": "tweet",
     "text": "Apartman grubunda yöneticiyi engelledim, aidat borcum da silinir mi?",
-    "tags": [
-      "absurd"
-    ]
+    "tags": ["absurd"]
   },
   {
     "id": "tweet_063",
     "type": "tweet",
     "text": "Üst komşumun çocuğuna doğum gününde terlik aldım, mesajı anlasın.",
-    "tags": [
-      "absurd"
-    ]
+    "tags": ["absurd"]
   },
   {
     "id": "tweet_064",
     "type": "tweet",
     "text": "Kedimin veterinerine kötü yorum bıraktım çünkü kedim beni sevmiyor artık.",
-    "tags": [
-      "absurd"
-    ]
+    "tags": ["absurd"]
   },
   {
     "id": "tweet_065",
     "type": "tweet",
     "text": "Bir arkadaşımın cenazesine yanlışlıkla doğum günü çiçeği gönderdim.",
-    "tags": [
-      "absurd"
-    ]
+    "tags": ["absurd"]
   },
   {
     "id": "tweet_066",
     "type": "tweet",
     "text": "Otobüste yer vermemek için yabancı turist taklidi yaptım.",
-    "tags": [
-      "absurd"
-    ]
+    "tags": ["absurd"]
   },
   {
     "id": "tweet_067",
     "type": "tweet",
     "text": "Diyetisyenime yediklerimin fotoğrafını değil Pinterest'ten bulduklarımı atıyorum.",
-    "tags": [
-      "absurd"
-    ]
+    "tags": ["absurd"]
   },
   {
     "id": "tweet_068",
     "type": "tweet",
     "text": "Kargocuya evde yokum dedim çünkü pijamamı değiştirmek istemedim.",
-    "tags": [
-      "absurd"
-    ]
+    "tags": ["absurd"]
   },
   {
     "id": "tweet_069",
     "type": "tweet",
     "text": "Komşunun horozuna isim koyduk, artık aileden biri gibi kavga ediyoruz.",
-    "tags": [
-      "absurd"
-    ]
+    "tags": ["absurd"]
   },
   {
     "id": "tweet_070",
     "type": "tweet",
     "text": "Spor salonuna yazıldım, sadece duşunu kullanıyorum.",
-    "tags": [
-      "absurd"
-    ]
+    "tags": ["absurd"]
   },
   {
     "id": "tweet_071",
     "type": "tweet",
     "text": "Çocuğuma isim seçmek için Instagram anketi açtım.",
-    "tags": [
-      "absurd"
-    ]
+    "tags": ["absurd"]
   },
   {
     "id": "tweet_072",
     "type": "tweet",
     "text": "Kedimle tartıştım, evin tapusu bende diye hatırlattım.",
-    "tags": [
-      "absurd"
-    ]
+    "tags": ["absurd"]
   },
   {
     "id": "tweet_073",
     "type": "tweet",
     "text": "Rüyamda bana borç takan arkadaşıma sabah hesap sordum.",
-    "tags": [
-      "absurd"
-    ]
+    "tags": ["absurd"]
   },
   {
     "id": "tweet_074",
     "type": "tweet",
     "text": "Bence düğünlerde gelin ve damat yerine konuklar oylamayla seçilmeli.",
-    "tags": [
-      "absurd"
-    ]
+    "tags": ["absurd"]
   },
   {
     "id": "tweet_075",
     "type": "tweet",
     "text": "Apartman toplantısına avukatımla katıldım, gündem paspas seçimiymiş.",
-    "tags": [
-      "absurd"
-    ]
+    "tags": ["absurd"]
   },
   {
     "id": "tweet_076",
     "type": "tweet",
     "text": "Evdeki bütün saatleri ileri aldım, artık işe erken değil yanlış saatte gidiyorum.",
-    "tags": [
-      "absurd"
-    ]
+    "tags": ["absurd"]
   },
   {
     "id": "tweet_077",
     "type": "tweet",
     "text": "Kahve falımda çıkan adamı LinkedIn'de arıyorum.",
-    "tags": [
-      "absurd"
-    ]
+    "tags": ["absurd"]
   },
   {
     "id": "tweet_078",
     "type": "tweet",
     "text": "Kendi cenazemde çalınacak şarkıları ortak çalma listesine açtım.",
-    "tags": [
-      "absurd"
-    ]
+    "tags": ["absurd"]
   },
   {
     "id": "tweet_079",
     "type": "tweet",
     "text": "Komşumun kedisi bana taşındı, eski sahibinden nafaka istiyorum.",
-    "tags": [
-      "absurd"
-    ]
+    "tags": ["absurd"]
   },
   {
     "id": "tweet_080",
     "type": "tweet",
     "text": "Bence toplu taşımada herkes kulaklık yerine ortak bir şarkı dinlemeli.",
-    "tags": [
-      "absurd"
-    ]
+    "tags": ["absurd"]
   },
   {
     "id": "tweet_081",
     "type": "tweet",
     "text": "Dişçiye giderken özgeçmişimi götürdüm, her ihtimale karşı.",
-    "tags": [
-      "absurd"
-    ]
+    "tags": ["absurd"]
   },
   {
     "id": "tweet_082",
     "type": "tweet",
     "text": "Arkadaşımın düğününde pastayı beğenmedim diye Google yorumu bıraktım.",
-    "tags": [
-      "absurd"
-    ]
+    "tags": ["absurd"]
   },
   {
     "id": "tweet_083",
     "type": "tweet",
     "text": "Kendime sürpriz doğum günü düzenledim ama kimseye söylemeyi unutmuşum.",
-    "tags": [
-      "absurd"
-    ]
+    "tags": ["absurd"]
   },
   {
     "id": "tweet_084",
     "type": "tweet",
     "text": "Evdeki robot süpürgeye küstüm, benim odamı en son temizliyor.",
-    "tags": [
-      "absurd"
-    ]
+    "tags": ["absurd"]
   },
   {
     "id": "tweet_085",
     "type": "tweet",
     "text": "Gece yanlış numarayı arayıp yarım saat dertleştim, artık bayramlaşıyoruz.",
-    "tags": [
-      "absurd"
-    ]
+    "tags": ["absurd"]
   },
   {
     "id": "tweet_086",
     "type": "tweet",
     "text": "Yayınımı izleyip abone olmayanları banlıyorum, emek hırsızlığı bu.",
-    "tags": [
-      "slang"
-    ]
+    "tags": ["slang"]
   },
   {
     "id": "tweet_087",
     "type": "tweet",
     "text": "Başka yayıncıyla aynı oyunu oynadım diye içerik çaldığımı söylüyor.",
-    "tags": [
-      "slang"
-    ]
+    "tags": ["slang"]
   },
   {
     "id": "tweet_088",
     "type": "tweet",
     "text": "Moderatörümle kavga ettim, kendi kanalımda timeout yedim.",
-    "tags": [
-      "slang"
-    ]
+    "tags": ["slang"]
   },
   {
     "id": "tweet_089",
     "type": "tweet",
     "text": "Chat bana oyun önerdi, beğenmedim diye herkesi susturdum.",
-    "tags": [
-      "slang"
-    ]
+    "tags": ["slang"]
   },
   {
     "id": "tweet_090",
     "type": "tweet",
     "text": "Üç izleyicim var ama yayıncı evine taşınmayı düşünüyorum.",
-    "tags": [
-      "slang"
-    ]
+    "tags": ["slang"]
   },
   {
     "id": "tweet_091",
     "type": "tweet",
     "text": "Donate atan izleyicinin her konuda haklı olduğunu düşünüyorum.",
-    "tags": [
-      "slang"
-    ]
+    "tags": ["slang"]
   },
   {
     "id": "tweet_092",
     "type": "tweet",
     "text": "Yayında uyuyakaldım, en çok izlenen içeriğim oldu.",
-    "tags": [
-      "slang"
-    ]
+    "tags": ["slang"]
   },
   {
     "id": "tweet_093",
     "type": "tweet",
     "text": "Rakip yayıncının chatine gidip kendi yayın linkimi bıraktım.",
-    "tags": [
-      "slang"
-    ]
+    "tags": ["slang"]
   },
   {
     "id": "tweet_094",
     "type": "tweet",
     "text": "Bence oyunlarda kolay mod seçenler kendine gamer dememeli.",
-    "tags": [
-      "slang"
-    ]
+    "tags": ["slang"]
   },
   {
     "id": "tweet_095",
     "type": "tweet",
     "text": "Bir fenomenin özür videosuna sponsor aldığını görünce ben de özür dilemek istedim.",
-    "tags": [
-      "slang"
-    ]
+    "tags": ["slang"]
   },
   {
     "id": "tweet_096",
     "type": "tweet",
     "text": "Arkadaşım story'mi beğenmedi diye yakın arkadaşlardan çıkardım.",
-    "tags": [
-      "slang"
-    ]
+    "tags": ["slang"]
   },
   {
     "id": "tweet_097",
     "type": "tweet",
     "text": "Takipçilerime samimi olmak için reklam olduğunu söylemiyorum.",
-    "tags": [
-      "slang"
-    ]
+    "tags": ["slang"]
   },
   {
     "id": "tweet_098",
     "type": "tweet",
     "text": "Bir oyunu oynamadan kötü yorum yazdım, fragmanı yeterliydi.",
-    "tags": [
-      "slang"
-    ]
+    "tags": ["slang"]
   },
   {
     "id": "tweet_099",
     "type": "tweet",
     "text": "Discord sunucumda yönetici olmak için mülakat yapıyorum.",
-    "tags": [
-      "slang"
-    ]
+    "tags": ["slang"]
   },
   {
     "id": "tweet_100",
     "type": "tweet",
     "text": "Yayında chatle tartışıp oyunu kapattım, şimdi motivasyon koçluğu yapacağım.",
-    "tags": [
-      "slang"
-    ]
+    "tags": ["slang"]
   },
   {
     "id": "tweet_101",
     "type": "tweet",
     "text": "Adam kazandı",
-    "tags": [
-      "slang"
-    ]
+    "tags": ["slang"]
   },
   {
     "id": "tweet_102",
     "type": "tweet",
     "text": "Akıl hastanesinde yattığınızda borçlar siliniyormuş ytd",
-    "tags": [
-      "slang"
-    ]
+    "tags": ["slang"]
   },
   {
     "id": "tweet_103",
     "type": "tweet",
     "text": "1 dolar 3 tl oldu bu devirde bilgisayar alınmaz",
-    "tags": [
-      "slang"
-    ]
+    "tags": ["slang"]
   },
   {
     "id": "tweet_104",
     "type": "tweet",
     "text": "Tatil olacak mı ona göre çocuğu yıkayacağım",
-    "tags": [
-      "slang"
-    ]
+    "tags": ["slang"]
   },
   {
     "id": "tweet_105",
     "type": "tweet",
     "text": "Dedi ve kodu olduğumuz çocukla biz",
-    "tags": [
-      "slang"
-    ]
+    "tags": ["slang"]
   },
   {
     "id": "tweet_106",
     "type": "tweet",
     "text": "Fıskiyeyi kim kırdı?",
-    "tags": [
-      "slang"
-    ]
+    "tags": ["slang"]
   },
   {
     "id": "tweet_107",
     "type": "tweet",
     "text": "6 milyar dolarlık jelibon rezervi bulundu.",
-    "tags": [
-      "slang"
-    ]
+    "tags": ["slang"]
   },
   {
     "id": "tweet_108",
     "type": "tweet",
     "text": "Bence de iyiki doğmuşum yoksa ne yapardım bensiz.",
-    "tags": [
-      "slang"
-    ]
+    "tags": ["slang"]
   },
   {
     "id": "tweet_109",
     "type": "tweet",
     "text": "Cappy canavarını buldum.",
-    "tags": [
-      "slang"
-    ]
+    "tags": ["slang"]
   },
   {
     "id": "tweet_110",
     "type": "tweet",
     "text": "Kimyasal içiyoruz resmen.",
-    "tags": [
-      "slang"
-    ]
+    "tags": ["slang"]
   },
   {
     "id": "tweet_111",
     "type": "tweet",
     "text": "Bu tweet bir 'SANAT ESERİ'dir!",
-    "tags": [
-      "slang"
-    ]
+    "tags": ["slang"]
   },
   {
     "id": "tweet_112",
     "type": "tweet",
     "text": "Olimpiyatlar İstanbul'da...",
-    "tags": [
-      "slang"
-    ]
+    "tags": ["slang"]
   },
   {
     "id": "tweet_113",
     "type": "tweet",
     "text": "Paranızı dolarda tutmayın. 2023’te dolar 4 TL olmazsa yüzüme tükürün.",
-    "tags": [
-      "slang"
-    ]
+    "tags": ["slang"]
   },
   {
     "id": "tweet_114",
     "type": "tweet",
     "text": "gidiyim mutsuzluğumu mutlu ediyim benden başka kimsesi yok zavallının hoşçakalın",
-    "tags": [
-      "slang"
-    ]
+    "tags": ["slang"]
   },
   {
     "id": "tweet_115",
     "type": "tweet",
     "text": "Yine anlaşılır derecede anlaşılmazım anlaşılana kadar yorulmayalım",
-    "tags": [
-      "slang"
-    ]
+    "tags": ["slang"]
   },
   {
     "id": "tweet_116",
     "type": "tweet",
     "text": "Hoşbulduk da kafayı yemek üzereyim.",
-    "tags": [
-      "slang"
-    ]
+    "tags": ["slang"]
   },
   {
     "id": "tweet_117",
     "type": "tweet",
     "text": "Bu wtsupu kim çıkardıysa Allah razı olsun!",
-    "tags": [
-      "slang"
-    ]
+    "tags": ["slang"]
   },
   {
     "id": "tweet_118",
     "type": "tweet",
     "text": "Sanki ben dedemin kim oldugunu bilmiyorum.",
-    "tags": [
-      "slang"
-    ]
+    "tags": ["slang"]
   },
   {
     "id": "tweet_119",
     "type": "tweet",
     "text": "AN İTİBARİYLE SPIDERMAN GIBIYIM.",
-    "tags": [
-      "slang"
-    ]
+    "tags": ["slang"]
   },
   {
     "id": "tweet_120",
     "type": "tweet",
     "text": "WhatsApp'tan konuşuyorum ama telefon faturam yine yüksek geldi.",
-    "tags": [
-      "slang"
-    ]
+    "tags": ["slang"]
   },
   {
     "id": "tweet_121",
     "type": "tweet",
     "text": "Bu tweetimi 10 bin dolara sattım.",
-    "tags": [
-      "slang"
-    ]
+    "tags": ["slang"]
   },
   {
     "id": "tweet_122",
     "type": "tweet",
     "text": "Bitcoin yerine soğan alsaydınız daha çok kazanırdınız.",
-    "tags": [
-      "slang"
-    ]
+    "tags": ["slang"]
   },
   {
     "id": "tweet_123",
     "type": "tweet",
     "text": "Premium su sipariş ettim, normal su gönderdiniz. 25 TL farkı neden aldınız?",
-    "tags": [
-      "slang"
-    ]
+    "tags": ["slang"]
   },
   {
     "id": "tweet_124",
     "type": "tweet",
     "text": "Paramın iadesini istiyorum, yoksa bu sopayı kafanızda kırarım",
-    "tags": [
-      "slang"
-    ]
+    "tags": ["slang"]
   },
   {
     "id": "tweet_125",
     "type": "tweet",
     "text": "Çağlayan Metrobüs durağının merdivenleri hiç mi değişmez?",
-    "tags": [
-      "slang"
-    ]
+    "tags": ["slang"]
   },
   {
     "id": "tweet_126",
     "type": "tweet",
     "text": "Bu çikolatanın üzerinde neden trans yağ 0 yazıyor?",
-    "tags": [
-      "slang"
-    ]
+    "tags": ["slang"]
   },
   {
     "id": "tweet_127",
     "type": "tweet",
     "text": "Bu kış günü karda bizi mağdur etmediğiniz için teşekkürü borç bilirim.",
-    "tags": [
-      "slang"
-    ]
+    "tags": ["slang"]
   },
   {
     "id": "tweet_128",
     "type": "tweet",
     "text": "Black Mirror Common People bölümüne 10 üzerinden 10 veriyorum.",
-    "tags": [
-      "slang"
-    ]
+    "tags": ["slang"]
   },
   {
     "id": "tweet_129",
     "type": "tweet",
     "text": "Şok içindeyim",
-    "tags": [
-      "slang"
-    ]
+    "tags": ["slang"]
   },
   {
     "id": "tweet_130",
     "type": "tweet",
     "text": "Umarız Ezgi Yen Hanımefendi bu sonuçlardan memnun kalır.",
-    "tags": [
-      "slang"
-    ]
+    "tags": ["slang"]
   },
   {
     "id": "tweet_131",
     "type": "tweet",
     "text": "İnsan gerçekten hayret ediyor.",
-    "tags": [
-      "slang"
-    ]
+    "tags": ["slang"]
   },
   {
     "id": "tweet_132",
     "type": "tweet",
     "text": "Hiç mi gülmeyeceğiz?",
-    "tags": [
-      "slang"
-    ]
+    "tags": ["slang"]
   },
   {
     "id": "tweet_133",
     "type": "tweet",
     "text": "kusursuz şahaneliklerimden bahsetmiyorum bile yani",
-    "tags": [
-      "slang"
-    ]
+    "tags": ["slang"]
   },
   {
     "id": "tweet_134",
     "type": "tweet",
     "text": "İzlanda ne acaip bi ülke buzların içinden kaynayan sular hayret verici bişey",
-    "tags": [
-      "slang"
-    ]
+    "tags": ["slang"]
   },
   {
     "id": "tweet_135",
     "type": "tweet",
     "text": "Starbucks kahvemi o kadar ince çekmiş ki kahve makinemden su gelmiyor. YARDIM.",
-    "tags": [
-      "slang"
-    ]
+    "tags": ["slang"]
   },
   {
     "id": "tweet_136",
     "type": "tweet",
     "text": "ATM babamın parasını yuttu, cumartesiden beri dönüş bekliyoruz.",
-    "tags": [
-      "slang"
-    ]
+    "tags": ["slang"]
   },
   {
     "id": "tweet_137",
     "type": "tweet",
     "text": "Waow FIFA paylaşmış.",
-    "tags": [
-      "slang"
-    ]
+    "tags": ["slang"]
   },
   {
     "id": "tweet_138",
     "type": "tweet",
     "text": "Kalkan’da iki küçük dondurmaya 900 TL ödedik.",
-    "tags": [
-      "slang"
-    ]
+    "tags": ["slang"]
   },
   {
     "id": "tweet_139",
     "type": "tweet",
     "text": "Fransız vatandaşı olarak otel rezervasyonu yapınca daha ucuza geliyor.",
-    "tags": [
-      "slang"
-    ]
+    "tags": ["slang"]
   },
   {
     "id": "tweet_140",
     "type": "tweet",
     "text": "Serdar bey karabiber klibinize zeytini tedarik eden şarkütericiyim.",
-    "tags": [
-      "slang"
-    ]
+    "tags": ["slang"]
   },
   {
     "id": "tweet_141",
     "type": "tweet",
     "text": "Aynı kahve makinesi Katar'da 3 bin TL, Türkiye'de 9 bin TL.",
-    "tags": [
-      "slang"
-    ]
+    "tags": ["slang"]
   },
   {
     "id": "tweet_142",
     "type": "tweet",
     "text": "Yağladık bekliyoruz",
-    "tags": [
-      "slang"
-    ]
+    "tags": ["slang"]
   },
   {
     "id": "tweet_143",
     "type": "tweet",
     "text": "Az önce Datça yakınlarına bir cisim düştüğü bilgisi geldi.",
-    "tags": [
-      "slang"
-    ]
+    "tags": ["slang"]
   },
   {
     "id": "tweet_144",
     "type": "tweet",
     "text": "Aynı anda beklenen kar ve kum fırtınası nedeniyle 23 Haziran'da bütün plajlarımız kapalı.",
-    "tags": [
-      "slang"
-    ]
+    "tags": ["slang"]
   },
   {
     "id": "tweet_145",
     "type": "tweet",
     "text": "Su soğuk ama girince alışıyorsun",
-    "tags": [
-      "slang"
-    ]
+    "tags": ["slang"]
   },
   {
     "id": "tweet_146",
     "type": "tweet",
     "text": "Tırnak işareti hiç tırnağa benzemiyo adıyla alakası yok",
-    "tags": [
-      "slang"
-    ]
+    "tags": ["slang"]
   },
   {
     "id": "tweet_147",
     "type": "tweet",
     "text": "ne kadar güzel ve mükemmelim Allahım çıldırıciğim",
-    "tags": [
-      "slang"
-    ]
+    "tags": ["slang"]
   },
   {
     "id": "tweet_148",
     "type": "tweet",
     "text": "Messi nerdeyse onlar yensin",
-    "tags": [
-      "slang"
-    ]
+    "tags": ["slang"]
   },
   {
     "id": "tweet_149",
     "type": "tweet",
     "text": "Kimse sizinle tavuk döner yemek zorunda değil.",
-    "tags": [
-      "slang"
-    ]
+    "tags": ["slang"]
   },
   {
     "id": "tweet_150",
     "type": "tweet",
     "text": "Bahçemde havuz olsa kışın montla girerim",
-    "tags": [
-      "slang"
-    ]
+    "tags": ["slang"]
   },
   {
     "id": "tweet_151",
     "type": "tweet",
     "text": "Hatay usülü tavuk döner de mi olmaz?",
-    "tags": [
-      "slang"
-    ]
+    "tags": ["slang"]
   },
   {
     "id": "tweet_152",
     "type": "tweet",
     "text": "Menemen soğanlı mı olur, soğansız mı?",
-    "tags": [
-      "slang"
-    ]
+    "tags": ["slang"]
   },
   {
     "id": "tweet_153",
     "type": "tweet",
     "text": "Balığa limon sıkılır mı?",
-    "tags": [
-      "slang"
-    ]
+    "tags": ["slang"]
   },
   {
     "id": "tweet_154",
     "type": "tweet",
     "text": "86 senesinde dedem sondaj kuyusuna düştü, 94 yılına kadar kuyuda besledik.",
-    "tags": [
-      "slang"
-    ]
+    "tags": ["slang"]
   },
   {
     "id": "tweet_155",
     "type": "tweet",
     "text": "Çikolata kavanozuna bıçak sokanların derdi ne acaba?",
-    "tags": [
-      "slang"
-    ]
+    "tags": ["slang"]
+  },
+  {
+    "id": "tweet_156",
+    "type": "tweet",
+    "text": "beni herhangi bir konuda 1 ay kampa alıp eğitseler yapamayacağım bir şey olduğunu düşünmüyorum böyle bir delüzyonellik içindeyim mesela iki haftada dj olurum",
+    "tags": ["absurd"]
   }
 ]
