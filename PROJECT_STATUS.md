@@ -1,5 +1,59 @@
 # Son Yorum! proje durum raporu
 
+## Arayüz yerleşimi (10 Aralık 2026)
+
+Bu tur görünümü ve yerleşimi sabitler. Oyun kuralı, bot kararı, soket sözleşmesi, kalıcılık şeması, katalog ve kart yüzlerinin anlamsal renkleri değişmedi. Yeni bağımlılık yok. Otomatik commit veya push yok.
+
+Kök nedenler:
+
+- Kart açıklaması daha önce belge akışındaydı; o düzeltme duruyor. Bu turda kaydırma hareketi, 10 px eşiğini geçince tıklamayı ve uzun basışı bastırır. Uzun basış kartı oynatmaz. Açıklama `position: fixed` kalır, aynı anda tektir ve kart kutusunu değiştirmez.
+- El adımı kabın genişliğinden gelir. Kart 144 px’dir. Sığıyorsa adım 156 px’dir ve kartlar örtüşmez. 768 px ve üzerindeki kapta adım 96 px’nin altına inmez; daha kalabalık el ancak o zaman daha çok örtüşür. 768 px altındaki kapta adım 128 px’de kalır ve el yatay kayar. Genel tabanı 128 yapmak, 1440 px’de 12 ve 20 kartı aynı adıma düşürdüğü için dar ve geniş kap ayrı tutuldu.
+- Oynanamayan kartın saydamlığı alttaki yazıyı gösteriyordu. Kart opak kaldı. Seçilemeyen durum, halkanın üstüne binmeyen iç çerçeveyle belirtilir. Yükseltme yalnız dönüşümledir.
+- Üç deste satırı `gap-8` ve `px-4` ile 360 px’de sayfayı yatay taşıyordu. Dar genişlikte aralık `gap-2` ve `px-2` oldu. Gönderilen yorum yuvası boşken etiketsiz durur; yorum gelince aynı 96 px sütunda görünür. Bu, sayfa taşmasını gizlemek için eklenen genel `overflow` kuralı değildir.
+- Yönerge bandı dar ekranda iki satıra kısılır. El paneli içeriği kadar yüksektir. Kaydırılan elde “Kartları yana kaydır.” yazar.
+- Ayarlar simgesi parlaklık ışınlarıydı. Yerine dişli çark geldi. Metinli küme sığmazsa düğmeler 44 px simge olur. Panel sabit konumdadır. Ses kapalıyken düzey kaydırıcısı kapalıdır.
+- Olay listesi dar ekranda da açık ve `max-h-48` idi. Başlangıç kapalıdır. Son olay satırı görünür. “Geçmiş” tam listeyi açar. `lg` genişliğinde liste açık ve kendi içinde kayar. Liste yalnız oda sahibine çizilir.
+- Ana sayfadaki görünüm listesi dikey ve oyun girişinden daha uzundu. Seçici, Tek oyunculu kartının altında yatay sarılan bir satır oldu. Ad, renk önizlemesi ve “Seçili” durumu durur.
+- Casino adı ve `casino` kimliği Zümrüt ve `emerald` oldu. Yeşil ve altın palet aynıdır: `#0c211a`, `#17382b`, `#d9b56d`, `#f5edda`, `#a6b9a8`, `#3e5947`. Kayıtlı `casino` değeri okununca `emerald` yazılır. `index.html` içindeki boyama öncesi betik de aynı geçişi yapar. Diğer temaların adı ve paleti değişmedi.
+- Tek oyunculu zorluk ve bot hızı, 44 px’lik bölünmüş seçenek oldu. Radyo düğmeleri görsel olarak gizlidir. Üç süre alanı tek sütunda, aynı genişliktedir. Aynı süre bileşeni lobidedir.
+- Ses laboratuvarı `/dev/sounds` zaten üretim `playCue` yolunu kullanıyordu. İkinci bir sayfa veya sahte ses eklenmedi. Rota `import.meta.env.DEV` ile tembel yüklenir. Üretim paketinde “Ses laboratuvarı”, `/dev/sounds` ve `SoundLabPage` yoktur.
+- Uçuş katmanı sabit konumda, işaretçi olayını almaz ve ölçülen kutulardan hesaplanır. Bu turda animasyon kodu değiştirilmedi. Tema değişimi ve yeniden bağlama ayrı olay kimliği üretmediği için geçmiş hareketi yeniden oynatmaz. Bu davranış mevcut `motion`, `dealWitness` ve ses politikası testlerindedir; yeni bir tekrar testi eklenmedi.
+
+Tarayıcıda bu turda çalıştırılanlar, `http://localhost:5173`, başsız Chrome:
+
+- Ana sayfa 1440×900 ve 360×800, beş tema. Seçili etiketler Gece, Zümrüt, Sosyal kaos, Retro internet ve Geç saat oldu. Sayfa yatay taşmadı. Kompakt seçici oyun girişlerinin altında kaldı.
+- `localStorage` değeri `casino` iken sayfa yenilendi. Boyamadan sonra `data-theme` ve kayıt `emerald` oldu. Seçili yazı “Zümrüt Seçili” idi.
+- Düzenleyicideki sekmede Zümrüt düğmesi basılı duruma geçti.
+- Tek oyunculu ayar 1440×900, Zümrüt. Altı radyo `sr-only`. Gruplar Zorluk, Bot hızı ve Süreler.
+- Oda `48AVYV`, Ada ve iki bot, tur 1, elde 6 kart. Masaüstü araçları “Ayarlar”, “Kurallar”, “Ayrıl” yazdı. Olay listesi sağda açıktı. Altı kart örtüşmedi. “Kartları yana kaydır.” çıkmadı. Sayfa yatay taşmadı.
+- Aynı oda 360×1280. Araç kipi `icons`. Dişli, kurallar ve ayrıl simgeleri göründü. Olaylar `aria-expanded="false"` ve son satır “Sıra Canan oyuncusunda.” idi. Elde kaydırma yazısı vardı. Üç deste kutusu ölçüldü. Sayfa yatay taşmadı.
+
+Güncel çekimler `docs/theme-verification/` içindedir: `home-desktop-*`, `home-mobile-*`, `solo-desktop-emerald.png`, `play-desktop-emerald.png`, `play-mobile-emerald.png`. Eski `play-desktop-retro-settings.png` hâlâ Casino yazar; o kare bu turda yenilenmedi.
+
+Bu turda tarayıcıda kurulmayanlar: 390, 768, 1024, 1175 ve 1920 ölçüleri, normal oyuncunun olay listesini görmemesi, 2, 8 ve 16 oyuncu, 1, 5, 7, 8, 12, 20 ve 30 kartlık el, açıklamanın yeni düzende üzerine gelme ve uzun basış, maç sırasında tema değişimi, ses kaydının yenilemeden geri gelmesi, saldırı, yorum gönderme ve açılma, kazanan seçimi, Son Yorum, rövanş, yeniden bağlama. Bunlar geçildi sayılmadı. 9 Aralık araç ve el ölçümleri ile görünüm turundaki Retro açıklama ölçümü daha eski kodadır.
+
+Beş kapı bu turda yeniden geçti. Biçim, lint ve tür denetimi temiz. Testler 38 dosya, 227 test. Motor 51 (7), içerik 7 (1), ortak 10 (2), bot 8 (1), web 107 (19), sunucu 44 (8). PostgreSQL sunucu testleri geçti. Derleme `index-AS7ogzzb.js` 563.37 kB (gzip 169.37 kB) ve `index-2Jv0RpUE.css` 33.96 kB (gzip 7.66 kB). `index.html` 0.91 kB (gzip 0.47 kB). Parça uyarısı duruyor. Sunucu `dist/index.js` 258.33 kB.
+
+Değişen ve eklenen yerler: `apps/web/src/theme`, `index.html`, `index.css`, `HomePage`, `SoloPage`, `PlayPage`, `TimerFields`, `ActivityLog`, `GameToolbar`, `Piles`, `PlayerRail`, `PlayingCard`, `CardBack`, `handLayout`, `cardPress`, ilgili testler ve bilgi sayfalarındaki belirteç sınıfları. `docs/theme-verification` ekran görüntülerini tutar.
+
+## Çoklu görünüm (10 Aralık 2026)
+
+Mor tek renk yönü kalktı. Kökte `data-theme` ve CSS değişkenleri var. Aynı bileşenler beş temayı kullanır. Varsayılan Gece’dir. Güncel seçenekler: Gece (`midnight`), Zümrüt (`emerald`), Sosyal kaos (`social`), Retro internet (`retro`), Geç saat (`after-hours`). Retro açık düzendir; diğerleri koyu. Kayıtlı `casino` değeri `emerald` olur. Ad değişikliği ve yerleşim turunun kapı sonucu yukarıdadır.
+
+Onaylı palet durur. İki okunabilirlik türevi vardır. Retro’nun onaylı soluk rengi `#736c61`, zemin `#e9e5d9` üzerinde 4,12:1 kaldığı için metin soluğu `#6a645a` oldu (zemin 4,65:1, yüzey 5,47:1). Onaylı kenarlar yaklaşık 1,5:1 olduğu için kenar belirteci, onaylı çizginin %62’si ile metnin %38’inin karışımıdır; kontrol kenarı yaklaşık 3:1 olur. Vurgu üstündeki yazı, temanın zemin rengidir. Retro’da bu çift 4,67:1’dir.
+
+Yorum, saldırı, savunma ve araç yüzleri aynı yeşil, kırmızı, mavi ve mor doldurmayı kullanır. Kart yazısı temadan bağımsız `#f5f3fa` kaldı. Kart arkası markalı mor çizimini korur. Saldırı halkası `#a33e49`, savunma halkası `#346b99` durur. Oyun yerleşimi ve tıklama davranışı değişmedi.
+
+Görünüm seçici ana sayfada ve masa Ayarlar panelindedir. Etiketi “Görünüm”dür. Beş önizleme ve “Seçili” durumu vardır. Değişiklik anında uygulanır. Kayıt `localStorage` anahtarı `son-yorum:theme` içindedir; sayfa boyanmadan `index.html` içindeki betik bunu okur. Hareket, ses ve rövanş kaydına yazılmaz. Soket, oda sahibi onayı ve rövanş sıfırlaması yoktur. `data-season` ayrı bir süs katmanıdır ve tema belirteçlerini değiştirmez. Yılbaşı süsü bu turda yok.
+
+Ekran görüntüleri `docs/theme-verification/` altındadır. Ana sayfa, tek oyunculu ayar ve masa için masaüstü 1440×900 ve mobil çekimler beş temadadır: `home-desktop-*`, `home-mobile-*`, `solo-desktop-*`, `solo-mobile-*`, `play-desktop-*`, `play-mobile-*`. Mobil masa 360×1280 ölçüsündedir; dar genişlikte yığılan masa sığsın diye. Ek çekimler: `play-desktop-retro-settings.png`, `play-desktop-retro-rules.png`, `play-desktop-retro-tooltip.png`, `play-desktop-retro-refresh.png`, `feel-desktop-midnight-attack.png`, `feel-desktop-retro-defense.png`. Ölçüler `verification.json` içindedir.
+
+Masaüstü oda `JH6492`, tur 1, elde 6 kart. Beş temada araç çubuğu, el alanı, oyuncu şeridi ve olay başlığının kutuları aynı kaldı. Oda kodu, tur ve kart sayısı değişmedi. Yenilemeden sonra Retro, aynı oda ve 6 kart geri geldi. Ayarlar panelinde ses kapalıyken düzey kaydırıcısı kapalıydı; Retro “Seçili” idi. “Olaylar” görünüyordu. Kurallar diyaloğu Retro’da açıldı. Kart açıklaması Retro’da “Yorum. Sıra sende değil.” yazdı; yazı rengi `#302c27`. Kart yüzü yazısı bütün temalarda `rgb(245, 243, 250)` kaldı. 360 genişlikte araçlar beş temada da simgeye indi. Canlı masada saldırı penceresi yoktu. Üretim koltuk halkası oyun hissi laboratuvarında ölçüldü: Linç `rgb(163, 62, 73)`, Linç Savar `rgb(52, 107, 153)`.
+
+Sınırlar: yılbaşı çizimi yok. 360 genişlikte el hâlâ yatay kayar. Mobil kareler arasında bot oynamaya devam etti; donmuş yerleşim karşılaştırması masaüstü ölçümüdür. Oyun kuralı, bot kararı, soket sözleşmesi, kalıcılık şeması ve katalog değişmedi. Yeni bağımlılık yok.
+
+Beş kapı geçti: biçim, lint, tür denetimi, test ve derleme. Testler 37 dosya, 225 test. Motor 51 (7), içerik 7 (1), ortak 10 (2), bot 8 (1), web 105 (18), sunucu 44 (8). Derleme `index-DdteA-1b.js` 561.90 kB (gzip 168.70 kB) ve `index-pFOZz2aC.css` 33.13 kB (gzip 7.51 kB). Parça uyarısı duruyor. Sunucu `dist/index.js` 258.33 kB.
+
 ## Tek oyunculu mod (10 Aralık 2026)
 
 Ana sayfadaki çok oyunculu girişler duruyor. Altlarına “Tek oyunculu / Botlara karşı oyna.” eklendi. Ayar ekranı takma ad, 1–15 bot (varsayılan 2), Kolay / Normal / Zor (varsayılan Normal), Hızlı / Normal / Yavaş (varsayılan Normal) ve mevcut süre alanlarını içerir. Başlatma düğmesi “Oyunu başlat”tır. Bot adları sabit bir Türkçe havuzdan, insanın adıyla çakışmadan seçilir. Koltukta kısa bir “Bot” çipi vardır.

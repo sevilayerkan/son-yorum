@@ -23,7 +23,7 @@ export function LobbyPage() {
     <main className="mx-auto flex min-h-screen max-w-3xl flex-col gap-6 px-4 py-8">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="text-sm text-purple-300">SON YORUM!</p>
+          <p className="text-sm text-accent">SON YORUM!</p>
           <h1 className="text-3xl font-bold tracking-wider">{room.code}</h1>
         </div>
         <button
@@ -38,9 +38,9 @@ export function LobbyPage() {
         </button>
       </header>
 
-      {notice ? <p className="text-sm text-red-300">{notice}</p> : null}
+      {notice ? <p className="text-sm text-warning">{notice}</p> : null}
 
-      <section className="rounded-2xl border border-neutral-800 p-4">
+      <section className="rounded-2xl border border-border p-4">
         <h2 className="mb-3 font-semibold">Oyuncular ({players.length}/16)</h2>
         <ul className="flex flex-col gap-2">
           {room.members.map((member) => (
@@ -77,7 +77,7 @@ export function LobbyPage() {
       </section>
 
       {isOwner ? (
-        <section className="rounded-2xl border border-neutral-800 p-4">
+        <section className="rounded-2xl border border-border p-4">
           <h2 className="mb-3 font-semibold">Süreler</h2>
           <TimerFields value={settings} onChange={saveTimers} />
         </section>
@@ -89,7 +89,7 @@ export function LobbyPage() {
             Oyunu başlat
           </button>
         ) : (
-          <p className="text-sm text-neutral-400">Oda sahibi başlatınca oyun açılır.</p>
+          <p className="text-sm text-muted">Oda sahibi başlatınca oyun açılır.</p>
         )}
         <button className="btn-ghost" type="button" onClick={() => void send('room:leave', {})}>
           Ayrıl

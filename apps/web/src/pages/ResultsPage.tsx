@@ -47,7 +47,7 @@ export function ResultsPage() {
       data-motion={prefs.motionOn ? 'on' : 'off'}
       className={`mx-auto flex min-h-screen max-w-xl flex-col gap-6 px-4 py-10 ${prefs.motionOn ? 'results-enter' : ''}`}
     >
-      <p className="text-sm text-purple-300">SON YORUM! · {room.code}</p>
+      <p className="text-sm text-accent">SON YORUM! · {room.code}</p>
       <h1 className="text-3xl font-bold">Sıralama</h1>
       <ol className="flex flex-col gap-2">
         {table.rankings.map((id) => {
@@ -55,7 +55,7 @@ export function ResultsPage() {
           const place = player?.rank ?? 0;
           const bot = room.members.some((member) => member.id === id && member.bot);
           return (
-            <li key={id} className="rounded-xl border border-neutral-800 px-4 py-3">
+            <li key={id} className="rounded-xl border border-border px-4 py-3">
               {place}. {nameOf(id)}
               {id === room.selfId ? ' · sen' : ''}
               {bot ? ' · bot' : ''}
@@ -74,7 +74,7 @@ export function ResultsPage() {
             Rövanş
           </button>
         ) : (
-          <p className="text-sm text-neutral-400">Rövanşı oda sahibi başlatır.</p>
+          <p className="text-sm text-muted">Rövanşı oda sahibi başlatır.</p>
         )}
         <Link to="/" className="btn-ghost">
           Ana sayfa

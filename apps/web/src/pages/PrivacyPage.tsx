@@ -4,7 +4,7 @@ import { PageTitle, SiteLayout } from '../site/SiteLayout';
 export function PrivacyPage() {
   return (
     <SiteLayout>
-      <main className="flex flex-col gap-4 text-neutral-300">
+      <main className="flex flex-col gap-4 text-muted">
         <PageTitle
           title="Gizlilik"
           lede="Bu sayfa yazılımın bugün ne sakladığını anlatır. Onaylanmış bir gizlilik metni değildir."

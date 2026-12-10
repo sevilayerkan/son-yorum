@@ -31,7 +31,7 @@ export function SoundLabPage() {
         {SOUND_CUES.map((cue) => (
           <li
             key={cue}
-            className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-surface px-4 py-3"
+            className="flex items-center justify-between gap-3 rounded-xl border border-border bg-surface px-4 py-3"
           >
             <div>
               <p className="font-semibold">{SOUND_LABELS[cue].title}</p>

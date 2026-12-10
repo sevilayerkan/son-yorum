@@ -45,15 +45,15 @@ export function SoloPage() {
 
   return (
     <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center gap-6 px-6 py-10">
-      <Link to="/" className="text-sm text-neutral-400">
+      <Link to="/" className="text-sm text-muted">
         ← Ana sayfa
       </Link>
       <div>
         <h1 className="text-3xl font-bold">Tek oyunculu</h1>
-        <p className="mt-2 text-neutral-300">Botlara karşı oyna.</p>
+        <p className="mt-2 text-muted">Botlara karşı oyna.</p>
       </div>
       <form onSubmit={submit} className="flex flex-col gap-4">
-        <label className="flex flex-col gap-1 text-sm text-neutral-300" htmlFor="nickname">
+        <label className="flex flex-col gap-1 text-sm text-muted" htmlFor="nickname">
           Takma ad
           <input
             id="nickname"
@@ -66,7 +66,7 @@ export function SoloPage() {
             }}
           />
         </label>
-        <label className="flex flex-col gap-1 text-sm text-neutral-300" htmlFor="bot-count">
+        <label className="flex flex-col gap-1 text-sm text-muted" htmlFor="bot-count">
           Bot sayısı
           <select
             id="bot-count"
@@ -83,53 +83,71 @@ export function SoloPage() {
             ))}
           </select>
         </label>
+        <Segmented
+          legend="Zorluk"
+          name="difficulty"
+          value={difficulty}
+          options={DIFFICULTIES}
+          onChange={setDifficulty}
+        />
+        <Segmented
+          legend="Bot hızı"
+          name="speed"
+          value={speed}
+          options={SPEEDS}
+          onChange={setSpeed}
+        />
         <fieldset className="flex flex-col gap-2">
-          <legend className="text-sm text-neutral-300">Zorluk</legend>
-          <div className="flex flex-wrap gap-2">
-            {DIFFICULTIES.map((option) => (
-              <label key={option.id} className="text-sm">
-                <input
-                  className="mr-1"
-                  type="radio"
-                  name="difficulty"
-                  checked={difficulty === option.id}
-                  onChange={() => {
-                    setDifficulty(option.id);
-                  }}
-                />
-                {option.label}
-              </label>
-            ))}
-          </div>
-        </fieldset>
-        <fieldset className="flex flex-col gap-2">
-          <legend className="text-sm text-neutral-300">Bot hızı</legend>
-          <div className="flex flex-wrap gap-2">
-            {SPEEDS.map((option) => (
-              <label key={option.id} className="text-sm">
-                <input
-                  className="mr-1"
-                  type="radio"
-                  name="speed"
-                  checked={speed === option.id}
-                  onChange={() => {
-                    setSpeed(option.id);
-                  }}
-                />
-                {option.label}
-              </label>
-            ))}
-          </div>
-        </fieldset>
-        <fieldset className="flex flex-col gap-2">
-          <legend className="text-sm text-neutral-300">Süreler</legend>
+          <legend className="text-sm text-muted">Süreler</legend>
           <TimerFields value={timers} onChange={setTimers} />
         </fieldset>
-        {notice ? <p className="text-sm text-red-300">{notice}</p> : null}
+        {notice ? <p className="text-sm text-warning">{notice}</p> : null}
         <button className="btn-primary" type="submit" disabled={pending}>
           {pending ? 'Başlatılıyor…' : 'Oyunu başlat'}
         </button>
       </form>
     </main>
+  );
+}
+
+function Segmented<T extends string>({
+  legend,
+  name,
+  value,
+  options,
+  onChange,
+}: {
+  legend: string;
+  name: string;
+  value: T;
+  options: readonly { id: T; label: string }[];
+  onChange: (next: T) => void;
+}) {
+  return (
+    <fieldset className="flex flex-col gap-2">
+      <legend className="text-sm text-muted">{legend}</legend>
+      <div className="grid grid-cols-3 gap-1 rounded-xl border border-border bg-surface p-1">
+        {options.map((option) => {
+          const selected = value === option.id;
+          return (
+            <label
+              key={option.id}
+              className={`flex min-h-11 cursor-pointer items-center justify-center rounded-lg px-2 text-center text-sm font-semibold focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-accent ${selected ? 'bg-accent text-table' : 'text-ink hover:bg-hover'}`}
+            >
+              <input
+                className="sr-only"
+                type="radio"
+                name={name}
+                checked={selected}
+                onChange={() => {
+                  onChange(option.id);
+                }}
+              />
+              {option.label}
+            </label>
+          );
+        })}
+      </div>
+    </fieldset>
   );
 }

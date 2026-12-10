@@ -1,7 +1,7 @@
 /** Branded back. No card content. */
 export function CardBack() {
   return (
-    <div className="h-full w-full rounded-xl bg-[#1a1830] shadow-md ring-1 ring-accent/60">
+    <div className="h-full w-full rounded-xl bg-[#1a1830] shadow-md ring-1 ring-[#B69AFF]/60">
       <svg viewBox="0 0 80 112" className="h-full w-full" aria-hidden="true">
         <rect
           x="5"

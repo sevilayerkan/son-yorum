@@ -20,12 +20,12 @@ export function CreatePage() {
 
   return (
     <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center gap-6 px-6">
-      <Link to="/" className="text-sm text-neutral-400">
+      <Link to="/" className="text-sm text-muted">
         ← Ana sayfa
       </Link>
       <h1 className="text-3xl font-bold">Oda oluştur</h1>
       <form onSubmit={submit} className="flex flex-col gap-3">
-        <label className="text-sm text-neutral-300" htmlFor="nickname">
+        <label className="text-sm text-muted" htmlFor="nickname">
           Takma ad
         </label>
         <input
@@ -38,7 +38,7 @@ export function CreatePage() {
             setNickname(e.target.value);
           }}
         />
-        {notice ? <p className="text-sm text-red-300">{notice}</p> : null}
+        {notice ? <p className="text-sm text-warning">{notice}</p> : null}
         <button className="btn-primary" type="submit" disabled={pending}>
           {pending ? 'Oluşturuluyor…' : 'Odayı aç'}
         </button>

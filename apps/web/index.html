@@ -4,6 +4,19 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Son Yorum!</title>
+    <script>
+      try {
+        var theme = localStorage.getItem('son-yorum:theme');
+        if (theme === 'casino') {
+          theme = 'emerald';
+          localStorage.setItem('son-yorum:theme', theme);
+        }
+        var allowed = { midnight: 1, emerald: 1, social: 1, retro: 1, 'after-hours': 1 };
+        document.documentElement.setAttribute('data-theme', allowed[theme] ? theme : 'midnight');
+      } catch (error) {
+        document.documentElement.setAttribute('data-theme', 'midnight');
+      }
+    </script>
   </head>
   <body>
     <div id="root"></div>

@@ -8,15 +8,20 @@ export const CARD_GAP_PX = 12;
 export const NATURAL_STEP_PX = CARD_WIDTH_PX + CARD_GAP_PX;
 
 /**
- * Smallest step before the hand scrolls sideways.
- * A tighter step hides comment text under the next card.
+ * Smallest step on a wide table before the hand scrolls.
+ * Narrow hands use a larger floor so comment text stays readable.
  */
 export const MIN_STEP_PX = 96;
+
+/** Phone and narrow tablet hands scroll instead of covering the comment. */
+export const READABLE_STEP_PX = 128;
+
+export const NARROW_HAND_PX = 768;
 
 export const WINNER_CONTROL_CLASS = 'btn-play relative z-10 mt-2 px-3 py-1';
 export const EVALUATION_CLASS = 'evaluation-board relative z-10 grid gap-3 sm:grid-cols-2';
 export const HAND_DOCK_CLASS =
-  'hand-dock order-4 min-h-0 min-w-0 border-t border-white/10 bg-surface p-3';
+  'hand-dock order-4 min-h-0 min-w-0 border-t border-border bg-surface p-3';
 
 export interface HandGeometry {
   cardWidthPx: number;
@@ -40,7 +45,8 @@ export function handGeometry(count: number, containerWidth: number): HandGeometr
     };
   }
   const fitStep = (Math.max(available, CARD_WIDTH_PX) - CARD_WIDTH_PX) / (cards - 1);
-  const stepPx = Math.min(NATURAL_STEP_PX, Math.max(MIN_STEP_PX, fitStep));
+  const floor = containerWidth < NARROW_HAND_PX ? READABLE_STEP_PX : MIN_STEP_PX;
+  const stepPx = Math.min(NATURAL_STEP_PX, Math.max(floor, fitStep));
   const total = CARD_WIDTH_PX + (cards - 1) * stepPx;
   const crowded = stepPx < CARD_WIDTH_PX;
   return {

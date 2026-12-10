@@ -13,15 +13,13 @@ export function CardsPage() {
         />
         <div className="flex flex-col gap-3">
           {specialCards.map((card) => (
-            <details key={card.id} className="rounded-xl border border-neutral-800 p-4">
+            <details key={card.id} className="rounded-xl border border-border p-4">
               <summary className="cursor-pointer font-semibold">
                 {effectName(card.effectId)}
-                <span className="ml-2 text-sm font-normal text-neutral-400">
-                  {card.copyCount} kopya
-                </span>
+                <span className="ml-2 text-sm font-normal text-muted">{card.copyCount} kopya</span>
               </summary>
-              <p className="mt-3 text-sm text-neutral-400">{cardCategory(card.effectId)}</p>
-              <p className="mt-1 text-neutral-300">{CARD_DETAILS[card.effectId]}</p>
+              <p className="mt-3 text-sm text-muted">{cardCategory(card.effectId)}</p>
+              <p className="mt-1 text-muted">{CARD_DETAILS[card.effectId]}</p>
             </details>
           ))}
         </div>

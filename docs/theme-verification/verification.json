@@ -1,0 +1,281 @@
+{
+  "shots": [
+    {
+      "file": "C:\\Users\\PC\\Desktop\\Projeler\\son-yorum\\docs\\theme-verification\\home-desktop-midnight.png",
+      "background": "rgb(16, 20, 28)",
+      "page": "home",
+      "label": "desktop",
+      "theme": "midnight"
+    },
+    {
+      "file": "C:\\Users\\PC\\Desktop\\Projeler\\son-yorum\\docs\\theme-verification\\home-desktop-emerald.png",
+      "background": "rgb(12, 33, 26)",
+      "page": "home",
+      "label": "desktop",
+      "theme": "emerald"
+    },
+    {
+      "file": "C:\\Users\\PC\\Desktop\\Projeler\\son-yorum\\docs\\theme-verification\\home-desktop-social.png",
+      "background": "rgb(21, 21, 21)",
+      "page": "home",
+      "label": "desktop",
+      "theme": "social"
+    },
+    {
+      "file": "C:\\Users\\PC\\Desktop\\Projeler\\son-yorum\\docs\\theme-verification\\home-desktop-retro.png",
+      "background": "rgb(233, 229, 217)",
+      "page": "home",
+      "label": "desktop",
+      "theme": "retro"
+    },
+    {
+      "file": "C:\\Users\\PC\\Desktop\\Projeler\\son-yorum\\docs\\theme-verification\\home-desktop-after-hours.png",
+      "background": "rgb(33, 25, 27)",
+      "page": "home",
+      "label": "desktop",
+      "theme": "after-hours"
+    },
+    {
+      "file": "C:\\Users\\PC\\Desktop\\Projeler\\son-yorum\\docs\\theme-verification\\solo-desktop-midnight.png",
+      "background": "rgb(16, 20, 28)",
+      "page": "solo",
+      "label": "desktop",
+      "theme": "midnight"
+    },
+    {
+      "file": "C:\\Users\\PC\\Desktop\\Projeler\\son-yorum\\docs\\theme-verification\\solo-desktop-emerald.png",
+      "background": "rgb(12, 33, 26)",
+      "page": "solo",
+      "label": "desktop",
+      "theme": "emerald"
+    },
+    {
+      "file": "C:\\Users\\PC\\Desktop\\Projeler\\son-yorum\\docs\\theme-verification\\solo-desktop-social.png",
+      "background": "rgb(21, 21, 21)",
+      "page": "solo",
+      "label": "desktop",
+      "theme": "social"
+    },
+    {
+      "file": "C:\\Users\\PC\\Desktop\\Projeler\\son-yorum\\docs\\theme-verification\\solo-desktop-retro.png",
+      "background": "rgb(233, 229, 217)",
+      "page": "solo",
+      "label": "desktop",
+      "theme": "retro"
+    },
+    {
+      "file": "C:\\Users\\PC\\Desktop\\Projeler\\son-yorum\\docs\\theme-verification\\solo-desktop-after-hours.png",
+      "background": "rgb(33, 25, 27)",
+      "page": "solo",
+      "label": "desktop",
+      "theme": "after-hours"
+    },
+    {
+      "file": "C:\\Users\\PC\\Desktop\\Projeler\\son-yorum\\docs\\theme-verification\\home-mobile-midnight.png",
+      "background": "rgb(16, 20, 28)",
+      "page": "home",
+      "label": "mobile",
+      "theme": "midnight"
+    },
+    {
+      "file": "C:\\Users\\PC\\Desktop\\Projeler\\son-yorum\\docs\\theme-verification\\home-mobile-emerald.png",
+      "background": "rgb(12, 33, 26)",
+      "page": "home",
+      "label": "mobile",
+      "theme": "emerald"
+    },
+    {
+      "file": "C:\\Users\\PC\\Desktop\\Projeler\\son-yorum\\docs\\theme-verification\\home-mobile-social.png",
+      "background": "rgb(21, 21, 21)",
+      "page": "home",
+      "label": "mobile",
+      "theme": "social"
+    },
+    {
+      "file": "C:\\Users\\PC\\Desktop\\Projeler\\son-yorum\\docs\\theme-verification\\home-mobile-retro.png",
+      "background": "rgb(233, 229, 217)",
+      "page": "home",
+      "label": "mobile",
+      "theme": "retro"
+    },
+    {
+      "file": "C:\\Users\\PC\\Desktop\\Projeler\\son-yorum\\docs\\theme-verification\\home-mobile-after-hours.png",
+      "background": "rgb(33, 25, 27)",
+      "page": "home",
+      "label": "mobile",
+      "theme": "after-hours"
+    },
+    {
+      "file": "C:\\Users\\PC\\Desktop\\Projeler\\son-yorum\\docs\\theme-verification\\solo-mobile-midnight.png",
+      "background": "rgb(16, 20, 28)",
+      "page": "solo",
+      "label": "mobile",
+      "theme": "midnight"
+    },
+    {
+      "file": "C:\\Users\\PC\\Desktop\\Projeler\\son-yorum\\docs\\theme-verification\\solo-mobile-emerald.png",
+      "background": "rgb(12, 33, 26)",
+      "page": "solo",
+      "label": "mobile",
+      "theme": "emerald"
+    },
+    {
+      "file": "C:\\Users\\PC\\Desktop\\Projeler\\son-yorum\\docs\\theme-verification\\solo-mobile-social.png",
+      "background": "rgb(21, 21, 21)",
+      "page": "solo",
+      "label": "mobile",
+      "theme": "social"
+    },
+    {
+      "file": "C:\\Users\\PC\\Desktop\\Projeler\\son-yorum\\docs\\theme-verification\\solo-mobile-retro.png",
+      "background": "rgb(233, 229, 217)",
+      "page": "solo",
+      "label": "mobile",
+      "theme": "retro"
+    },
+    {
+      "file": "C:\\Users\\PC\\Desktop\\Projeler\\son-yorum\\docs\\theme-verification\\solo-mobile-after-hours.png",
+      "background": "rgb(33, 25, 27)",
+      "page": "solo",
+      "label": "mobile",
+      "theme": "after-hours"
+    }
+  ],
+  "checks": [
+    {
+      "started": {
+        "path": "/room/JH6492/play",
+        "toolbar": true
+      }
+    },
+    {
+      "theme": "midnight",
+      "layoutSame": true,
+      "stateSame": true,
+      "mark": {
+        "code": "JH6492",
+        "round": "Tur 1",
+        "cards": 6,
+        "cardInk": "rgb(245, 243, 250)",
+        "muted": "rgb(157, 174, 194)"
+      }
+    },
+    {
+      "theme": "emerald",
+      "layoutSame": true,
+      "stateSame": true,
+      "mark": {
+        "code": "JH6492",
+        "round": "Tur 1",
+        "cards": 6,
+        "cardInk": "rgb(245, 243, 250)",
+        "muted": "rgb(166, 185, 168)"
+      }
+    },
+    {
+      "theme": "social",
+      "layoutSame": true,
+      "stateSame": true,
+      "mark": {
+        "code": "JH6492",
+        "round": "Tur 1",
+        "cards": 6,
+        "cardInk": "rgb(245, 243, 250)",
+        "muted": "rgb(182, 182, 182)"
+      }
+    },
+    {
+      "theme": "retro",
+      "layoutSame": true,
+      "stateSame": true,
+      "mark": {
+        "code": "JH6492",
+        "round": "Tur 1",
+        "cards": 6,
+        "cardInk": "rgb(245, 243, 250)",
+        "muted": "rgb(106, 100, 90)"
+      }
+    },
+    {
+      "theme": "after-hours",
+      "layoutSame": true,
+      "stateSame": true,
+      "mark": {
+        "code": "JH6492",
+        "round": "Tur 1",
+        "cards": 6,
+        "cardInk": "rgb(245, 243, 250)",
+        "muted": "rgb(195, 166, 160)"
+      }
+    },
+    {
+      "settings": {
+        "open": true,
+        "sliderDisabled": true,
+        "pressed": ["Animasyonlar Açık", "Retro internet Seçili"],
+        "events": true
+      }
+    },
+    {
+      "rulesOpen": true
+    },
+    {
+      "tooltip": {
+        "text": "Yorum. Sıra sende değil.",
+        "color": "rgb(48, 44, 39)",
+        "theme": "retro",
+        "room": "BZV5K5"
+      }
+    },
+    {
+      "beforeReload": {
+        "theme": "retro",
+        "stored": "retro"
+      },
+      "afterReload": {
+        "theme": "retro",
+        "stored": "retro",
+        "background": "rgb(233, 229, 217)",
+        "cards": 6,
+        "code": "JH6492"
+      },
+      "persisted": true
+    },
+    {
+      "mobileToolbar": "midnight",
+      "mode": "icons"
+    },
+    {
+      "mobileToolbar": "emerald",
+      "mode": "icons"
+    },
+    {
+      "mobileToolbar": "social",
+      "mode": "icons"
+    },
+    {
+      "mobileToolbar": "retro",
+      "mode": "icons"
+    },
+    {
+      "mobileToolbar": "after-hours",
+      "mode": "icons"
+    },
+    {
+      "feel": "Linç",
+      "theme": "midnight",
+      "indicator": {
+        "attack": "rgb(163, 62, 73) 0px 0px 0px 2px inset",
+        "shield": null
+      }
+    },
+    {
+      "feel": "Linç Savar",
+      "theme": "retro",
+      "indicator": {
+        "attack": null,
+        "shield": "rgb(52, 107, 153) 0px 0px 0px 2px inset"
+      }
+    }
+  ]
+}

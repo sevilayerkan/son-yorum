@@ -7,7 +7,7 @@ import {
   type PointerEvent,
   type Ref,
 } from 'react';
-import { LONG_PRESS_MS } from '../cardPress';
+import { LONG_PRESS_MS, pointerDragSuppressesClick } from '../cardPress';
 import { cardFamily, cardMarkId, FAMILY_LABEL, type CardFamily } from './cardVisual';
 import { CardMark } from './CardMark';
 
@@ -35,7 +35,7 @@ export function CardFace({
   const comment = kind === 'comment';
   return (
     <span
-      className={`relative flex h-full w-full min-h-0 flex-col overflow-hidden rounded-xl border-2 border-white/30 text-ink shadow-md ${FACE[family]}`}
+      className={`relative flex h-full w-full min-h-0 flex-col overflow-hidden rounded-xl border-2 border-white/30 text-card-ink shadow-md ${FACE[family]}`}
     >
       <span className="pointer-events-none absolute inset-1 rounded-lg border border-white/25" />
       <span
@@ -67,7 +67,7 @@ export function CardFace({
         </span>
         {!comment && body.length > 0 ? (
           <span
-            className={`mt-0.5 block line-clamp-2 leading-snug text-ink/90 ${compact ? 'text-[8px]' : 'text-[10px]'}`}
+            className={`mt-0.5 block line-clamp-2 leading-snug text-card-ink/90 ${compact ? 'text-[8px]' : 'text-[10px]'}`}
           >
             {body}
           </span>
@@ -112,6 +112,7 @@ export function PlayingCard({
   const open = useRef(false);
   const hold = useRef<number | null>(null);
   const suppressClick = useRef(false);
+  const dragOrigin = useRef<{ x: number; y: number } | null>(null);
   const [described, setDescribed] = useState(false);
   useEffect(() => {
     inspectRef.current = onInspect;
@@ -158,6 +159,8 @@ export function PlayingCard({
       onFocus={showHelp}
       onBlur={hideHelp}
       onPointerDown={(event: PointerEvent<HTMLButtonElement>) => {
+        suppressClick.current = false;
+        dragOrigin.current = { x: event.clientX, y: event.clientY };
         if (event.pointerType === 'mouse' || help === undefined) return;
         clearHold();
         hold.current = window.setTimeout(() => {
@@ -166,8 +169,18 @@ export function PlayingCard({
           showHelp();
         }, LONG_PRESS_MS);
       }}
+      onPointerMove={(event: PointerEvent<HTMLButtonElement>) => {
+        const origin = dragOrigin.current;
+        if (origin === null) return;
+        if (!pointerDragSuppressesClick(event.clientX - origin.x, event.clientY - origin.y)) return;
+        suppressClick.current = true;
+        clearHold();
+      }}
       onPointerUp={clearHold}
-      onPointerCancel={clearHold}
+      onPointerCancel={() => {
+        suppressClick.current = true;
+        clearHold();
+      }}
       onContextMenu={(event) => {
         event.preventDefault();
       }}

@@ -21,13 +21,13 @@ export function SiteLayout({ children }: { children: ReactNode }) {
     <div className="flex min-h-screen flex-col">
       <a
         href="#icerik"
-        className="sr-only focus:not-sr-only focus:absolute focus:top-3 focus:left-3 focus:z-10 focus:rounded-lg focus:bg-purple-600 focus:px-3 focus:py-2"
+        className="sr-only focus:not-sr-only focus:absolute focus:top-3 focus:left-3 focus:z-10 focus:rounded-lg focus:bg-accent focus:px-3 focus:py-2 focus:text-table"
       >
         İçeriğe geç
       </a>
-      <header className="border-b border-neutral-800">
+      <header className="border-b border-border">
         <div className="mx-auto flex max-w-3xl flex-wrap items-center justify-between gap-3 px-6 py-4">
-          <Link to="/" className="font-semibold tracking-widest text-purple-300">
+          <Link to="/" className="font-semibold tracking-widest text-accent">
             SON YORUM!
           </Link>
           <nav className="flex flex-wrap gap-4 text-sm" aria-label="Site">
@@ -35,9 +35,7 @@ export function SiteLayout({ children }: { children: ReactNode }) {
               <NavLink
                 key={item.to}
                 to={item.to}
-                className={({ isActive }) =>
-                  isActive ? 'text-white' : 'text-neutral-400 hover:text-white'
-                }
+                className={({ isActive }) => (isActive ? 'text-ink' : 'text-muted hover:text-ink')}
               >
                 {item.label}
               </NavLink>
@@ -48,13 +46,13 @@ export function SiteLayout({ children }: { children: ReactNode }) {
       <div id="icerik" className="mx-auto w-full max-w-3xl flex-1 px-6 py-10">
         {children}
       </div>
-      <footer className="border-t border-neutral-800">
+      <footer className="border-t border-border">
         <nav
-          className="mx-auto flex max-w-3xl flex-wrap gap-x-4 gap-y-2 px-6 py-6 text-sm text-neutral-400"
+          className="mx-auto flex max-w-3xl flex-wrap gap-x-4 gap-y-2 px-6 py-6 text-sm text-muted"
           aria-label="Alt"
         >
           {FOOTER.map((item) => (
-            <Link key={item.to} to={item.to} className="hover:text-white">
+            <Link key={item.to} to={item.to} className="hover:text-ink">
               {item.label}
             </Link>
           ))}
@@ -68,7 +66,7 @@ export function PageTitle({ title, lede }: { title: string; lede?: string }) {
   return (
     <header className="mb-8">
       <h1 className="text-3xl font-bold">{title}</h1>
-      {lede ? <p className="mt-3 text-neutral-300">{lede}</p> : null}
+      {lede ? <p className="mt-3 text-muted">{lede}</p> : null}
     </header>
   );
 }

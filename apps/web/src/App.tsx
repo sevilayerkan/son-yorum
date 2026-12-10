@@ -71,7 +71,7 @@ function RoomGate({ children }: { children: ReactNode }) {
     );
   }
   if (!code || room?.code !== code) {
-    return <p className="p-8 text-neutral-300">{notice ?? 'Odaya bağlanılıyor…'}</p>;
+    return <p className="p-8 text-muted">{notice ?? 'Odaya bağlanılıyor…'}</p>;
   }
   return children;
 }
@@ -112,9 +112,7 @@ export function App() {
           <Route
             path="/dev/sounds"
             element={
-              <Suspense
-                fallback={<p className="p-8 text-neutral-300">Ses laboratuvarı açılıyor…</p>}
-              >
+              <Suspense fallback={<p className="p-8 text-muted">Ses laboratuvarı açılıyor…</p>}>
                 <SoundLabPage />
               </Suspense>
             }
@@ -125,7 +123,7 @@ export function App() {
             path="/dev/game-feel"
             element={
               <Suspense
-                fallback={<p className="p-8 text-neutral-300">Oyun hissi laboratuvarı açılıyor…</p>}
+                fallback={<p className="p-8 text-muted">Oyun hissi laboratuvarı açılıyor…</p>}
               >
                 <GameFeelPage />
               </Suspense>

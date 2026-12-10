@@ -4,7 +4,7 @@ import { PageTitle, SiteLayout } from '../site/SiteLayout';
 export function AboutPage() {
   return (
     <SiteLayout>
-      <main className="flex flex-col gap-4 text-neutral-300">
+      <main className="flex flex-col gap-4 text-muted">
         <PageTitle
           title="Hakkında"
           lede="Son Yorum!, ortak bir tweetin altına en iyi yorumu seçmeye çalışan bir kart oyunudur."

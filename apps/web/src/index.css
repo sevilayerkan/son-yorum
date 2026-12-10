@@ -1,36 +1,122 @@
 @import 'tailwindcss';
 
+/* Midnight is the default. [data-theme] overrides the same tokens. */
+:root,
+[data-theme='midnight'] {
+  color-scheme: dark;
+  --sy-bg: #10141c;
+  --sy-surface: #202733;
+  --sy-accent: #5b9bf5;
+  --sy-text: #edf3fa;
+  --sy-muted: #9daec2;
+  --sy-line: #354154;
+  --sy-warning: #f2c1ba;
+}
+
+[data-theme='emerald'] {
+  color-scheme: dark;
+  --sy-bg: #0c211a;
+  --sy-surface: #17382b;
+  --sy-accent: #d9b56d;
+  --sy-text: #f5edda;
+  --sy-muted: #a6b9a8;
+  --sy-line: #3e5947;
+  --sy-warning: #f2c1ba;
+}
+
+[data-theme='social'] {
+  color-scheme: dark;
+  --sy-bg: #151515;
+  --sy-surface: #252525;
+  --sy-accent: #f5ce49;
+  --sy-text: #fafafa;
+  --sy-muted: #b6b6b6;
+  --sy-line: #414141;
+  --sy-warning: #f2c1ba;
+}
+
+[data-theme='retro'] {
+  color-scheme: light;
+  --sy-bg: #e9e5d9;
+  --sy-surface: #faf7ee;
+  --sy-accent: #a74634;
+  --sy-text: #302c27;
+  /* Approved muted #736c61 is 4.12:1 on the background. */
+  --sy-muted: #6a645a;
+  --sy-line: #bcb3a2;
+  --sy-warning: #8a3328;
+}
+
+[data-theme='after-hours'] {
+  color-scheme: dark;
+  --sy-bg: #21191b;
+  --sy-surface: #36282a;
+  --sy-accent: #e88e70;
+  --sy-text: #fff0e5;
+  --sy-muted: #c3a6a0;
+  --sy-line: #624447;
+  --sy-warning: #f2c1ba;
+}
+
+:root {
+  --sy-elevated: color-mix(in srgb, var(--sy-surface) 84%, var(--sy-text));
+  --sy-hover: color-mix(in srgb, var(--sy-surface) 72%, var(--sy-text));
+  --sy-on-accent: var(--sy-bg);
+  --sy-focus: var(--sy-accent);
+  --sy-disabled: var(--sy-muted);
+  --sy-dialog: var(--sy-surface);
+  /* Approved lines are about 1.5:1. Mix toward text until control edges clear 3:1. */
+  --sy-border: color-mix(in srgb, var(--sy-line) 62%, var(--sy-text));
+  --sy-accent-hover: color-mix(in srgb, var(--sy-accent) 84%, white);
+}
+
+[data-theme='retro'] {
+  --sy-accent-hover: color-mix(in srgb, var(--sy-accent) 84%, black);
+}
+
+/* Seasonal decoration paints on [data-season] and must not override --sy-* tokens. */
+
+@theme inline {
+  --color-table: var(--sy-bg);
+  --color-surface: var(--sy-surface);
+  --color-elevated: var(--sy-elevated);
+  --color-accent: var(--sy-accent);
+  --color-accent-hover: var(--sy-accent-hover);
+  --color-ink: var(--sy-text);
+  --color-muted: var(--sy-muted);
+  --color-border: var(--sy-border);
+  --color-hover: var(--sy-hover);
+  --color-warning: var(--sy-warning);
+  --color-disabled: var(--sy-disabled);
+  --color-dialog: var(--sy-dialog);
+}
+
 @theme {
-  --color-table: #13121d;
-  --color-surface: #232130;
-  --color-elevated: #2b2939;
-  --color-accent: #b69aff;
   --color-comment: #286c57;
   --color-attack: #a33e49;
   --color-defense: #346b99;
   --color-utility: #694b99;
-  --color-ink: #f5f3fa;
-  --color-muted: #a9a4bc;
+  --color-card-ink: #f5f3fa;
 }
 
 @utility btn-primary {
-  @apply inline-flex items-center justify-center rounded-xl bg-purple-600 px-4 py-2 font-semibold text-white hover:bg-purple-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-300 disabled:opacity-50;
+  @apply inline-flex items-center justify-center rounded-xl bg-accent px-4 py-2 font-semibold text-table hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-50;
 }
 
 @utility btn-ghost {
-  @apply inline-flex items-center justify-center rounded-xl border border-neutral-700 px-4 py-2 font-semibold text-neutral-100 hover:bg-neutral-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-300 disabled:opacity-50;
+  @apply inline-flex items-center justify-center rounded-xl border border-border px-4 py-2 font-semibold text-ink hover:bg-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-50;
 }
 
 @utility btn-play {
-  @apply inline-flex items-center justify-center rounded-xl bg-accent px-4 py-2 font-semibold text-table hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-50;
+  @apply inline-flex items-center justify-center rounded-xl bg-accent px-4 py-2 font-semibold text-table hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-50;
 }
 
 @utility btn-quiet {
-  @apply inline-flex items-center justify-center rounded-xl border border-white/15 bg-elevated px-4 py-2 font-semibold text-ink hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-50;
+  @apply inline-flex items-center justify-center rounded-xl border border-border bg-elevated px-4 py-2 font-semibold text-ink hover:bg-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-50;
 }
 
 @utility field {
-  @apply rounded-xl border border-neutral-700 bg-neutral-900 px-3 py-2 text-neutral-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-300;
+  @apply rounded-xl border border-border bg-surface px-3 py-2 text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:bg-hover disabled:text-disabled disabled:opacity-50;
 }
 
 .table-shell {
@@ -51,14 +137,38 @@
 .settings-popover {
   position: fixed;
   z-index: 60;
-  width: min(16rem, calc(100vw - 1rem));
+  width: min(18rem, calc(100vw - 1rem));
+  max-height: calc(100dvh - 1rem);
   margin: 0;
-  border: 1px solid rgb(255 255 255 / 0.14);
+  overflow: auto;
+  border: 1px solid var(--sy-border);
   border-radius: 0.75rem;
-  background: var(--color-surface);
-  color: var(--color-ink);
+  background: var(--sy-dialog);
+  color: var(--sy-text);
   padding: 0.75rem;
   box-shadow: 0 10px 24px rgb(0 0 0 / 0.28);
+}
+
+.settings-popover button[aria-pressed='true'] {
+  box-shadow: inset 0 0 0 2px var(--sy-focus);
+}
+
+.theme-swatch {
+  display: flex;
+  width: 2.25rem;
+  height: 1.5rem;
+  flex: none;
+  overflow: hidden;
+  border-radius: 0.25rem;
+  box-shadow: inset 0 0 0 1px var(--sy-border);
+}
+
+.theme-swatch > span:first-child {
+  width: 58%;
+}
+
+.theme-swatch > span:last-child {
+  width: 42%;
 }
 
 .player-rail {
@@ -80,6 +190,11 @@
   scroll-padding-inline: 0.5rem;
 }
 
+.hand-fan[data-hand-scroll='true'] {
+  justify-content: flex-start;
+  scrollbar-color: var(--sy-border) transparent;
+}
+
 .hand-fan > * + * {
   margin-left: calc(var(--hand-step, 9.5rem) - 9rem);
 }
@@ -97,10 +212,10 @@
   max-width: min(22rem, calc(100vw - 1rem));
   margin: 0;
   pointer-events: none;
-  border: 1px solid rgb(255 255 255 / 0.14);
+  border: 1px solid var(--sy-border);
   border-radius: 0.75rem;
-  background: var(--color-elevated);
-  color: var(--color-ink);
+  background: var(--sy-elevated);
+  color: var(--sy-text);
   padding: 0.4rem 0.7rem;
   font-size: 0.875rem;
   line-height: 1.35;
@@ -109,6 +224,8 @@
 
 .hand-card.is-quiet {
   cursor: default;
+  outline: 2px solid rgb(255 255 255 / 0.55);
+  outline-offset: -6px;
 }
 
 .hand-card {
@@ -371,7 +488,7 @@
 .seat-pulse.seat-place,
 .winner-card,
 .winner-line {
-  box-shadow: inset 0 0 0 2px #b69aff;
+  box-shadow: inset 0 0 0 2px var(--sy-accent);
 }
 
 [data-motion='on'] .seat-pulse.seat-attack {
@@ -388,7 +505,7 @@
 }
 
 .last-call {
-  box-shadow: 0 0 0 2px #b69aff;
+  box-shadow: 0 0 0 2px var(--sy-accent);
 }
 
 [data-motion='on'] .last-call-pop {
@@ -408,23 +525,42 @@
 }
 
 dialog {
-  color: inherit;
   margin: auto;
   max-width: calc(100vw - 1rem);
   max-height: calc(100dvh - 1rem - env(safe-area-inset-top) - env(safe-area-inset-bottom));
   overflow: auto;
+  border: 1px solid var(--sy-border);
+  background: var(--sy-dialog);
+  color: var(--sy-text);
 }
 
 dialog::backdrop {
   background: rgb(0 0 0 / 0.72);
 }
 
+html {
+  background: var(--sy-bg);
+  color: var(--sy-text);
+  scrollbar-color: var(--sy-border) var(--sy-bg);
+}
+
 body {
   margin: 0;
   min-height: 100vh;
-  background: #0a0a0a;
-  color: #f5f5f5;
+  background: var(--sy-bg);
+  color: var(--sy-text);
   font-family: system-ui, sans-serif;
+}
+
+::selection {
+  background: var(--sy-accent);
+  color: var(--sy-on-accent);
+}
+
+input[type='radio'],
+input[type='checkbox'],
+input[type='range'] {
+  accent-color: var(--sy-accent);
 }
 
 @media (prefers-reduced-motion: reduce) {

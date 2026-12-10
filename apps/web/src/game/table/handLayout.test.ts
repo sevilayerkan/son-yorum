@@ -8,6 +8,7 @@ import {
   handGeometry,
   MIN_STEP_PX,
   NATURAL_STEP_PX,
+  READABLE_STEP_PX,
   WINNER_CONTROL_CLASS,
 } from './handLayout.js';
 
@@ -52,11 +53,12 @@ describe('handGeometry', () => {
     expect(single.edgeAngle).toBe(0);
     expect(single.scroll).toBe(false);
     const phone = handGeometry(7, 360);
-    expect(phone.stepPx).toBe(MIN_STEP_PX);
+    expect(phone.stepPx).toBe(READABLE_STEP_PX);
     expect(phone.scroll).toBe(true);
     const crowd = handGeometry(30, 360);
     expect(crowd.scroll).toBe(true);
-    expect(crowd.stepPx).toBe(MIN_STEP_PX);
+    expect(crowd.stepPx).toBe(READABLE_STEP_PX);
+    expect(READABLE_STEP_PX).toBeGreaterThan(MIN_STEP_PX);
   });
 
   it('fans around the middle and lifts a focused card', () => {

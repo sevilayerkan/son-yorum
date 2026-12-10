@@ -24,7 +24,7 @@ function Stack({
       className="relative h-32 w-24 overflow-visible"
     >
       {count === 0 ? (
-        <div className="grid h-full w-full place-items-center rounded-xl border border-dashed border-white/20 text-xs text-muted">
+        <div className="grid h-full w-full place-items-center rounded-xl border border-dashed border-border text-xs text-muted">
           boş
         </div>
       ) : (
@@ -69,7 +69,7 @@ export function Piles({
   submitCount?: number | undefined;
 }) {
   return (
-    <div className="flex w-full items-end justify-center gap-8 overflow-visible px-4 pt-2">
+    <div className="flex w-full min-w-0 items-end justify-center gap-2 overflow-visible px-2 pt-2 sm:gap-8 sm:px-4">
       <div className="flex flex-col items-center gap-1">
         <Stack count={drawCount} pileRef={drawPileRef} marker />
         <span className="text-xs text-muted">Çekme</span>

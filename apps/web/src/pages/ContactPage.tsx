@@ -56,7 +56,7 @@ export function ContactPage() {
           title="İletişim"
           lede="Hata, kart, özellik veya içerik yazabilirsin. Öneri desteye kendiliğinden eklenmez. Form e-posta göndermez; doğrudan yazmak için adres aşağıda."
         />
-        <p className="text-neutral-300">
+        <p className="text-muted">
           <a className="underline" href={`mailto:${DEVELOPER_EMAIL}`}>
             {DEVELOPER_EMAIL}
           </a>
@@ -66,7 +66,7 @@ export function ContactPage() {
           </a>
         </p>
         <form onSubmit={submit} className="flex max-w-lg flex-col gap-3">
-          <label className="text-sm text-neutral-300" htmlFor="category">
+          <label className="text-sm text-muted" htmlFor="category">
             Konu
           </label>
           <select
@@ -84,7 +84,7 @@ export function ContactPage() {
               </option>
             ))}
           </select>
-          <label className="text-sm text-neutral-300" htmlFor="email">
+          <label className="text-sm text-muted" htmlFor="email">
             E-posta (isteğe bağlı)
           </label>
           <input
@@ -98,7 +98,7 @@ export function ContactPage() {
               setEmail(event.target.value);
             }}
           />
-          <label className="text-sm text-neutral-300" htmlFor="message">
+          <label className="text-sm text-muted" htmlFor="message">
             Mesaj
           </label>
           <textarea

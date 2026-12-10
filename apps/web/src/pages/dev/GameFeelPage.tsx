@@ -521,7 +521,7 @@ export function GameFeelPage() {
           return (
             <li
               key={scenario.id}
-              className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-surface px-4 py-3"
+              className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-surface px-4 py-3"
             >
               <div className="min-w-0">
                 <p className="font-semibold">{scenario.title}</p>

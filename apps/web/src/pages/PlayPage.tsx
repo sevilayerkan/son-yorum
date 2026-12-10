@@ -1052,7 +1052,7 @@ export function PlayPage() {
       ) : null}
       <PlayerRail seats={seats} connected={connected} pulse={pulse} />
 
-      <main className="order-1 flex min-h-0 min-w-0 flex-col gap-3 p-4 lg:order-none lg:overflow-y-auto">
+      <main className="order-1 flex min-h-0 min-w-0 flex-col gap-3 p-3 sm:p-4 lg:order-none lg:overflow-y-auto">
         <GameToolbar
           roomCode={room.code}
           round={table.round}
@@ -1092,7 +1092,7 @@ export function PlayPage() {
         />
         {guide ? (
           <p
-            className="mx-auto w-fit max-w-full rounded-full bg-elevated px-3 py-1 text-center text-sm text-ink"
+            className="mx-auto line-clamp-2 w-fit max-w-full rounded-full bg-elevated px-3 py-1 text-center text-xs leading-snug text-ink sm:line-clamp-none sm:text-sm"
             role="status"
           >
             {guide.body}
@@ -1463,9 +1463,13 @@ export function PlayPage() {
           </div>
         ) : null}
 
+        {geometry.scroll ? (
+          <p className="mb-1 text-center text-xs text-muted">Kartları yana kaydır.</p>
+        ) : null}
         <div
           ref={fanRef}
           data-hand-fan=""
+          data-hand-scroll={geometry.scroll ? 'true' : 'false'}
           className="hand-fan"
           style={{
             ['--hand-step' as string]: `${geometry.stepPx}px`,
@@ -1750,7 +1754,7 @@ export function PlayPage() {
       />
       <dialog
         ref={rulesRef}
-        className="w-[min(40rem,calc(100%-2rem))] rounded-2xl border border-white/10 bg-table p-6 text-ink"
+        className="w-[min(40rem,calc(100%-2rem))] rounded-2xl border border-border bg-table p-6 text-ink"
       >
         <h2 className="mb-4 text-2xl font-bold">Kurallar</h2>
         <RulesContent />
@@ -1774,10 +1778,10 @@ function LeaveMatchDialog({
   return (
     <dialog
       ref={dialogRef}
-      className="w-[min(28rem,calc(100%-2rem))] rounded-2xl border border-white/10 bg-table p-6 text-ink"
+      className="w-[min(28rem,calc(100%-2rem))] rounded-2xl border border-border bg-table p-6 text-ink"
     >
       <h2 className="text-xl font-bold">Maçtan ayrıl</h2>
-      <p className="mt-3 text-sm text-neutral-300">
+      <p className="mt-3 text-sm text-muted">
         Bu tek oyunculu maç kapanır. Ayrıldıktan sonra botlar oynamaz.
       </p>
       <div className="mt-6 flex flex-wrap gap-3">

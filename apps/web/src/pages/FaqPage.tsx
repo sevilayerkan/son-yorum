@@ -32,9 +32,9 @@ export function FaqPage() {
         <PageTitle title="Sık sorulan sorular" />
         <div className="flex flex-col gap-3">
           {QUESTIONS.map((item) => (
-            <details key={item.q} className="rounded-xl border border-neutral-800 p-4">
+            <details key={item.q} className="rounded-xl border border-border p-4">
               <summary className="cursor-pointer font-semibold">{item.q}</summary>
-              <p className="mt-3 text-neutral-300">{item.a}</p>
+              <p className="mt-3 text-muted">{item.a}</p>
             </details>
           ))}
         </div>

@@ -21,7 +21,7 @@ export function TimerFields({
   onChange: (next: TimerSettings) => void;
 }) {
   return (
-    <div className="grid gap-3 sm:grid-cols-2">
+    <div className="grid gap-3">
       {TIMER_FIELDS.map((field) => (
         <label key={field.key} className="flex flex-col gap-1 text-sm">
           {field.label}

@@ -182,7 +182,7 @@ export function useSoundBench() {
 
 export function SoundBenchPanel({ bench }: { bench: ReturnType<typeof useSoundBench> }) {
   return (
-    <section className="flex flex-col gap-4 rounded-xl border border-white/10 bg-surface p-4">
+    <section className="flex flex-col gap-4 rounded-xl border border-border bg-surface p-4">
       <div className="flex flex-wrap items-center gap-3">
         <button
           type="button"

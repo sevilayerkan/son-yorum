@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { cardHelpText, unavailableReason } from './cardHelp';
-import { holdOpensHelp, LONG_PRESS_MS } from './cardPress';
+import { holdOpensHelp, LONG_PRESS_MS, pointerDragSuppressesClick } from './cardPress';
 import { freshHostEvents } from './freshEvents';
 
 describe('card help', () => {
@@ -44,6 +44,9 @@ describe('card help', () => {
     expect(holdOpensHelp('mouse', LONG_PRESS_MS)).toBe(false);
     expect(holdOpensHelp('touch', LONG_PRESS_MS - 1)).toBe(false);
     expect(holdOpensHelp('touch', LONG_PRESS_MS)).toBe(true);
+    expect(pointerDragSuppressesClick(2, 3)).toBe(false);
+    expect(pointerDragSuppressesClick(12, 0)).toBe(true);
+    expect(pointerDragSuppressesClick(0, -12)).toBe(true);
   });
 });
 
