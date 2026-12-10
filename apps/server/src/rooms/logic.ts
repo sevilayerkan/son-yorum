@@ -11,7 +11,7 @@ import {
   type GameEvent,
   type TimerSettings,
 } from '@son-yorum/engine';
-import { nicknameKey, type ErrorCode } from '@son-yorum/shared';
+import { nicknameKey, type BotDifficulty, type BotSpeed, type ErrorCode } from '@son-yorum/shared';
 import { roomStatus, type Member, type RoomSnapshot } from './types.js';
 
 export interface LogicContext {
@@ -99,6 +99,7 @@ export function createRoom(input: {
     code: input.code,
     version: 1,
     ownerId: input.ownerId,
+    mode: 'multiplayer',
     settings: { timers: { ...DEFAULT_TIMERS } },
     members: [
       {
@@ -113,6 +114,46 @@ export function createRoom(input: {
     game: null,
     createdAt: input.now,
   };
+}
+
+export interface SoloBotInput {
+  id: string;
+  nickname: string;
+  tokenHash: string;
+  difficulty: BotDifficulty;
+  speed: BotSpeed;
+}
+
+/** A private room whose other seats are bots. External joins are refused. */
+export function createSoloRoom(input: {
+  id: string;
+  code: string;
+  ownerId: string;
+  nickname: string;
+  tokenHash: string;
+  now: number;
+  timers: TimerSettings;
+  bots: SoloBotInput[];
+}): RoomSnapshot {
+  const room = createRoom(input);
+  room.mode = 'single';
+  room.settings = { timers: { ...input.timers } };
+  for (const bot of input.bots) {
+    room.members.push({
+      id: bot.id,
+      nickname: bot.nickname,
+      joinOrder: room.nextJoinOrder,
+      role: 'player',
+      tokenHash: bot.tokenHash,
+      bot: { difficulty: bot.difficulty, speed: bot.speed },
+    });
+    room.nextJoinOrder += 1;
+  }
+  return room;
+}
+
+function isSingle(room: RoomSnapshot): boolean {
+  return room.mode === 'single';
 }
 
 function nicknameTaken(room: RoomSnapshot, nickname: string): boolean {
@@ -133,6 +174,7 @@ export function requestJoin(
   room: RoomSnapshot,
   input: { memberId: string; nickname: string; tokenHash: string },
 ): LogicResult {
+  if (isSingle(room)) return fail('SOLO_PRIVATE');
   if (room.game && room.game.phase !== 'FINISHED' && room.game.rankings.length > 0) {
     return fail('JOIN_CLOSED');
   }
@@ -208,7 +250,7 @@ export function pickNewOwner(
   excludeId: string,
   allowOffline: boolean,
 ): string | null {
-  const candidates = players(room).filter((m) => m.id !== excludeId);
+  const candidates = players(room).filter((m) => m.id !== excludeId && m.bot === undefined);
   const status = (m: Member) => engineStatus(room, m.id);
   const isPlaying = (m: Member) =>
     room.game === null || roomStatus(room) === 'finished' || status(m) === 'active';
@@ -263,6 +305,12 @@ export function autoTransferOwner(room: RoomSnapshot, context: LogicContext): Lo
 export function leave(room: RoomSnapshot, actorId: string, context: LogicContext): LogicResult {
   const leaver = member(room, actorId);
   if (leaver === undefined) return fail('UNKNOWN_MEMBER');
+  if (isSingle(room)) {
+    if (actorId !== room.ownerId) return fail('NOT_OWNER');
+    const next = clone(room);
+    next.members = next.members.filter((m) => m.id !== actorId);
+    return { ...done(next, [], [actorId]), deleteRoom: true };
+  }
 
   let current: RoomSnapshot = room;
   let events: GameEvent[] = [];
@@ -325,6 +373,8 @@ function newGame(
       catalog,
       seed,
       timers: room.settings.timers,
+      matchMode: isSingle(room) ? 'single' : 'multiplayer',
+      ...(isSingle(room) ? { humanId: room.ownerId } : {}),
     },
     { now },
   );

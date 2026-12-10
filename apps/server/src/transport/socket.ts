@@ -2,6 +2,7 @@ import type { Server as HttpServer } from 'node:http';
 import {
   MUTATION_EVENTS,
   createRoomSchema,
+  createSoloSchema,
   envelopeSchema,
   joinRoomSchema,
   resumeRoomSchema,
@@ -98,6 +99,16 @@ export function createSocketServer(
           const parsed = createRoomSchema.safeParse(payload);
           if (!parsed.success) return { ok: false, errorCode: 'INVALID_PAYLOAD' };
           const { ack: result, session } = await manager.create(socket.id, parsed.data.nickname);
+          await bindSession(session);
+          return result;
+        });
+      });
+
+      socket.on('room:createSolo', (payload, ack) => {
+        handle(ack, { entry: true }, async () => {
+          const parsed = createSoloSchema.safeParse(payload);
+          if (!parsed.success) return { ok: false, errorCode: 'INVALID_PAYLOAD' };
+          const { ack: result, session } = await manager.createSolo(socket.id, parsed.data);
           await bindSession(session);
           return result;
         });

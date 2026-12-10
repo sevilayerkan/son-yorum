@@ -26,6 +26,7 @@ import { PlayPage } from './pages/PlayPage';
 import { PrivacyPage } from './pages/PrivacyPage';
 import { ResultsPage } from './pages/ResultsPage';
 import { RulesPage } from './pages/RulesPage';
+import { SoloPage } from './pages/SoloPage';
 import { TermsPage } from './pages/TermsPage';
 
 const SoundLabPage = import.meta.env.DEV
@@ -148,6 +149,7 @@ export function App() {
           <Route path="/terms" element={<TermsPage />} />
           <Route path="/changelog" element={<ChangelogPage />} />
           <Route path="/create" element={<CreatePage />} />
+          <Route path="/solo" element={<SoloPage />} />
           <Route path="/join" element={<JoinPage />} />
           <Route path="/room/:code" element={<RoomLayout />}>
             <Route index element={<LobbyPage />} />

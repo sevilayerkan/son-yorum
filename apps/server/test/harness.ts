@@ -25,7 +25,15 @@ export interface TestServer {
 
 export async function startTestServer(
   overrides: Partial<ServerConfig> = {},
-  shared?: { pool: pg.Pool; clock: { offset: number } },
+  shared?: {
+    pool: pg.Pool;
+    clock: { offset: number };
+    paceBot?: (
+      speed: 'fast' | 'normal' | 'slow',
+      deadlineMs: number | null,
+      seed: number,
+    ) => number;
+  },
 ): Promise<TestServer> {
   const pool = shared?.pool ?? new pg.Pool({ connectionString: inject('databaseUrl'), max: 5 });
   const clock = shared?.clock ?? { offset: 0 };
@@ -37,7 +45,12 @@ export async function startTestServer(
     entryRequestsPerMinute: 10_000,
     ...overrides,
   };
-  const server = await startServer({ config, pool, now: () => Date.now() + clock.offset });
+  const server = await startServer({
+    config,
+    pool,
+    now: () => Date.now() + clock.offset,
+    ...(shared?.paceBot ? { paceBot: shared.paceBot } : {}),
+  });
   return { server, url: `http://127.0.0.1:${String(server.port)}`, pool, clock };
 }
 

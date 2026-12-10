@@ -27,6 +27,10 @@ export function HomePage() {
             Odaya katıl
           </Link>
         </div>
+        <Link to="/solo" className="block max-w-xl rounded-xl border border-neutral-800 p-4">
+          <span className="font-semibold">Tek oyunculu</span>
+          <span className="mt-1 block text-sm text-neutral-300">Botlara karşı oyna.</span>
+        </Link>
         <section>
           <h2 className="mb-3 text-xl font-semibold">Nasıl oynanır</h2>
           <ol className="grid gap-3 text-sm text-neutral-300 sm:grid-cols-3">

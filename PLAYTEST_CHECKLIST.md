@@ -71,6 +71,23 @@ Her kart bir normal hamledir. Saldırı yanıtı normal sırayı harcamaz.
 - İki kişilik oyunda biri koparsa masa durur. İkisi de dönünce kalan süre korunur. Üç kişide biri koparsa 30 saniye sonra normal sırası atlanır ve eli büyümez.
 - Sayfayı yenilemek eli ve açık fazı geri getirir.
 
+## Tek oyunculu duman testi
+
+Ana sayfada “Tek oyunculu” ve “Botlara karşı oyna.” durur. “Oda oluştur” ve “Odaya katıl” yerinde kalır.
+
+- Takma ad, bot sayısı 1–15, zorluk ve hız seçilir. Varsayılan 2 bot, Normal ve Normal hızdır. Süreler sınırsız başlar. Düğme “Oyunu başlat”tır.
+- Masada botun koltuğunda “Bot” yazar. İnsan sahip ve jüridir. Başka bir insan odaya katılamaz.
+- Bot kendi sırasında yorum veya özel kart oynar. İnsan kendi sırasında kart oynar veya çeker.
+- Yorumlar birlikte açılır. Kazananı insan seçer; kendi yorumunu da seçebilir. Bot kazanan seçmez.
+- İnsan elini bitirince sonuç hemen açılır. Daha önce biten botların sırası durur. Bitmemiş botlar kalan kart sayısına göre dizilir. Eşit sayıda kart aynı sırayı paylaşır. “Kalan kart” yazısı, o botun son kartını oynadığı anlamına gelmez.
+- Sayfayı yenilemek aynı eli geri getirir. İnsan kopunca botlar oynamaz. Dönünce maç kaldığı yerden sürer.
+- Rövanş aynı bot sayısı, zorluk, hız ve sürelerle yeni bir el açar.
+- Ayrıl önce onay ister. Onaylanınca oda kapanır ve botlar oynamaz.
+
+10 Aralık 2026 kontrolü: oda `BZZFRA`, Ada, 1 bot, Normal, Hızlı. Gökçe “Bot” çipi ile oturdu. Ada yorum kilitledi. Gökçe yorumunu Başa sabitle ile kilitledi. Ada kendi yorumunu kazanan seçti. Gökçe bir kart çekti. Tur 2 açıldı. Yenileme eli ve olayları geri getirdi. Ayrıl onayı “Vazgeç” ile kapandı. 360 px genişlikte araçlar, tweet, desteler ve koltuklar sığıyor. Çok oyunculu oda `878B38` bot olmadan açıldı.
+
+Bu turda tarayıcıda görülmeyenler: saldırı yanıtı, diğer özel kartlar, insanın maçı bitirmesi, sonuç sırası, rövanş, ses ve 360 px el yelpazesi. Kopunca durma sunucu testiyle doğrulandı.
+
 ## Bilinen sınırlar
 
 - Kart yüzündeki kısa yazılar durur. Etki, kategori ve neden oynanamadığı yazısı kartın dışındadır: masaüstünde üzerine gelme ve klavye odağı, mobilde uzun basış. Uzun basış kartı oynatmaz.

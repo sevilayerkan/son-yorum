@@ -36,6 +36,9 @@ export interface CreateGameInput {
   catalog: ContentCatalog;
   seed: number;
   timers?: Partial<TimerSettings>;
+  /** Defaults to multiplayer. Single-player uses `humanId` or the owner as the human. */
+  matchMode?: 'multiplayer' | 'single';
+  humanId?: string;
 }
 
 export type CreateGameResult =
@@ -156,6 +159,11 @@ export function createGame(input: CreateGameInput, context: CommandContext): Cre
   if (!playerIds.includes(ownerId)) {
     return { ok: false, error: engineError('INVALID_PLAYERS', 'Owner must be a player') };
   }
+  const matchMode = input.matchMode === 'single' ? 'single' : 'multiplayer';
+  const humanId = matchMode === 'single' ? (input.humanId ?? ownerId) : null;
+  if (humanId !== null && !playerIds.includes(humanId)) {
+    return { ok: false, error: engineError('INVALID_PLAYERS', 'Human must be a player') };
+  }
   const catalogError = validateCatalog(catalog);
   if (catalogError !== null)
     return { ok: false, error: engineError('INVALID_CONTENT', catalogError) };
@@ -183,6 +191,7 @@ export function createGame(input: CreateGameInput, context: CommandContext): Cre
       joinOrder: index,
       status: 'active',
       rank: null,
+      placement: null,
     };
     hands[player.id] = [];
   });
@@ -192,6 +201,8 @@ export function createGame(input: CreateGameInput, context: CommandContext): Cre
     rngState: rng.rngState,
     settings,
     ownerId,
+    matchMode,
+    humanId,
     phase: 'TURN',
     phaseSeq: 0,
     phaseStartedAt: context.now,

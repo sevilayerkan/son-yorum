@@ -1,5 +1,6 @@
 import { loadCatalog } from '@son-yorum/content';
 import type { ContentCatalog } from '@son-yorum/engine';
+import type { BotSpeed } from '@son-yorum/shared';
 import type pg from 'pg';
 import { createAppServer } from './app.js';
 import type { ServerConfig } from './config.js';
@@ -22,6 +23,7 @@ export interface StartOptions {
   pool: pg.Pool;
   catalog?: ContentCatalog;
   now?: () => number;
+  paceBot?: (speed: BotSpeed, deadlineMs: number | null, seed: number) => number;
 }
 
 export async function startServer(options: StartOptions): Promise<RunningServer> {
@@ -48,6 +50,7 @@ export async function startServer(options: StartOptions): Promise<RunningServer>
     config,
     catalog: options.catalog ?? loadCatalog(),
     ...(options.now ? { now: options.now } : {}),
+    ...(options.paceBot ? { paceBot: options.paceBot } : {}),
   });
   attach(manager);
   await manager.markAllEmpty();

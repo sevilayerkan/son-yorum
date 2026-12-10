@@ -6,7 +6,7 @@ import type {
   SpecialEffectId,
 } from '@son-yorum/engine';
 import type { PublicGameMessage } from '@son-yorum/shared';
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { cardHelpText, unavailableReason } from '../game/cardHelp';
 import { interpretCardClick } from '../game/cardPlay';
 import { freshHostEvents } from '../game/freshEvents';
@@ -183,6 +183,7 @@ export function PlayPage() {
     }, CARD_TIP_BRIDGE_MS);
   };
   const rulesRef = useRef<HTMLDialogElement>(null);
+  const leaveRef = useRef<HTMLDialogElement>(null);
   const [comments, setComments] = useState<string[]>([]);
   const [keyboardText, setKeyboardText] = useState('');
   const [useKeyboard, setUseKeyboard] = useState(false);
@@ -789,12 +790,22 @@ export function PlayPage() {
             className="btn-quiet w-fit"
             type="button"
             onClick={() => {
+              if (room.mode === 'single' && room.status === 'playing') {
+                leaveRef.current?.showModal();
+                return;
+              }
               void send('room:leave', {});
             }}
           >
             Ayrıl
           </button>
         ) : null}
+        <LeaveMatchDialog
+          dialogRef={leaveRef}
+          onConfirm={() => {
+            void send('room:leave', {});
+          }}
+        />
       </main>
     );
   }
@@ -1015,10 +1026,12 @@ export function PlayPage() {
     lastCall: player.lastCall,
     self: player.id === me,
     owner: player.id === table.ownerId,
+    bot: room.members.some((member) => member.id === player.id && member.bot),
     turn: table.currentPlayerId === player.id,
     target: targetIds.has(player.id),
     disconnected: table.disconnectedPlayerIds.includes(player.id),
     effect: table.statuses.find((item) => item.playerId === player.id)?.type ?? null,
+    placement: player.placement,
   }));
   const guide = phaseNotice(table.phase);
   const helpById = new Map<string, string>();
@@ -1070,6 +1083,10 @@ export function PlayPage() {
             rulesRef.current?.showModal();
           }}
           onLeave={() => {
+            if (room.mode === 'single' && room.status === 'playing') {
+              leaveRef.current?.showModal();
+              return;
+            }
             void send('room:leave', {});
           }}
         />
@@ -1725,6 +1742,12 @@ export function PlayPage() {
       {motionOn && deal ? (
         <DealLayer plan={deal} playerIds={table.players.map((player) => player.id)} />
       ) : null}
+      <LeaveMatchDialog
+        dialogRef={leaveRef}
+        onConfirm={() => {
+          void send('room:leave', {});
+        }}
+      />
       <dialog
         ref={rulesRef}
         className="w-[min(40rem,calc(100%-2rem))] rounded-2xl border border-white/10 bg-table p-6 text-ink"
@@ -1738,5 +1761,42 @@ export function PlayPage() {
         </form>
       </dialog>
     </div>
+  );
+}
+
+function LeaveMatchDialog({
+  dialogRef,
+  onConfirm,
+}: {
+  dialogRef: RefObject<HTMLDialogElement | null>;
+  onConfirm: () => void;
+}) {
+  return (
+    <dialog
+      ref={dialogRef}
+      className="w-[min(28rem,calc(100%-2rem))] rounded-2xl border border-white/10 bg-table p-6 text-ink"
+    >
+      <h2 className="text-xl font-bold">Maçtan ayrıl</h2>
+      <p className="mt-3 text-sm text-neutral-300">
+        Bu tek oyunculu maç kapanır. Ayrıldıktan sonra botlar oynamaz.
+      </p>
+      <div className="mt-6 flex flex-wrap gap-3">
+        <form method="dialog">
+          <button className="btn-ghost" type="submit">
+            Vazgeç
+          </button>
+        </form>
+        <button
+          className="btn-primary"
+          type="button"
+          onClick={() => {
+            dialogRef.current?.close();
+            onConfirm();
+          }}
+        >
+          Ayrıl
+        </button>
+      </div>
+    </dialog>
   );
 }

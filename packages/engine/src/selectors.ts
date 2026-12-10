@@ -37,6 +37,8 @@ export interface PublicPlayerView {
   handCount: number;
   selectionStatus: SelectionStatus | null;
   lastCall: 'called' | 'notCalled' | null;
+  /** `cards` is a single-player place from the cards still held. */
+  placement: 'finish' | 'cards' | null;
 }
 
 export interface PublicAttack {
@@ -176,6 +178,12 @@ export function toPublicView(state: GameState, connectedIds?: ReadonlySet<string
         handCount: handOf(state, id).length,
         selectionStatus: selectionOf(state, id),
         lastCall: lastCallOf(state, id),
+        placement:
+          player?.placement === 'cards'
+            ? 'cards'
+            : player?.placement === 'finish' || typeof player?.rank === 'number'
+              ? 'finish'
+              : null,
       };
     }),
     currentPlayerId: currentPlayerId(state),

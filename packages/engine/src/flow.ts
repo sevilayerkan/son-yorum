@@ -86,8 +86,59 @@ export function assignRank(state: GameState, playerId: string, events: GameEvent
   const player = state.players[playerId];
   if (player === undefined || player.rank !== null) return;
   player.rank = state.rankings.length + 1;
+  player.placement = 'finish';
   state.rankings.push(playerId);
   events.push({ type: 'playerFinished', playerId, rank: player.rank });
+}
+
+/**
+ * Single-player only. The human already has a natural rank. Everyone still holding cards
+ * shares a place per hand size. This does not draw, penalize, or pretend they played out.
+ */
+function placeRemainingByCards(
+  state: GameState,
+  context: CommandContext,
+  events: GameEvent[],
+): void {
+  cancelAttack(state);
+  state.choice = null;
+  state.keyboard = null;
+  state.drawDecision = null;
+  state.drawnCardId = null;
+  state.pin = null;
+  const remaining = activePlayerIds(state)
+    .map((id) => ({
+      id,
+      cards: handOf(state, id).length,
+      seat: state.seatOrder.indexOf(id),
+    }))
+    .sort((a, b) => a.cards - b.cards || a.seat - b.seat);
+  let index = 0;
+  while (index < remaining.length) {
+    const size = remaining[index]?.cards ?? 0;
+    let end = index + 1;
+    while (end < remaining.length && remaining[end]?.cards === size) end += 1;
+    const rank = state.rankings.length + 1;
+    for (let cursor = index; cursor < end; cursor += 1) {
+      const id = remaining[cursor]?.id;
+      if (id === undefined) continue;
+      const player = state.players[id];
+      if (player) {
+        player.status = 'finished';
+        player.rank = rank;
+        player.placement = 'cards';
+      }
+      state.rankings.push(id);
+      events.push({ type: 'placedByCards', playerId: id, rank, handCount: size });
+      clearTweetStatuses(state, id);
+    }
+    index = end;
+  }
+  for (const id of [...state.leftPlayerIds].reverse()) assignRank(state, id, events);
+  state.turnPlayerId = null;
+  state.revealed = false;
+  setPhase(state, 'FINISHED', context, events);
+  events.push({ type: 'gameFinished', rankings: [...state.rankings] });
 }
 
 function cancelAttack(state: GameState): void {
@@ -124,12 +175,18 @@ export function finishEmptyHands(
   context: CommandContext,
   events: GameEvent[],
 ): boolean {
+  let humanEmptied = false;
   for (const id of state.seatOrder) {
     if (!isActive(state, id) || handOf(state, id).length > 0) continue;
     const player = state.players[id];
     if (player) player.status = 'finished';
     assignRank(state, id, events);
     clearTweetStatuses(state, id);
+    if (state.matchMode === 'single' && id === state.humanId) humanEmptied = true;
+  }
+  if (state.phase !== 'FINISHED' && humanEmptied && activePlayerIds(state).length > 0) {
+    placeRemainingByCards(state, context, events);
+    return true;
   }
   if (state.phase !== 'FINISHED' && activePlayerIds(state).length <= 1) {
     endGame(state, context, events);
@@ -253,6 +310,7 @@ function admitJoins(state: GameState, events: GameEvent[]): void {
       joinOrder: join.joinOrder,
       status: 'active',
       rank: null,
+      placement: null,
     };
     state.hands[join.id] = [];
     state.seatOrder.push(join.id);

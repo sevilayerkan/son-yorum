@@ -17,6 +17,7 @@
     "tsx": "4.23.15"
   },
   "dependencies": {
+    "@son-yorum/bots": "workspace:*",
     "@son-yorum/content": "workspace:*",
     "@son-yorum/engine": "workspace:*",
     "@son-yorum/shared": "workspace:*",

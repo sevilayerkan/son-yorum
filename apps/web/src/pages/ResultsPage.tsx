@@ -50,12 +50,19 @@ export function ResultsPage() {
       <p className="text-sm text-purple-300">SON YORUM! · {room.code}</p>
       <h1 className="text-3xl font-bold">Sıralama</h1>
       <ol className="flex flex-col gap-2">
-        {table.rankings.map((id, index) => (
-          <li key={id} className="rounded-xl border border-neutral-800 px-4 py-3">
-            {index + 1}. {nameOf(id)}
-            {id === room.selfId ? ' · sen' : ''}
-          </li>
-        ))}
+        {table.rankings.map((id) => {
+          const player = table.players.find((item) => item.id === id);
+          const place = player?.rank ?? 0;
+          const bot = room.members.some((member) => member.id === id && member.bot);
+          return (
+            <li key={id} className="rounded-xl border border-neutral-800 px-4 py-3">
+              {place}. {nameOf(id)}
+              {id === room.selfId ? ' · sen' : ''}
+              {bot ? ' · bot' : ''}
+              {player?.placement === 'cards' ? ` · ${String(player.handCount)} kart kaldı` : ''}
+            </li>
+          );
+        })}
       </ol>
       <div className="flex flex-wrap gap-3">
         {isOwner ? (

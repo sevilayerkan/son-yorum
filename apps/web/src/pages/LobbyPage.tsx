@@ -1,20 +1,8 @@
 import type { TimerSettings } from '@son-yorum/engine';
 import { useState } from 'react';
 import { Link } from 'react-router';
+import { TimerFields } from '../game/TimerFields';
 import { useGame } from '../game/GameContext';
-
-const PRESETS: { label: string; value: number | null }[] = [
-  { label: 'Sınırsız', value: null },
-  { label: '30 sn', value: 30_000 },
-  { label: '60 sn', value: 60_000 },
-  { label: '2 dk', value: 120_000 },
-];
-
-const TIMER_FIELDS: { key: keyof TimerSettings; label: string }[] = [
-  { key: 'normalTurnMs', label: 'Normal sıra' },
-  { key: 'reactionMs', label: 'Saldırı yanıtı' },
-  { key: 'evaluationMs', label: 'Değerlendirme' },
-];
 
 export function LobbyPage() {
   const { room, notice, send, clearNotice } = useGame();
@@ -59,6 +47,7 @@ export function LobbyPage() {
             <li key={member.id} className="flex items-center justify-between gap-3 text-sm">
               <span>
                 {member.nickname}
+                {member.bot ? ' · bot' : ''}
                 {member.id === room.ownerId ? ' · sahip' : ''}
                 {member.id === me ? ' · sen' : ''}
                 {member.role === 'pending' ? ' · onay bekliyor' : ''}
@@ -90,27 +79,7 @@ export function LobbyPage() {
       {isOwner ? (
         <section className="rounded-2xl border border-neutral-800 p-4">
           <h2 className="mb-3 font-semibold">Süreler</h2>
-          <div className="grid gap-3 sm:grid-cols-2">
-            {TIMER_FIELDS.map((field) => (
-              <label key={field.key} className="flex flex-col gap-1 text-sm">
-                {field.label}
-                <select
-                  className="field"
-                  value={String(settings[field.key])}
-                  onChange={(e) => {
-                    const raw = e.target.value;
-                    saveTimers({ ...settings, [field.key]: raw === 'null' ? null : Number(raw) });
-                  }}
-                >
-                  {PRESETS.map((preset) => (
-                    <option key={preset.label} value={String(preset.value)}>
-                      {preset.label}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            ))}
-          </div>
+          <TimerFields value={settings} onChange={saveTimers} />
         </section>
       ) : null}
 

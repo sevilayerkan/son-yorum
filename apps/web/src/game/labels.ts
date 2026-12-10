@@ -49,6 +49,7 @@ const ERRORS: Partial<Record<ErrorCode, string>> = {
   NOT_A_PLAYER: 'Onay bekleyen oyuncular hamle yapamaz.',
   NOT_IN_LOBBY: 'Oyun başladıktan sonra ayar değişmez.',
   NOT_ENOUGH_PLAYERS: 'Başlamak için en az 2 oyuncu gerekir.',
+  SOLO_PRIVATE: 'Bu oda tek oyunculu. Başkası katılamaz.',
   STALE_VERSION: 'Masa güncellendi, hamleni tekrar dene.',
   UNSUPPORTED_SNAPSHOT: 'Bu oda bu sürümle açılamıyor.',
   JOIN_CLOSED: 'Geç katılım kapandı.',
@@ -159,6 +160,8 @@ export function describeEvent(event: GameEvent, nameOf: (id: string) => string):
         : `${name(event.reporterId)} yanlış ihbar yaptı.`;
     case 'playerFinished':
       return `${name(event.playerId)} ${String(event.rank)}. oldu.`;
+    case 'placedByCards':
+      return `${name(event.playerId)} kalan ${String(event.handCount)} kartla ${String(event.rank)}. sırada.`;
     case 'gameFinished':
       return 'Oyun bitti.';
     case 'joinQueued':

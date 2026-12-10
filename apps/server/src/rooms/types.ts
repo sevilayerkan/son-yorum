@@ -1,5 +1,5 @@
 import type { GameState, TimerSettings } from '@son-yorum/engine';
-import type { MemberRole, RoomStatus } from '@son-yorum/shared';
+import type { BotDifficulty, BotSpeed, MemberRole, RoomStatus } from '@son-yorum/shared';
 
 export interface Member {
   id: string;
@@ -8,6 +8,8 @@ export interface Member {
   role: MemberRole;
   /** SHA-256 of the reconnect token; the token itself is never stored. */
   tokenHash: string;
+  /** Present for a rule-based bot. Bots have no socket and cannot own the room. */
+  bot?: { difficulty: BotDifficulty; speed: BotSpeed };
 }
 
 /**
@@ -20,6 +22,8 @@ export interface RoomSnapshot {
   code: string;
   version: number;
   ownerId: string;
+  /** Absent on older rows. Those rooms are multiplayer. */
+  mode?: 'multiplayer' | 'single';
   settings: { timers: TimerSettings };
   members: Member[];
   nextJoinOrder: number;

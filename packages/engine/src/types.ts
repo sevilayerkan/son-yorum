@@ -68,12 +68,17 @@ export type Phase = 'TURN' | 'EVALUATION' | 'PIN_BONUS' | 'FINISHED';
 
 export type PlayerStatus = 'active' | 'finished' | 'left';
 
+/** `cards` means the place came from the cards still held, not from emptying the hand. */
+export type PlacementBasis = 'finish' | 'cards';
+
 export interface PlayerState {
   id: string;
   nickname: string;
   joinOrder: number;
   status: PlayerStatus;
   rank: number | null;
+  /** Absent on older snapshots. A rank without this field is a natural finish. */
+  placement?: PlacementBasis | null;
 }
 
 export interface TimerSettings {
@@ -165,11 +170,20 @@ export interface PendingJoin {
 export type AwaitKind =
   'turn' | 'drawDecision' | 'choice' | 'keyboard' | 'attack' | 'evaluation' | 'pin' | 'sonYorum';
 
+export type MatchMode = 'multiplayer' | 'single';
+
 export interface GameState {
   version: number;
   rngState: number;
   settings: GameSettings;
   ownerId: string;
+  /**
+   * Absent on older snapshots, which stay multiplayer.
+   * Single-player ends when `humanId` legally empties their hand.
+   */
+  matchMode?: MatchMode;
+  /** The human jury in a single-player match. Null in multiplayer. */
+  humanId?: string | null;
   phase: Phase;
   phaseSeq: number;
   phaseStartedAt: number;

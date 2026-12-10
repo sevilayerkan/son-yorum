@@ -57,6 +57,7 @@ export type GameEvent =
   | { type: 'lastCalled'; playerId: string }
   | { type: 'lastReported'; reporterId: string; targetId: string; correct: boolean }
   | { type: 'playerFinished'; playerId: string; rank: number }
+  | { type: 'placedByCards'; playerId: string; rank: number; handCount: number }
   | { type: 'gameFinished'; rankings: string[] }
   | { type: 'joinQueued'; playerId: string; nickname: string }
   | { type: 'playerJoined'; playerId: string }

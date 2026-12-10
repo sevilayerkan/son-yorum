@@ -30,6 +30,7 @@ export function roomView(
     version: room.version,
     status: roomStatus(room),
     ownerId: room.ownerId,
+    mode: room.mode === 'single' ? 'single' : 'multiplayer',
     settings: { timers: { ...room.settings.timers } },
     members: [...room.members]
       .sort((a, b) => a.joinOrder - b.joinOrder)
@@ -39,6 +40,7 @@ export function roomView(
         role: m.role,
         joinOrder: m.joinOrder,
         connected: connectedIds.has(m.id),
+        bot: m.bot !== undefined,
       })),
     selfId,
     paused: playing
@@ -50,12 +52,13 @@ export function roomView(
 export function publicGameMessage(
   game: GameState,
   connectedIds: ReadonlySet<string>,
+  botIds: ReadonlySet<string> = new Set(),
 ): PublicGameMessage {
   return {
     ...toPublicView(game, connectedIds),
     deadlineAt: deadlineOf(game),
     disconnectedPlayerIds: game.seatOrder.filter(
-      (id) => game.players[id]?.status === 'active' && !connectedIds.has(id),
+      (id) => game.players[id]?.status === 'active' && !connectedIds.has(id) && !botIds.has(id),
     ),
   };
 }

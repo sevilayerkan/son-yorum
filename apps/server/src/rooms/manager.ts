@@ -6,7 +6,23 @@ import {
   type ContentCatalog,
   type GameCommand,
   type GameEvent,
+  type GameState,
 } from '@son-yorum/engine';
+import {
+  chooseBotCommand,
+  hashSeed,
+  mulberry32,
+  nextBotId,
+  observeBot,
+  pacedDelay,
+  botNicknames,
+  armBotSlot,
+  cancelBotSlot,
+  botActionIsCurrent,
+  type BotContent,
+  type BotSlot,
+} from '@son-yorum/bots';
+import type { BotSpeed } from '@son-yorum/shared';
 import type {
   Ack,
   ErrorCode,
@@ -55,6 +71,8 @@ export interface ManagerDeps {
   catalog: ContentCatalog;
   now?: () => number;
   seed?: () => number;
+  /** Overrides bot pacing. Production uses the speed bands. */
+  paceBot?: (speed: BotSpeed, deadlineMs: number | null, seed: number) => number;
 }
 
 interface Runtime {
@@ -65,6 +83,10 @@ interface Runtime {
   /** When the last connection left; persisted through rooms.empty_since. */
   pausedAt: number | null;
   timer: ReturnType<typeof setTimeout> | null;
+  botTimer: ReturnType<typeof setTimeout> | null;
+  botToken: number;
+  /** Bots that declined or failed at this version are not asked again until the state changes. */
+  botSkip: { version: number; ids: string[] } | null;
   closed: boolean;
 }
 
@@ -81,10 +103,16 @@ export class RoomManager {
   private readonly loading = new Map<string, Promise<Runtime | null>>();
   private readonly now: () => number;
   private readonly seed: () => number;
+  private readonly content: BotContent;
+  private readonly paceBot: (speed: BotSpeed, deadlineMs: number | null, seed: number) => number;
 
   constructor(private readonly deps: ManagerDeps) {
     this.now = deps.now ?? Date.now;
     this.seed = deps.seed ?? generateSeed;
+    this.content = contentIndex(deps.catalog);
+    this.paceBot =
+      deps.paceBot ??
+      ((speed, deadlineMs, seed) => pacedDelay(speed, mulberry32(seed), deadlineMs));
   }
 
   // ---------------------------------------------------------------- sessions
@@ -111,6 +139,54 @@ export class RoomManager {
       return {
         ack: { ok: true, roomCode: room.code, playerId: memberId, token, role: 'player' },
         session: { roomId: room.id, memberId },
+      };
+    }
+    return { ack: { ok: false, errorCode: 'INTERNAL_ERROR' } };
+  }
+
+  async createSolo(
+    socketId: string,
+    input: {
+      nickname: string;
+      botCount: number;
+      difficulty: logic.SoloBotInput['difficulty'];
+      speed: logic.SoloBotInput['speed'];
+      timers: RoomSnapshot['settings']['timers'];
+    },
+  ): Promise<{ ack: Ack<SessionInfo>; session?: Session }> {
+    const ownerId = generateId();
+    const token = generateToken();
+    const names = botNicknames(input.nickname, input.botCount, mulberry32(this.seed()));
+    const bots = names.map((nickname) => ({
+      id: generateId(),
+      nickname,
+      tokenHash: hashToken(generateToken()),
+      difficulty: input.difficulty,
+      speed: input.speed,
+    }));
+    for (let attempt = 0; attempt < 10; attempt += 1) {
+      const lobby = logic.createSoloRoom({
+        id: generateId(),
+        code: generateRoomCode(),
+        ownerId,
+        nickname: input.nickname,
+        tokenHash: hashToken(token),
+        now: this.now(),
+        timers: input.timers,
+        bots,
+      });
+      if (!(await this.deps.store.insert(lobby))) continue;
+      const runtime = this.register(lobby, false);
+      this.bind(runtime, ownerId, socketId);
+      const started = logic.startGame(lobby, ownerId, this.seed(), this.deps.catalog, this.now());
+      if (!started.ok) {
+        await this.closeRoom(runtime, 'removed');
+        return { ack: { ok: false, errorCode: started.errorCode } };
+      }
+      await this.commit(runtime, started, null);
+      return {
+        ack: { ok: true, roomCode: runtime.room.code, playerId: ownerId, token, role: 'player' },
+        session: { roomId: runtime.room.id, memberId: ownerId },
       };
     }
     return { ack: { ok: false, errorCode: 'INTERNAL_ERROR' } };
@@ -152,7 +228,9 @@ export class RoomManager {
     const runtime = loaded.runtime;
     return this.enqueue(runtime, async () => {
       const found = runtime.room.members.find((m) => tokenMatches(token, m.tokenHash));
-      if (found === undefined) return { ack: { ok: false, errorCode: 'INVALID_TOKEN' } };
+      if (found === undefined || found.bot !== undefined) {
+        return { ack: { ok: false, errorCode: 'INVALID_TOKEN' } };
+      }
       const connectedBefore = this.connectedIds(runtime);
       const wasPaused = this.gamePaused(runtime, connectedBefore);
       const wasAway = runtime.disconnectedAt.has(found.id);
@@ -327,6 +405,8 @@ export class RoomManager {
   private async closeRoom(runtime: Runtime, reason: 'removed' | 'expired'): Promise<void> {
     runtime.closed = true;
     if (runtime.timer) clearTimeout(runtime.timer);
+    runtime.timer = null;
+    this.clearBotTimer(runtime);
     for (const sockets of runtime.sockets.values()) {
       for (const socketId of sockets) this.deps.channel.detach(socketId, reason);
     }
@@ -339,7 +419,28 @@ export class RoomManager {
   // ------------------------------------------------------------- broadcasting
 
   private connectedIds(runtime: Runtime): Set<string> {
-    return new Set([...runtime.sockets.entries()].filter(([, s]) => s.size > 0).map(([id]) => id));
+    const ids = new Set(
+      [...runtime.sockets.entries()].filter(([, sockets]) => sockets.size > 0).map(([id]) => id),
+    );
+    const owner = runtime.room.members.find((member) => member.id === runtime.room.ownerId);
+    const humanOnline =
+      runtime.room.mode === 'single' &&
+      owner !== undefined &&
+      (runtime.sockets.get(runtime.room.ownerId)?.size ?? 0) > 0;
+    if (humanOnline) {
+      for (const member of runtime.room.members) {
+        if (member.bot === undefined) continue;
+        ids.add(member.id);
+        runtime.disconnectedAt.delete(member.id);
+      }
+    }
+    return ids;
+  }
+
+  private botIds(runtime: Runtime): Set<string> {
+    return new Set(
+      runtime.room.members.filter((member) => member.bot !== undefined).map((member) => member.id),
+    );
   }
 
   private sendFullState(runtime: Runtime, memberId: string, socketId: string): void {
@@ -349,7 +450,11 @@ export class RoomManager {
     channel.emit(socketId, 'room:state', roomView(room, memberId, connected));
     const member = room.members.find((m) => m.id === memberId);
     if (room.game === null || member?.role !== 'player') return;
-    channel.emit(socketId, 'game:publicState', publicGameMessage(room.game, connected));
+    channel.emit(
+      socketId,
+      'game:publicState',
+      publicGameMessage(room.game, connected, this.botIds(runtime)),
+    );
     if (room.game.players[memberId]) {
       channel.emit(socketId, 'game:privateState', toPrivateView(room.game, memberId));
     }
@@ -376,7 +481,9 @@ export class RoomManager {
     const room = runtime.room;
     const connected = this.connectedIds(runtime);
     const channel = this.deps.channel;
-    const publicMessage = room.game ? publicGameMessage(room.game, connected) : null;
+    const publicMessage = room.game
+      ? publicGameMessage(room.game, connected, this.botIds(runtime))
+      : null;
     for (const member of room.members) {
       const sockets = runtime.sockets.get(member.id);
       if (sockets === undefined || sockets.size === 0) continue;
@@ -434,6 +541,7 @@ export class RoomManager {
       for (const playerId of game.seatOrder) {
         if (game.players[playerId]?.status !== 'active') continue;
         if (game.lapsedIds.includes(playerId)) continue;
+        if (room.members.find((member) => member.id === playerId)?.bot !== undefined) continue;
         const awayAt = runtime.disconnectedAt.get(playerId);
         if (awayAt === undefined) continue;
         actions.push({ kind: 'lapse', playerId, at: awayAt + grace });
@@ -449,6 +557,7 @@ export class RoomManager {
   private reschedule(runtime: Runtime): void {
     if (runtime.timer) clearTimeout(runtime.timer);
     runtime.timer = null;
+    this.planBot(runtime);
     const now = this.now();
     const { due, nextAt } = this.plan(runtime, now);
     const at = due ? now : nextAt;
@@ -459,6 +568,116 @@ export class RoomManager {
       },
       Math.max(0, at - now) + 5,
     );
+  }
+
+  private clearBotTimer(runtime: Runtime): void {
+    cancelBotSlot(this.botSlot(runtime));
+  }
+
+  private planBot(runtime: Runtime): void {
+    this.clearBotTimer(runtime);
+    if (runtime.closed || runtime.room.mode !== 'single') return;
+    if (roomStatus(runtime.room) !== 'playing' || runtime.room.game === null) return;
+    const connected = this.connectedIds(runtime);
+    if (!connected.has(runtime.room.ownerId) || this.gamePaused(runtime, connected)) return;
+    const game = runtime.room.game;
+    const skipped =
+      runtime.botSkip !== null && runtime.botSkip.version === runtime.room.version
+        ? new Set(runtime.botSkip.ids)
+        : new Set<string>();
+    let actorId: string | null = null;
+    let member: RoomSnapshot['members'][number] | undefined;
+    let command: GameCommand | null = null;
+    for (let guard = 0; guard < 16 && command === null; guard += 1) {
+      actorId = nextBotId(game, this.botIds(runtime), skipped);
+      if (actorId === null) return;
+      member = runtime.room.members.find((item) => item.id === actorId);
+      if (member?.bot === undefined) return;
+      const observation = observeBot(game, actorId, this.content, connected);
+      const seed = hashSeed(`${runtime.room.id}:${String(runtime.room.version)}:${actorId}`);
+      const chosen = chooseBotCommand(observation, member.bot.difficulty, mulberry32(seed));
+      if (chosen === null || chosen.actorId !== actorId) {
+        skipped.add(actorId);
+        runtime.botSkip = { version: runtime.room.version, ids: [...skipped] };
+        command = null;
+        continue;
+      }
+      command = chosen;
+    }
+    if (actorId === null || member?.bot === undefined || command === null) return;
+    const deadline = botDeadlineMs(game, command, this.now());
+    const seed = hashSeed(`${runtime.room.id}:${String(runtime.room.version)}:${actorId}`);
+    const delay = this.paceBot(member.bot.speed, deadline, seed);
+    const ticketVersion = runtime.room.version;
+    const dueId = actorId;
+    armBotSlot(this.botSlot(runtime), delay, (token) => {
+      void this.runBot(runtime, token, ticketVersion, dueId);
+    });
+  }
+
+  private botSlot(runtime: Runtime): BotSlot {
+    return {
+      get token() {
+        return runtime.botToken;
+      },
+      set token(value: number) {
+        runtime.botToken = value;
+      },
+      get timer() {
+        return runtime.botTimer;
+      },
+      set timer(value: ReturnType<typeof setTimeout> | null) {
+        runtime.botTimer = value;
+      },
+    };
+  }
+
+  private async runBot(
+    runtime: Runtime,
+    token: number,
+    ticketVersion: number,
+    ticketActorId: string,
+  ): Promise<void> {
+    if (runtime.closed || runtime.botToken !== token) return;
+    await this.enqueue(runtime, async () => {
+      if (runtime.closed || runtime.botToken !== token) return;
+      runtime.botTimer = null;
+      const game = runtime.room.game;
+      if (game === null || roomStatus(runtime.room) !== 'playing') return;
+      const connected = this.connectedIds(runtime);
+      if (!connected.has(runtime.room.ownerId) || this.gamePaused(runtime, connected)) return;
+      const skipped =
+        runtime.botSkip !== null && runtime.botSkip.version === runtime.room.version
+          ? new Set(runtime.botSkip.ids)
+          : new Set<string>();
+      const actorId = nextBotId(game, this.botIds(runtime), skipped);
+      if (
+        actorId === null ||
+        !botActionIsCurrent(ticketVersion, runtime.room.version, ticketActorId, actorId)
+      ) {
+        this.planBot(runtime);
+        return;
+      }
+      const member = runtime.room.members.find((item) => item.id === actorId);
+      if (member?.bot === undefined) return;
+      const version = runtime.room.version;
+      const observation = observeBot(game, actorId, this.content, connected);
+      const seed = hashSeed(`${runtime.room.id}:${String(version)}:${actorId}`);
+      const command = chooseBotCommand(observation, member.bot.difficulty, mulberry32(seed));
+      if (command === null || command.actorId !== actorId) {
+        runtime.botSkip = { version, ids: [...skipped, actorId] };
+        this.planBot(runtime);
+        return;
+      }
+      if (runtime.room.version !== version) return;
+      const result = logic.gameCommand(runtime.room, command, this.now(), connected);
+      if (!result.ok) {
+        runtime.botSkip = { version, ids: [...skipped, actorId] };
+        this.planBot(runtime);
+        return;
+      }
+      await this.commit(runtime, result, null);
+    });
   }
 
   private async tick(runtime: Runtime): Promise<void> {
@@ -514,6 +733,9 @@ export class RoomManager {
       disconnectedAt: new Map(),
       pausedAt,
       timer: null,
+      botTimer: null,
+      botToken: 0,
+      botSkip: null,
       closed: false,
     };
     if (restored) {
@@ -647,6 +869,8 @@ export class RoomManager {
       if (runtime) {
         runtime.closed = true;
         if (runtime.timer) clearTimeout(runtime.timer);
+        runtime.timer = null;
+        this.clearBotTimer(runtime);
         this.rooms.delete(id);
         this.codeToId.delete(runtime.room.code);
       }
@@ -658,6 +882,8 @@ export class RoomManager {
     await this.deps.store.markAllEmpty(new Date(this.now()));
     for (const runtime of this.rooms.values()) {
       if (runtime.timer) clearTimeout(runtime.timer);
+      runtime.timer = null;
+      this.clearBotTimer(runtime);
       runtime.closed = true;
       await runtime.queue;
     }
@@ -735,4 +961,54 @@ export function toEngineCommand(
     default:
       return null;
   }
+}
+
+function commandClock(command: GameCommand): AwaitKind | null {
+  switch (command.type) {
+    case 'callLast':
+      return 'sonYorum';
+    case 'respondAttack':
+      return 'attack';
+    case 'confirmChoice':
+    case 'cancelChoice':
+      return 'choice';
+    case 'submitKeyboard':
+    case 'saveKeyboard':
+      return 'keyboard';
+    case 'pinDiscard':
+      return 'pin';
+    case 'keepDrawn':
+    case 'playDrawn':
+      return 'drawDecision';
+    case 'playComment':
+    case 'playSpecial':
+    case 'drawCard':
+      return 'turn';
+    default:
+      return null;
+  }
+}
+
+function botDeadlineMs(game: GameState, command: GameCommand, now: number): number | null {
+  const kind = commandClock(command);
+  if (kind === null) return null;
+  const action = awaitedActions(game).find(
+    (item) => item.playerId === command.actorId && item.kind === kind,
+  );
+  if (action === undefined || action.durationMs === null) return null;
+  return action.startedAt + action.durationMs - now;
+}
+
+function contentIndex(catalog: ContentCatalog): BotContent {
+  const texts = new Map<string, { text: string; tags: readonly string[] }>();
+  for (const tweet of catalog.tweets) texts.set(tweet.id, tweet);
+  for (const comment of catalog.comments) texts.set(comment.id, comment);
+  for (const special of catalog.specials) texts.set(special.id, special);
+  return {
+    textOf(contentId: string) {
+      const found = texts.get(contentId);
+      return found === undefined ? null : { text: found.text, tags: found.tags };
+    },
+    comments: catalog.comments.map((comment) => ({ text: comment.text, tags: comment.tags })),
+  };
 }

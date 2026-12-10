@@ -1,6 +1,8 @@
-import type { GameEvent, PrivateGameView } from '@son-yorum/engine';
+import type { GameEvent, PrivateGameView, TimerSettings } from '@son-yorum/engine';
 import type {
   Ack,
+  BotDifficulty,
+  BotSpeed,
   ClientToServerEvents,
   MutationEvent,
   MutationPayload,
@@ -26,6 +28,13 @@ export interface GameApi {
   closed: string | null;
   connected: boolean;
   createRoom: (nickname: string) => Promise<SessionInfo | null>;
+  startSolo: (input: {
+    nickname: string;
+    botCount: number;
+    difficulty: BotDifficulty;
+    speed: BotSpeed;
+    timers: TimerSettings;
+  }) => Promise<SessionInfo | null>;
   joinRoom: (code: string, nickname: string) => Promise<SessionInfo | null>;
   resume: (code: string, token: string) => Promise<boolean>;
   send: <E extends MutationEvent>(event: E, payload: MutationPayload<E>) => Promise<boolean>;
@@ -102,6 +111,22 @@ function remember(next: SessionInfo): void {
 
 async function createRoom(nickname: string): Promise<SessionInfo | null> {
   const ack = await ensureSocket().emitWithAck('room:create', { nickname });
+  if (!ack.ok) {
+    bridge?.setNotice(failMessage(ack));
+    return null;
+  }
+  remember(ack);
+  return ack;
+}
+
+async function startSolo(input: {
+  nickname: string;
+  botCount: number;
+  difficulty: BotDifficulty;
+  speed: BotSpeed;
+  timers: TimerSettings;
+}): Promise<SessionInfo | null> {
+  const ack = await ensureSocket().emitWithAck('room:createSolo', input);
   if (!ack.ok) {
     bridge?.setNotice(failMessage(ack));
     return null;
@@ -199,6 +224,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
     closed,
     connected,
     createRoom,
+    startSolo,
     joinRoom,
     resume,
     send,

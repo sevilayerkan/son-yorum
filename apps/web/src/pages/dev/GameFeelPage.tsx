@@ -96,6 +96,8 @@ function previewSeats(handSize: number, events: readonly VisualEvent[]): SeatCar
       target,
       disconnected: false,
       effect,
+      bot: false,
+      placement: null,
     };
   });
 }

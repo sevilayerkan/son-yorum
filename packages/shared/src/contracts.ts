@@ -34,6 +34,7 @@ export type RoomErrorCode =
   | 'STALE_VERSION'
   | 'UNSUPPORTED_SNAPSHOT'
   | 'UNKNOWN_MEMBER'
+  | 'SOLO_PRIVATE'
   | 'INTERNAL_ERROR';
 
 export type ErrorCode = RoomErrorCode | EngineErrorCode;
@@ -50,6 +51,7 @@ export interface MemberView {
   role: MemberRole;
   joinOrder: number;
   connected: boolean;
+  bot: boolean;
 }
 
 export interface RoomView {
@@ -57,6 +59,7 @@ export interface RoomView {
   version: number;
   status: RoomStatus;
   ownerId: string;
+  mode: 'multiplayer' | 'single';
   settings: { timers: TimerSettings };
   members: MemberView[];
   selfId: string;
@@ -93,6 +96,17 @@ export interface ServerToClientEvents {
 }
 
 export const createRoomSchema = z.strictObject({ nickname: nicknameSchema });
+export const botDifficultySchema = z.enum(['easy', 'normal', 'hard']);
+export const botSpeedSchema = z.enum(['fast', 'normal', 'slow']);
+export type BotDifficulty = z.infer<typeof botDifficultySchema>;
+export type BotSpeed = z.infer<typeof botSpeedSchema>;
+export const createSoloSchema = z.strictObject({
+  nickname: nicknameSchema,
+  botCount: z.number().int().min(1).max(15),
+  difficulty: botDifficultySchema,
+  speed: botSpeedSchema,
+  timers: timerSettingsSchema,
+});
 export const joinRoomSchema = z.strictObject({ code: roomCodeSchema, nickname: nicknameSchema });
 export const resumeRoomSchema = z.strictObject({ code: roomCodeSchema, token: tokenSchema });
 
@@ -166,6 +180,10 @@ export type MutationAck = Ack<{ version: number }>;
 export type ClientToServerEvents = {
   'room:create': (
     payload: z.input<typeof createRoomSchema>,
+    ack: (result: Ack<SessionInfo>) => void,
+  ) => void;
+  'room:createSolo': (
+    payload: z.input<typeof createSoloSchema>,
     ack: (result: Ack<SessionInfo>) => void,
   ) => void;
   'room:join': (

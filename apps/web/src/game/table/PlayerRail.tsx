@@ -11,10 +11,12 @@ export interface SeatCard {
   lastCall: 'called' | 'notCalled' | null;
   self: boolean;
   owner: boolean;
+  bot: boolean;
   turn: boolean;
   target: boolean;
   disconnected: boolean;
   effect: StatusEffectType | null;
+  placement: 'finish' | 'cards' | null;
 }
 
 const EFFECT_LABEL: Record<StatusEffectType, string> = {
@@ -26,6 +28,7 @@ const EFFECT_LABEL: Record<StatusEffectType, string> = {
 function chips(seat: SeatCard, socketDown: boolean): string[] {
   const labels: string[] = [];
   if (seat.self) labels.push('Sen');
+  if (seat.bot) labels.push('Bot');
   if (seat.owner) labels.push('Sahip');
   if (seat.turn) labels.push('Sıra');
   if (seat.target) labels.push('Hedef');
@@ -36,7 +39,11 @@ function chips(seat: SeatCard, socketDown: boolean): string[] {
   if (seat.disconnected || (seat.self && socketDown))
     labels.push(seat.disconnected ? 'Kopuk' : 'Bağlantı yok');
   if (seat.status === 'left') labels.push('Ayrıldı');
-  if (seat.status === 'finished' && seat.rank !== null) labels.push(`${String(seat.rank)}.`);
+  if (seat.status === 'finished' && seat.rank !== null) {
+    labels.push(
+      seat.placement === 'cards' ? `${String(seat.rank)}. · kalan` : `${String(seat.rank)}.`,
+    );
+  }
   if (seat.effect) labels.push(EFFECT_LABEL[seat.effect]);
   return labels;
 }
@@ -96,6 +103,7 @@ export function PlayerRail({
             {ranked.map((seat) => (
               <li key={seat.id}>
                 {seat.rank}. {seat.nickname}
+                {seat.placement === 'cards' ? ' · kalan kart' : ''}
               </li>
             ))}
           </ol>

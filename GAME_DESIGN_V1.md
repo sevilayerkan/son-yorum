@@ -92,6 +92,16 @@ Recycle discard when draw pile insufficient. If still insufficient, generate uni
 ## Technical safeguards
 Server-authoritative state machine, serialized and idempotent commands, reject stale or invalid actions, no private data in unauthorized payloads. Latest connection wins for duplicate tabs. Refresh restores the snapshot. Animation is presentation only and does not affect state, timing, or results. If a target becomes invalid during selection, reselect a valid target or cancel when none remains. Host transfer preserves a pending evaluation.
 
+## Single-player
+
+Approved only for rooms whose match mode is single. Multiplayer ranking, completion, and host transfer are unchanged.
+
+One human is the room owner, the only jury, and the only human participant. External joins are refused. Bots are engine players, not sockets, and never become owner or jury. They act through the same validated commands as a human. Difficulty changes decision quality only. A bot sees its own hand, public table information, and its own legal actions. It does not see other hands, unrevealed submissions, private drafts, deck order, or hidden random outcomes.
+
+The match ends as soon as the human legally empties their hand, even while bots still hold cards. Bots who already finished keep those placements. The human receives the next natural finish placement. Each still-active bot is then placed by ascending hand size. Equal hand sizes share one placement, and the next different size skips to the following rank. Those placements are marked as remaining-card placements. They are not described as natural finishes. Pending bot actions, timers, attacks, and choices stop. No penalty or draw is applied after this ending. If only one active competitor remains, the existing automatic finish still applies, including when that competitor is the human and still holds cards.
+
+While the human's connection is down, single-player progression pauses and bot actions do not run. Reconnect restores the same snapshot and remaining deadlines. Rematch keeps the human nickname, bot count, difficulty, speed, and timer settings, and deals a new match with the existing catalog sampling rules.
+
 ## V2 backlog (not V1)
 Confirmed: series with cumulative scoring/ranking; anonymous judging; configurable deck composition; configurable initial hand size. Suggested but not explicitly approved: disable individual special types. No V2 implementation during V1 refactor.
 

@@ -1,5 +1,33 @@
 # Son Yorum! proje durum raporu
 
+## Tek oyunculu mod (10 Aralık 2026)
+
+Ana sayfadaki çok oyunculu girişler duruyor. Altlarına “Tek oyunculu / Botlara karşı oyna.” eklendi. Ayar ekranı takma ad, 1–15 bot (varsayılan 2), Kolay / Normal / Zor (varsayılan Normal), Hızlı / Normal / Yavaş (varsayılan Normal) ve mevcut süre alanlarını içerir. Başlatma düğmesi “Oyunu başlat”tır. Bot adları sabit bir Türkçe havuzdan, insanın adıyla çakışmadan seçilir. Koltukta kısa bir “Bot” çipi vardır.
+
+Bot kararı `@son-yorum/bots` paketindedir. Motor, soket, arayüz, kalıcılık ve zamanlayıcıdan ayrıdır. Sunucu her bot komutunu insan komutuyla aynı `reduce` yolundan geçirir. Botun soketi yoktur. Oda tek oyunculudur; dışarıdan katılım `SOLO_PRIVATE` ile reddedilir. Bot oda sahibi olamaz. Çok oyunculu lobiye bot ekleme bu turda yoktur.
+
+Bot yalnız şunları görür: kendi eli, açık oyuncu bilgisi, açık kart sayıları, güncel tweet, açık atık bilgisi, açık durumlar, saldırı zinciri, açılmış yorumlar, açık oyun geçmişi ve kendi yasal eylemleri. Başka el, kilitlenmemiş yorum, başkasının klavye taslağı, deste sırası ve gizli rastgele sonuç gözleme girmez. Zorluk bilgiyi veya deste dağıtımını değiştirmez. Yorum puanı Türkçe sadeleştirme, kelime kesişimi ve mevcut etiketlerdir. Bu bir espri anlayışı değildir. Dış yapay zeka servisi yoktur.
+
+Kolay, yasal yorumlar arasından rastgele seçer, özel kartı seyrek dener, Son Yorum’u sık kaçırır ve savunmayı kararsız kullanır. Normal, tweete yakın yorumu öne alır; özel kartı el ve masa durumuna göre, saldırıyı daha az kartı olan rakibe karşı kullanır. Zor, saldırı riskini, açık el sayılarını, durum etkilerini, el değişimini, Retweet’in o anki kopyasını ve bitirme fırsatını puanlar. Son Yorum’u çağırır ve uygun ihbarı yapar. On yedi özel kartın hepsi mevcut motor kurallarıyla oynanır. Klavye metni katalogdaki bir yorumdan kırpılır; desteye kart eklenmez veya çıkarılmaz.
+
+Hız bantları: Hızlı 250–500 ms, Normal 600–1200 ms, Yavaş 1200–2000 ms. Oda başına tek zamanlayıcı vardır. Eski bilet, biten maç, kapanan oda ve insanın kopması bekleyen bot eylemini düşürür. İnsan kopunca ilerleme durur; durum ve kalan süreler kalır. İnsan dönünce oyun sürer. Botlar kopuk insan sayılmaz.
+
+İnsan her zaman oda sahibi ve jüridir. Kazananı, kendi yorumu dahil, kendisi seçer. Bot değerlendirmede komut üretmez. Jüri bir bota geçmez.
+
+Tek oyunculuya özel bitiş: insan elini yasal olarak boşaltınca maç hemen biter. Daha önce biten botların dereceleri durur. İnsanın derecesi doğal bitiştir. Kalan botlar artan el sayısına göre sıralanır; eşit eller aynı dereceyi paylaşır ve bu dereceler `cards` olarak işaretlenir. Oynanmamış son kart varmış gibi yazılmaz. Bekleyen bot eylemi, süre, saldırı ve seçim kapanır. Maç bittikten sonra ceza veya çekiş uygulanmaz. Tek rakip kalınca mevcut otomatik bitiş durur. Çok oyunculu sıralama değişmedi.
+
+Rövanş aynı takma adı, bot sayısını, zorluğu, hızı ve süreleri tutar. Eller, desteler, sıralama, yön, Retweet hafızası, durumlar, seçimler, saldırılar, Son Yorum olayları ve bot zamanlayıcısı sıfırlanır. Yorum destesi katalog kuralıyla yeniden örneklenir.
+
+100 tohumlu simülasyon, her biri 25 maç olmak üzere 1, 2, 7 ve 15 botla, eylem sınırı 1500, hepsi bitti. Yasadışı komut, kart korunumu bozulması, kilitlenme veya düşen tohum yok. Jüri yalnız test sürücüsündedir; üretim jürisi otomatik değildir.
+
+Tarayıcı, `http://localhost:5173`, oda `BZZFRA`. Ada, 1 bot, Normal, Hızlı. Bot Gökçe “Bot” çipi ile göründü. Ada bir yorum kilitledi. Gökçe yorumunu Başa sabitle ile kilitledi. İki “Bu yorum kazansın” çıktı. Ada kendi yorumunu seçti. Gökçe bir kart çekti. Tur 2 açıldı. Yenileme aynı eli, turu ve olayları geri getirdi. “Ayrıl” onay istedi; “Vazgeç” masayı kapamadı. 360 px genişlikte araçlar, tweet, desteler ve iki koltuk sığıyor. El yelpazesinin 360 px karesi bu turda ayrıca doğrulanmadı. Çok oyunculu oda `878B38` açıldı: 1/16, bot yok.
+
+Tarayıcıda kurulmayanlar: saldırı yanıtı, Başa sabitle dışındaki özel kartlar, insanın eli bitirmesi, sonuç sıralaması, rövanş, ses, kalıcı ayrılma ve 360 px el yelpazesi. Kopma sırasında ilerlemenin durması sunucu testindedir.
+
+Beş kapı geçti. Testler 36 dosya, 221 test. Motor 51 (7), içerik 7 (1), ortak 10 (2), bot 8 (1), web 101 (17), sunucu 44 (8). Derleme `index-tCXZmz73.js` 559.78 kB (gzip 168.00 kB) ve `index-BgTVqzdi.css` 32.77 kB (gzip 7.30 kB). Parça uyarısı duruyor. Sunucu `dist/index.js` 258.33 kB. Katalog ve çok oyunculu bitiş kuralı değişmedi.
+
+Değişen ve eklenen yerler: `packages/bots`, `packages/engine` tek oyunculu bitiş, `packages/shared` sözleşmesi, `apps/server` oda ve zamanlayıcı, `apps/web` ana sayfa, `/solo`, masa çipi ve ayrılma onayı, `pnpm-lock.yaml`.
+
 ## Oyun hissi laboratuvarı (10 Aralık 2026)
 
 Geliştirme sayfası `/dev/game-feel`. Üç oyunculu yerel masa, üretim bileşenlerini kullanır: `DealLayer`, `DrawFlightOverlay`, `RevealBoard`, `PlayerRail`, `TweetPost`, `Piles`, `PlayingCard`, `planTableVisuals`, `planDeal`, `reportVisual`, `soundsToPlay` ve `playCue`. Ses laboratuvarındaki `useSoundBench` burada da durur. Rota `import.meta.env.DEV` içinde tembel yüklenir ve `GameProvider` dışındadır. Site menüsünde bağlantı yoktur.
