@@ -1,17 +1,18 @@
 import type { TimerSettings } from '@son-yorum/engine';
 import { useState } from 'react';
-import { Link } from 'react-router';
-import { TimerFields } from '../game/TimerFields';
+import { timerLabel, TimerFields } from '../game/TimerFields';
 import { useGame } from '../game/GameContext';
+import { SiteLayout } from '../site/SiteLayout';
 
 export function LobbyPage() {
   const { room, notice, send, clearNotice } = useGame();
   const [timers, setTimers] = useState<TimerSettings | null>(null);
+  const [copied, setCopied] = useState(false);
   if (room === null) return null;
   const settings = timers ?? room.settings.timers;
   const me = room.selfId;
   const isOwner = room.ownerId === me;
-  const players = room.members.filter((m) => m.role === 'player');
+  const players = room.members.filter((member) => member.role === 'player');
 
   const saveTimers = (next: TimerSettings): void => {
     setTimers(next);
@@ -19,71 +20,107 @@ export function LobbyPage() {
     void send('room:updateSettings', { timers: next });
   };
 
+  const copyLink = (): void => {
+    const link = `${window.location.origin}/join?code=${room.code}`;
+    void navigator.clipboard.writeText(link).then(
+      () => {
+        setCopied(true);
+      },
+      () => {
+        setCopied(false);
+      },
+    );
+  };
+
   return (
-    <main className="mx-auto flex min-h-screen max-w-3xl flex-col gap-6 px-4 py-8">
-      <header className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <p className="text-sm text-accent">SON YORUM!</p>
-          <h1 className="text-3xl font-bold tracking-wider">{room.code}</h1>
+    <SiteLayout>
+      <main className="mx-auto flex w-full max-w-3xl flex-col gap-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h1 className="text-2xl font-bold">Bekleme odası</h1>
+          <button className="btn-ghost" type="button" onClick={() => void send('room:leave', {})}>
+            Ayrıl
+          </button>
         </div>
-        <button
-          className="btn-ghost"
-          type="button"
-          onClick={() => {
-            const link = `${window.location.origin}/join?code=${room.code}`;
-            void navigator.clipboard.writeText(link);
-          }}
-        >
-          Davet linkini kopyala
-        </button>
-      </header>
 
-      {notice ? <p className="text-sm text-warning">{notice}</p> : null}
+        {notice ? <p className="text-sm text-warning">{notice}</p> : null}
 
-      <section className="rounded-2xl border border-border p-4">
-        <h2 className="mb-3 font-semibold">Oyuncular ({players.length}/16)</h2>
-        <ul className="flex flex-col gap-2">
-          {room.members.map((member) => (
-            <li key={member.id} className="flex items-center justify-between gap-3 text-sm">
-              <span>
-                {member.nickname}
-                {member.bot ? ' · bot' : ''}
-                {member.id === room.ownerId ? ' · sahip' : ''}
-                {member.id === me ? ' · sen' : ''}
-                {member.role === 'pending' ? ' · onay bekliyor' : ''}
-                {member.connected ? '' : ' · kopuk'}
-              </span>
-              {isOwner && member.role === 'pending' ? (
-                <span className="flex gap-2">
-                  <button
-                    className="btn-primary px-3 py-1"
-                    type="button"
-                    onClick={() => void send('room:approve', { playerId: member.id })}
-                  >
-                    Onayla
-                  </button>
-                  <button
-                    className="btn-ghost px-3 py-1"
-                    type="button"
-                    onClick={() => void send('room:reject', { playerId: member.id })}
-                  >
-                    Reddet
-                  </button>
-                </span>
-              ) : null}
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      {isOwner ? (
-        <section className="rounded-2xl border border-border p-4">
-          <h2 className="mb-3 font-semibold">Süreler</h2>
-          <TimerFields value={settings} onChange={saveTimers} />
+        <section className="flex flex-col items-center gap-3 rounded-2xl border border-border bg-surface p-5 text-center">
+          <p className="text-[11px] font-extrabold tracking-[0.18em] text-accent">ODA KODU</p>
+          <p className="text-4xl font-bold tracking-widest">{room.code}</p>
+          <button className="btn-quiet" type="button" onClick={copyLink}>
+            Davet linkini kopyala
+          </button>
+          {copied ? (
+            <p className="text-sm text-muted" role="status">
+              Davet linki kopyalandı.
+            </p>
+          ) : null}
         </section>
-      ) : null}
 
-      <div className="flex flex-wrap gap-3">
+        <div className="grid gap-4 md:grid-cols-2">
+          <section className="rounded-2xl border border-border bg-surface p-4">
+            <h2 className="mb-3 font-semibold">Oyuncular · {players.length}/16</h2>
+            <ul className="flex flex-col gap-2">
+              {room.members.map((member) => (
+                <li
+                  key={member.id}
+                  className="flex flex-wrap items-center justify-between gap-2 border-b border-border py-2 text-sm last:border-b-0"
+                >
+                  <span>
+                    <span className="font-semibold">{member.nickname}</span>
+                    <span className="text-muted">
+                      {member.id === room.ownerId ? ' · Oda sahibi' : ''}
+                      {member.id === me ? ' · Sen' : ''}
+                      {member.bot ? ' · Bot' : ''}
+                      {member.role === 'pending' ? ' · Onay bekliyor' : ''}
+                      {member.connected ? ' · Bağlı' : ' · Kopuk'}
+                    </span>
+                  </span>
+                  {isOwner && member.role === 'pending' ? (
+                    <span className="flex gap-2">
+                      <button
+                        className="btn-primary px-3"
+                        type="button"
+                        onClick={() => void send('room:approve', { playerId: member.id })}
+                      >
+                        Onayla
+                      </button>
+                      <button
+                        className="btn-ghost px-3"
+                        type="button"
+                        onClick={() => void send('room:reject', { playerId: member.id })}
+                      >
+                        Reddet
+                      </button>
+                    </span>
+                  ) : null}
+                </li>
+              ))}
+            </ul>
+          </section>
+
+          <section className="rounded-2xl border border-border bg-surface p-4">
+            <h2 className="mb-3 font-semibold">Oyun ayarları</h2>
+            {isOwner ? (
+              <details className="rounded-xl border border-border px-3">
+                <summary className="cursor-pointer py-3 text-sm font-semibold">Süreler</summary>
+                <div className="pb-3">
+                  <TimerFields value={settings} onChange={saveTimers} />
+                </div>
+              </details>
+            ) : (
+              <ul className="flex flex-col gap-2 text-sm text-muted">
+                <li>Normal sıra: {timerLabel(settings.normalTurnMs)}</li>
+                <li>Saldırı yanıtı: {timerLabel(settings.reactionMs)}</li>
+                <li>Değerlendirme: {timerLabel(settings.evaluationMs)}</li>
+              </ul>
+            )}
+            <p className="mt-3 text-sm text-muted">
+              Destede 17 çeşit özel kart vardır. Başlangıç eli 5 yorum ve 1 özel karttır.
+            </p>
+          </section>
+        </div>
+
         {isOwner ? (
           <button className="btn-primary" type="button" onClick={() => void send('game:start', {})}>
             Oyunu başlat
@@ -91,13 +128,7 @@ export function LobbyPage() {
         ) : (
           <p className="text-sm text-muted">Oda sahibi başlatınca oyun açılır.</p>
         )}
-        <button className="btn-ghost" type="button" onClick={() => void send('room:leave', {})}>
-          Ayrıl
-        </button>
-        <Link to="/" className="btn-ghost">
-          Ana sayfa
-        </Link>
-      </div>
-    </main>
+      </main>
+    </SiteLayout>
   );
 }

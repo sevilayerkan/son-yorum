@@ -19,7 +19,8 @@ export const READABLE_STEP_PX = 128;
 export const NARROW_HAND_PX = 768;
 
 export const WINNER_CONTROL_CLASS = 'btn-play relative z-10 mt-2 px-3 py-1';
-export const EVALUATION_CLASS = 'evaluation-board relative z-10 grid gap-3 sm:grid-cols-2';
+export const EVALUATION_CLASS =
+  'evaluation-board relative z-10 grid min-w-0 gap-3 sm:grid-cols-2 xl:grid-cols-3';
 export const HAND_DOCK_CLASS =
   'hand-dock order-4 min-h-0 min-w-0 border-t border-border bg-surface p-3';
 

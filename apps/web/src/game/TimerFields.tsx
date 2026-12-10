@@ -13,6 +13,13 @@ const TIMER_FIELDS: { key: keyof TimerSettings; label: string }[] = [
   { key: 'evaluationMs', label: 'Değerlendirme' },
 ];
 
+export function timerLabel(value: number | null): string {
+  const match = PRESETS.find((preset) => preset.value === value);
+  if (match) return match.label;
+  if (value === null) return 'Sınırsız';
+  return `${String(Math.round(value / 1000))} sn`;
+}
+
 export function TimerFields({
   value,
   onChange,

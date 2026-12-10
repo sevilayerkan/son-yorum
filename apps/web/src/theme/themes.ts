@@ -1,6 +1,13 @@
 import type { PrefStorage } from '../game/table/prefs';
 
-export const THEME_IDS = ['midnight', 'emerald', 'social', 'retro', 'after-hours'] as const;
+export const THEME_IDS = [
+  'midnight',
+  'emerald',
+  'social',
+  'retro',
+  'after-hours',
+  'christmas',
+] as const;
 
 export type ThemeId = (typeof THEME_IDS)[number];
 
@@ -44,6 +51,13 @@ export const THEMES: readonly ThemeChoice[] = [
     background: '#21191b',
     surface: '#36282a',
     accent: '#e88e70',
+  },
+  {
+    id: 'christmas',
+    label: 'Yılbaşı',
+    background: '#14291e',
+    surface: '#234132',
+    accent: '#e6c47b',
   },
 ];
 

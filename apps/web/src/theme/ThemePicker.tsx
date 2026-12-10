@@ -17,6 +17,23 @@ function browserStorage(): PrefStorage | null {
   }
 }
 
+/** Keeps the saved theme on the document when the picker is closed. */
+export function ThemeSync() {
+  useEffect(() => {
+    const sync = (): void => {
+      applyTheme(document.documentElement, readTheme(browserStorage()));
+    };
+    sync();
+    window.addEventListener(THEME_CHANGE_EVENT, sync);
+    window.addEventListener('storage', sync);
+    return () => {
+      window.removeEventListener(THEME_CHANGE_EVENT, sync);
+      window.removeEventListener('storage', sync);
+    };
+  }, []);
+  return null;
+}
+
 export function ThemePicker({ variant = 'stack' }: { variant?: 'stack' | 'row' }) {
   const labelId = useId();
   const [theme, setTheme] = useState<ThemeId>(() => readTheme(browserStorage()));

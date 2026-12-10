@@ -1,54 +1,124 @@
-import type { ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, NavLink } from 'react-router';
+import { SettingsButton } from '../theme/SettingsButton';
 
 const NAV = [
-  { to: '/rules', label: 'Kurallar' },
+  { to: '/rules', label: 'Nasıl oynanır?' },
   { to: '/cards', label: 'Kartlar' },
   { to: '/faq', label: 'SSS' },
 ] as const;
 
 const FOOTER = [
-  ...NAV,
+  { to: '/rules', label: 'Kurallar' },
+  { to: '/cards', label: 'Kartlar' },
+  { to: '/faq', label: 'SSS' },
   { to: '/about', label: 'Hakkında' },
   { to: '/contact', label: 'İletişim' },
   { to: '/privacy', label: 'Gizlilik' },
-  { to: '/terms', label: 'Koşullar' },
+  { to: '/terms', label: 'Kullanım koşulları' },
   { to: '/changelog', label: 'Sürüm notları' },
 ] as const;
 
 export function SiteLayout({ children }: { children: ReactNode }) {
+  const [compact, setCompact] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const media = window.matchMedia('(max-width: 720px)');
+    const apply = (): void => {
+      setCompact(media.matches);
+      if (!media.matches) setMenuOpen(false);
+    };
+    apply();
+    media.addEventListener('change', apply);
+    return () => {
+      media.removeEventListener('change', apply);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onKey = (event: KeyboardEvent): void => {
+      if (event.key === 'Escape') setMenuOpen(false);
+    };
+    const onPointer = (event: PointerEvent): void => {
+      const target = event.target;
+      if (!(target instanceof Node)) return;
+      if (menuRef.current?.contains(target)) return;
+      setMenuOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    document.addEventListener('pointerdown', onPointer);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      document.removeEventListener('pointerdown', onPointer);
+    };
+  }, [menuOpen]);
+
+  const links = NAV.map((item) => (
+    <NavLink
+      key={item.to}
+      to={item.to}
+      className={({ isActive }) =>
+        `text-sm ${isActive ? 'font-semibold text-ink' : 'text-muted hover:text-ink'}`
+      }
+      onClick={() => {
+        setMenuOpen(false);
+      }}
+    >
+      {item.label}
+    </NavLink>
+  ));
+
   return (
-    <div className="flex min-h-screen flex-col">
+    <div className="flex min-h-screen min-w-0 flex-col">
       <a
         href="#icerik"
-        className="sr-only focus:not-sr-only focus:absolute focus:top-3 focus:left-3 focus:z-10 focus:rounded-lg focus:bg-accent focus:px-3 focus:py-2 focus:text-table"
+        className="sr-only focus:not-sr-only focus:absolute focus:top-3 focus:left-3 focus:z-50 focus:rounded-lg focus:bg-accent focus:px-3 focus:py-2 focus:text-table"
       >
         İçeriğe geç
       </a>
-      <header className="border-b border-border">
-        <div className="mx-auto flex max-w-3xl flex-wrap items-center justify-between gap-3 px-6 py-4">
-          <Link to="/" className="font-semibold tracking-widest text-accent">
-            SON YORUM!
+      <header className="site-header min-w-0 border-b border-border">
+        <div className="mx-auto flex w-full max-w-[70rem] items-center justify-between gap-2 px-3 py-3 sm:px-6">
+          <Link to="/" className="shrink-0 text-lg font-black tracking-tight sm:text-xl">
+            SON YORUM<span className="text-accent">!</span>
           </Link>
-          <nav className="flex flex-wrap gap-4 text-sm" aria-label="Site">
-            {NAV.map((item) => (
-              <NavLink
-                key={item.to}
-                to={item.to}
-                className={({ isActive }) => (isActive ? 'text-ink' : 'text-muted hover:text-ink')}
-              >
-                {item.label}
-              </NavLink>
-            ))}
+          <nav className="flex min-w-0 items-center gap-2 sm:gap-5" aria-label="Site">
+            {compact ? (
+              <div className="relative" ref={menuRef}>
+                <button
+                  className="btn-quiet min-h-11 px-2.5 text-sm"
+                  type="button"
+                  aria-expanded={menuOpen}
+                  onClick={() => {
+                    setMenuOpen((current) => !current);
+                  }}
+                >
+                  Menü
+                </button>
+                {menuOpen ? (
+                  <div className="absolute right-0 z-30 mt-2 flex w-44 flex-col gap-2 rounded-xl border border-border bg-dialog p-3 shadow-lg">
+                    {links}
+                  </div>
+                ) : null}
+              </div>
+            ) : (
+              links
+            )}
+            <SettingsButton />
           </nav>
         </div>
       </header>
-      <div id="icerik" className="mx-auto w-full max-w-3xl flex-1 px-6 py-10">
+      <div
+        id="icerik"
+        className="site-main mx-auto w-full min-w-0 max-w-[70rem] flex-1 px-3 py-6 sm:px-6"
+      >
         {children}
       </div>
-      <footer className="border-t border-border">
+      <footer className="site-footer border-t border-border">
         <nav
-          className="mx-auto flex max-w-3xl flex-wrap gap-x-4 gap-y-2 px-6 py-6 text-sm text-muted"
+          className="mx-auto flex w-full max-w-[70rem] flex-wrap justify-center gap-x-4 gap-y-2 px-4 py-5 text-xs text-muted"
           aria-label="Alt"
         >
           {FOOTER.map((item) => (
@@ -64,9 +134,9 @@ export function SiteLayout({ children }: { children: ReactNode }) {
 
 export function PageTitle({ title, lede }: { title: string; lede?: string }) {
   return (
-    <header className="mb-8">
-      <h1 className="text-3xl font-bold">{title}</h1>
-      {lede ? <p className="mt-3 text-muted">{lede}</p> : null}
+    <header className="mb-6">
+      <h1 className="text-3xl font-bold tracking-tight">{title}</h1>
+      {lede ? <p className="mt-2 max-w-2xl text-muted">{lede}</p> : null}
     </header>
   );
 }

@@ -58,6 +58,17 @@
   --sy-warning: #f2c1ba;
 }
 
+[data-theme='christmas'] {
+  color-scheme: dark;
+  --sy-bg: #14291e;
+  --sy-surface: #234132;
+  --sy-accent: #e6c47b;
+  --sy-text: #fff5e2;
+  --sy-muted: #c4d3c4;
+  --sy-line: #45634d;
+  --sy-warning: #f2c1ba;
+}
+
 :root {
   --sy-elevated: color-mix(in srgb, var(--sy-surface) 84%, var(--sy-text));
   --sy-hover: color-mix(in srgb, var(--sy-surface) 72%, var(--sy-text));
@@ -100,19 +111,19 @@
 }
 
 @utility btn-primary {
-  @apply inline-flex items-center justify-center rounded-xl bg-accent px-4 py-2 font-semibold text-table hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-50;
+  @apply inline-flex min-h-11 items-center justify-center rounded-xl bg-accent px-4 py-2 font-semibold text-table hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-50;
 }
 
 @utility btn-ghost {
-  @apply inline-flex items-center justify-center rounded-xl border border-border px-4 py-2 font-semibold text-ink hover:bg-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-50;
+  @apply inline-flex min-h-11 items-center justify-center rounded-xl border border-border px-4 py-2 font-semibold text-ink hover:bg-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-50;
 }
 
 @utility btn-play {
-  @apply inline-flex items-center justify-center rounded-xl bg-accent px-4 py-2 font-semibold text-table hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-50;
+  @apply inline-flex min-h-11 items-center justify-center rounded-xl bg-accent px-4 py-2 font-semibold text-table hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-50;
 }
 
 @utility btn-quiet {
-  @apply inline-flex items-center justify-center rounded-xl border border-border bg-elevated px-4 py-2 font-semibold text-ink hover:bg-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-50;
+  @apply inline-flex min-h-11 items-center justify-center rounded-xl border border-border bg-elevated px-4 py-2 font-semibold text-ink hover:bg-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-50;
 }
 
 @utility field {
@@ -172,7 +183,26 @@
 }
 
 .player-rail {
-  max-height: 9.5rem;
+  position: relative;
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  flex: none;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  gap: 0.5rem;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  padding: 0.25rem 0.25rem 0.5rem;
+  scroll-padding-inline: 0.5rem;
+}
+
+.player-rail::before,
+.player-rail::after {
+  content: '';
+  flex: 1 0 0;
 }
 
 .hand-dock {
@@ -199,10 +229,15 @@
   margin-left: calc(var(--hand-step, 9.5rem) - 9rem);
 }
 
-@media (min-width: 64rem) {
-  .player-rail {
-    max-height: none;
-  }
+.site-header,
+.site-footer {
+  position: relative;
+  z-index: 5;
+}
+
+.site-main {
+  position: relative;
+  z-index: 1;
 }
 
 .card-tooltip {
@@ -574,5 +609,181 @@ input[type='range'] {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+  }
+}
+
+select.field {
+  appearance: none;
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--sy-muted) 50%),
+    linear-gradient(135deg, var(--sy-muted) 50%, transparent 50%);
+  background-position:
+    calc(100% - 1.15rem) 55%,
+    calc(100% - 0.8rem) 55%;
+  background-size:
+    0.35rem 0.35rem,
+    0.35rem 0.35rem;
+  background-repeat: no-repeat;
+  padding-right: 2rem;
+}
+
+input[type='checkbox'] {
+  width: 1.15rem;
+  height: 1.15rem;
+}
+
+dialog {
+  border-radius: 1rem;
+}
+
+@media (max-width: 40rem) {
+  dialog {
+    width: 100%;
+    max-width: none;
+    margin: auto 0 0;
+    border-radius: 1.125rem 1.125rem 0 0;
+  }
+}
+
+.evaluation-card .reveal-inner {
+  height: auto;
+  min-height: 11rem;
+}
+
+.evaluation-card .reveal-front {
+  position: relative;
+  inset: auto;
+  min-height: 11rem;
+  height: auto;
+}
+
+[data-decor='on'] [data-draw-pile]::after,
+[data-decor='on'] .festive-hat::after {
+  content: '';
+  position: absolute;
+  z-index: 20;
+  width: 2.7rem;
+  height: 2.2rem;
+  top: -1.15rem;
+  right: -0.35rem;
+  background: url('/hat.svg') center / contain no-repeat;
+  transform: rotate(12deg);
+  pointer-events: none;
+}
+
+html[data-lights='on'] .site-header {
+  padding-top: 2.25rem;
+}
+
+html[data-lights='on'] .table-shell {
+  padding-top: 2.25rem;
+}
+
+.season-lights,
+.season-snow,
+.season-ornaments,
+.festive-burst {
+  position: fixed;
+  pointer-events: none;
+}
+
+.season-lights {
+  z-index: 30;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 42px;
+  overflow: hidden;
+}
+
+.season-lights svg {
+  display: block;
+  width: 100%;
+  height: 42px;
+}
+
+.season-snow {
+  z-index: 25;
+  inset: 0;
+  overflow: hidden;
+}
+
+.season-snow i {
+  position: absolute;
+  top: -12px;
+  color: #fff;
+  font-style: normal;
+  opacity: 0.65;
+  animation-name: season-fall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
+.season-snow.is-static i,
+html[data-motion='off'] .season-snow i {
+  animation: none;
+  top: var(--static);
+}
+
+@keyframes season-fall {
+  to {
+    transform: translateY(105vh);
+  }
+}
+
+.season-ornament {
+  display: none;
+}
+
+@media (min-width: 80rem) {
+  .season-ornament {
+    position: fixed;
+    z-index: 2;
+    display: block;
+    width: 84px;
+    height: auto;
+  }
+
+  .season-tree {
+    bottom: 5.5rem;
+    left: 10px;
+  }
+
+  .season-santa {
+    right: 10px;
+    bottom: 5rem;
+    width: 78px;
+  }
+}
+
+.festive-burst {
+  z-index: 35;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 32vh;
+  overflow: hidden;
+}
+
+.festive-burst i {
+  position: absolute;
+  top: 0;
+  width: 8px;
+  height: 12px;
+  border-radius: 2px 2px 6px 6px;
+  animation: season-fall 1.4s ease-in forwards;
+}
+
+html[data-motion='off'] .festive-burst i,
+.season-snow.is-static ~ .festive-burst i {
+  animation: none;
+  top: 18%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .season-snow i,
+  .festive-burst i {
+    animation: none;
+    top: var(--static, 18%);
   }
 }

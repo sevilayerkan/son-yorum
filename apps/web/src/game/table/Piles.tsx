@@ -69,16 +69,20 @@ export function Piles({
   submitCount?: number | undefined;
 }) {
   return (
-    <div className="flex w-full min-w-0 items-end justify-center gap-2 overflow-visible px-2 pt-2 sm:gap-8 sm:px-4">
+    <div className="flex w-full min-w-0 items-end justify-center gap-2 overflow-visible px-2 pt-6 sm:gap-8 sm:px-4">
       <div className="flex flex-col items-center gap-1">
         <Stack count={drawCount} pileRef={drawPileRef} marker />
-        <span className="text-xs text-muted">Çekme</span>
+        <span className="text-xs text-muted">Çekme · {drawCount}</span>
       </div>
-      <div className="pointer-events-none flex flex-col items-center gap-1" aria-hidden="true">
+      <div className="flex flex-col items-center gap-1">
         <div ref={submitRef} className="relative h-32 w-24 overflow-visible">
-          {submitCount > 0 ? <Stack count={submitCount} /> : null}
+          {submitCount > 0 ? (
+            <Stack count={submitCount} />
+          ) : (
+            <div className="h-28 w-20 rounded-xl border border-dashed border-border" />
+          )}
         </div>
-        <span className="invisible text-xs">Atık</span>
+        <span className="text-xs text-muted">Yorumlar · {submitCount}</span>
       </div>
       <div className="flex flex-col items-center gap-1">
         <Stack count={discardCount} pileRef={discardPileRef}>
@@ -95,7 +99,7 @@ export function Piles({
           ) : null}
         </Stack>
         <span className="text-xs text-muted">
-          {lastEffect !== null && discardCount > 0 ? 'Son açık kart' : 'Atık'}
+          {lastEffect !== null && discardCount > 0 ? 'Son açık kart' : 'Atık'} · {discardCount}
         </span>
       </div>
     </div>

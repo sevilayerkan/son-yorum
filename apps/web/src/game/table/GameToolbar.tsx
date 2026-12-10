@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type Ref } from 'react';
 import { createPortal } from 'react-dom';
 import { ThemePicker } from '../../theme/ThemePicker';
+import { SeasonalToggles } from '../../theme/SeasonalToggles';
 import type { TooltipBox } from './cardTooltip';
 import {
   placeSettingsPopover,
@@ -312,6 +313,7 @@ export function GameToolbar({
                 />
               </label>
               <div className="mt-1 border-t border-border pt-2">
+                <SeasonalToggles />
                 <ThemePicker />
               </div>
             </div>

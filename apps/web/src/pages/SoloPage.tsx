@@ -1,9 +1,10 @@
 import type { TimerSettings } from '@son-yorum/engine';
 import type { BotDifficulty, BotSpeed } from '@son-yorum/shared';
 import { useState, type SubmitEvent } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { useNavigate } from 'react-router';
 import { TimerFields } from '../game/TimerFields';
 import { useGame } from '../game/GameContext';
+import { FormFrame } from '../site/FormFrame';
 
 const UNLIMITED: TimerSettings = {
   normalTurnMs: null,
@@ -44,16 +45,9 @@ export function SoloPage() {
   };
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center gap-6 px-6 py-10">
-      <Link to="/" className="text-sm text-muted">
-        ← Ana sayfa
-      </Link>
-      <div>
-        <h1 className="text-3xl font-bold">Tek oyunculu</h1>
-        <p className="mt-2 text-muted">Botlara karşı oyna.</p>
-      </div>
+    <FormFrame title="Tek oyunculu" lede="Botlara karşı oyna.">
       <form onSubmit={submit} className="flex flex-col gap-4">
-        <label className="flex flex-col gap-1 text-sm text-muted" htmlFor="nickname">
+        <label className="flex flex-col gap-1 text-sm font-semibold" htmlFor="nickname">
           Takma ad
           <input
             id="nickname"
@@ -66,7 +60,7 @@ export function SoloPage() {
             }}
           />
         </label>
-        <label className="flex flex-col gap-1 text-sm text-muted" htmlFor="bot-count">
+        <label className="flex flex-col gap-1 text-sm font-semibold" htmlFor="bot-count">
           Bot sayısı
           <select
             id="bot-count"
@@ -97,16 +91,18 @@ export function SoloPage() {
           options={SPEEDS}
           onChange={setSpeed}
         />
-        <fieldset className="flex flex-col gap-2">
-          <legend className="text-sm text-muted">Süreler</legend>
-          <TimerFields value={timers} onChange={setTimers} />
-        </fieldset>
+        <details className="rounded-xl border border-border px-3">
+          <summary className="cursor-pointer py-3 text-sm font-semibold">Süreler</summary>
+          <div className="pb-3">
+            <TimerFields value={timers} onChange={setTimers} />
+          </div>
+        </details>
         {notice ? <p className="text-sm text-warning">{notice}</p> : null}
         <button className="btn-primary" type="submit" disabled={pending}>
           {pending ? 'Başlatılıyor…' : 'Oyunu başlat'}
         </button>
       </form>
-    </main>
+    </FormFrame>
   );
 }
 

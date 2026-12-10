@@ -1,18 +1,40 @@
 import { PageTitle, SiteLayout } from '../site/SiteLayout';
 
 const QUESTIONS: { q: string; a: string }[] = [
-  { q: 'Üyelik gerekir mi?', a: 'Hayır. Takma ad ve oda kodu yeter.' },
-  { q: 'Kaç kişi oynar?', a: 'En az 2, en fazla 16.' },
+  {
+    q: 'Son Yorum kaç kişiyle oynanabilir?',
+    a: 'Bir odaya en az 2, en fazla 16 oyuncu katılabilir. Oda kodunu paylaşarak arkadaşlarını çağırabilirsin.',
+  },
+  {
+    q: 'Hesap oluşturmam gerekiyor mu?',
+    a: 'Hayır. Takma adınla oda oluşturabilir veya mevcut bir odaya katılabilirsin. Oda kodu yeter.',
+  },
+  {
+    q: 'Tek başıma oynayabilir miyim?',
+    a: 'Evet. Tek oyunculu masada bot sayısı, zorluk ve bot hızını seçerek oynarsın. Kazanan yorumu yine sen seçersin.',
+  },
+  {
+    q: 'Kazanan yorum nasıl belirlenir?',
+    a: 'Yorumlar birlikte açıldığında oda sahibi tam bir kazanan seçer. Süre dolunca kazanan kendiliğinden belirlenmez.',
+  },
+  {
+    q: 'Bağlantım koparsa ne olur?',
+    a: 'Aynı sekmeden yeniden bağlanarak odana dönebilirsin. Kopuk oyuncunun durumu masada görünür. İnsan kopunca tek oyunculu masada botlar bekler.',
+  },
+  {
+    q: 'Tema seçimim diğer oyuncuları etkiler mi?',
+    a: 'Hayır. Tema, ses ve yılbaşı süsleri yalnız senin ekranındadır. Başka bir oyuncunun görünümünü değiştirmez.',
+  },
   {
     q: 'Süre var mı?',
-    a: 'Varsayılan sınırsızdır. Oda sahibi lobide süre koyabilir. Tartışma süresi dolunca kararı yine sahip verir.',
+    a: 'Varsayılan bütün süreler sınırsızdır. Oda sahibi lobide normal sıra, saldırı yanıtı ve değerlendirme süresi koyabilir.',
   },
   {
     q: 'Başkası elimi görür mü?',
-    a: 'Hayır. Diğerleri yalnız kart sayını görür. Blöf serbesttir.',
+    a: 'Hayır. Diğer oyuncular ve oda sahibi yalnız kart sayını görür. Kilitlenmemiş yorumun gizli kalır.',
   },
   {
-    q: 'Geç katılabilir miyim?',
+    q: 'Oyun başladıktan sonra katılabilir miyim?',
     a: 'Oda sahibi onaylarsa sonraki turda katılırsın. İlk derece verilince geç katılım kapanır.',
   },
   {
@@ -29,10 +51,13 @@ export function FaqPage() {
   return (
     <SiteLayout>
       <main>
-        <PageTitle title="Sık sorulan sorular" />
+        <PageTitle
+          title="Merak edilenler"
+          lede="Oyun, odalar ve kartlarla ilgili sıkça sorulan sorular."
+        />
         <div className="flex flex-col gap-3">
           {QUESTIONS.map((item) => (
-            <details key={item.q} className="rounded-xl border border-border p-4">
+            <details key={item.q} className="rounded-xl border border-border bg-surface p-4">
               <summary className="cursor-pointer font-semibold">{item.q}</summary>
               <p className="mt-3 text-muted">{item.a}</p>
             </details>

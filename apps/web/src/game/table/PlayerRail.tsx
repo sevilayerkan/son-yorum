@@ -1,4 +1,5 @@
 import type { PlayerStatus, SelectionStatus, StatusEffectType } from '@son-yorum/engine';
+import { useEffect, useRef } from 'react';
 import type { PulseKind } from './motion';
 
 export interface SeatCard {
@@ -16,6 +17,7 @@ export interface SeatCard {
   target: boolean;
   disconnected: boolean;
   effect: StatusEffectType | null;
+  effects?: readonly StatusEffectType[];
   placement: 'finish' | 'cards' | null;
 }
 
@@ -25,6 +27,12 @@ const EFFECT_LABEL: Record<StatusEffectType, string> = {
   verified: 'Mavi tik',
 };
 
+const EFFECT_MARK: Record<StatusEffectType, string> = {
+  blocked: '⊘',
+  shadowBanned: '◐',
+  verified: '✓',
+};
+
 function chips(seat: SeatCard, socketDown: boolean): string[] {
   const labels: string[] = [];
   if (seat.self) labels.push('Sen');
@@ -32,7 +40,7 @@ function chips(seat: SeatCard, socketDown: boolean): string[] {
   if (seat.owner) labels.push('Sahip');
   if (seat.turn) labels.push('Sıra');
   if (seat.target) labels.push('Hedef');
-  if (seat.selectionStatus === 'locked') labels.push('Kilitli');
+  if (seat.selectionStatus === 'locked') labels.push('Gönderdi');
   if (seat.selectionStatus === 'passed') labels.push('Pas');
   if (seat.lastCall === 'called') labels.push('Son Yorum');
   if (seat.lastCall === 'notCalled') labels.push('Son Yorum yok');
@@ -44,7 +52,9 @@ function chips(seat: SeatCard, socketDown: boolean): string[] {
       seat.placement === 'cards' ? `${String(seat.rank)}. · kalan` : `${String(seat.rank)}.`,
     );
   }
-  if (seat.effect) labels.push(EFFECT_LABEL[seat.effect]);
+  for (const effect of seat.effects ?? (seat.effect === null ? [] : [seat.effect])) {
+    labels.push(EFFECT_LABEL[effect]);
+  }
   return labels;
 }
 
@@ -57,58 +67,62 @@ export function PlayerRail({
   connected: boolean;
   pulse?: { ids: readonly string[]; kind: PulseKind } | null;
 }) {
-  const ranked = seats
-    .filter((seat) => seat.status === 'finished' && seat.rank !== null)
-    .sort((a, b) => (a.rank ?? 0) - (b.rank ?? 0));
+  const railRef = useRef<HTMLElement>(null);
+  const focusId =
+    seats.find((seat) => seat.target)?.id ?? seats.find((seat) => seat.turn)?.id ?? null;
+
+  useEffect(() => {
+    const rail = railRef.current;
+    if (rail === null || focusId === null) return;
+    const seat = rail.querySelector(`[data-seat-id="${CSS.escape(focusId)}"]`);
+    if (!(seat instanceof HTMLElement)) return;
+    const left = seat.offsetLeft - (rail.clientWidth - seat.offsetWidth) / 2;
+    rail.scrollTo({ left: Math.max(0, left) });
+  }, [focusId]);
+
   return (
-    <aside className="player-rail order-2 flex min-w-0 gap-2 overflow-x-auto overflow-y-hidden border-b border-border bg-surface p-3 lg:order-none lg:min-h-0 lg:flex-col lg:overflow-x-hidden lg:overflow-y-auto lg:border-r lg:border-b-0">
+    <aside ref={railRef} className="player-rail" aria-label="Oyuncular">
       <h2 className="sr-only">Oyuncular</h2>
       {seats.map((seat) => {
         const labels = chips(seat, !connected);
+        const effects = seat.effects ?? (seat.effect === null ? [] : [seat.effect]);
+        const effectNames = new Set<string>(Object.values(EFFECT_LABEL));
+        const statusLine = labels.filter((label) => !effectNames.has(label));
         return (
           <div
             key={seat.id}
             data-seat-id={seat.id}
-            className={`flex min-w-44 shrink-0 items-center gap-2 rounded-xl bg-elevated p-2 lg:min-w-0 ${seat.turn ? 'ring-2 ring-accent' : ''} ${seat.target ? 'ring-2 ring-attack' : ''} ${pulse?.ids.includes(seat.id) ? `seat-pulse seat-${pulse.kind}` : ''}`}
+            aria-label={`${seat.nickname}, ${String(seat.handCount)} kart. ${labels.join(', ')}`}
+            className={`flex w-28 shrink-0 flex-col items-center gap-1 rounded-xl bg-surface px-2 py-2 text-center ${seat.target ? 'ring-2 ring-attack' : seat.turn ? 'ring-2 ring-accent' : 'border border-border'} ${pulse?.ids.includes(seat.id) ? `seat-pulse seat-${pulse.kind}` : ''}`}
           >
             <span
-              className={`grid h-9 w-9 shrink-0 place-items-center rounded-full bg-table text-sm font-semibold text-accent ${seat.turn ? 'ring-2 ring-accent' : ''}`}
+              className="grid h-8 w-8 place-items-center rounded-full bg-table text-sm font-semibold text-accent"
               aria-hidden="true"
             >
               {seat.nickname.trim().slice(0, 1).toLocaleUpperCase('tr')}
             </span>
-            <span className="min-w-0">
-              <span className="block truncate text-sm font-semibold text-ink">{seat.nickname}</span>
-              <span className="block text-xs text-muted">{seat.handCount} kart</span>
-              {labels.length > 0 ? (
-                <span className="mt-1 flex flex-wrap gap-1">
-                  {labels.map((label) => (
-                    <span
-                      key={label}
-                      className="rounded-full bg-table px-1.5 py-0.5 text-[10px] text-muted"
-                    >
-                      {label}
-                    </span>
-                  ))}
-                </span>
-              ) : null}
-            </span>
+            <span className="w-full truncate text-sm font-semibold text-ink">{seat.nickname}</span>
+            <span className="text-xs text-muted">{seat.handCount} kart</span>
+            {statusLine.length > 0 ? (
+              <span className="w-full truncate text-[11px] text-muted">
+                {statusLine.join(' · ')}
+              </span>
+            ) : (
+              <span className="text-[11px] text-muted">Bekliyor</span>
+            )}
+            {effects.length > 0 || seat.disconnected ? (
+              <span className="flex h-4 items-center gap-1 text-xs" aria-hidden="true">
+                {effects.map((effect) => (
+                  <span key={effect} title={EFFECT_LABEL[effect]}>
+                    {EFFECT_MARK[effect]}
+                  </span>
+                ))}
+                {seat.disconnected ? <span title="Kopuk">○</span> : null}
+              </span>
+            ) : null}
           </div>
         );
       })}
-      {ranked.length > 0 ? (
-        <div className="min-w-40 shrink-0 lg:min-w-0">
-          <h3 className="mb-1 text-xs font-semibold text-muted">Dereceler</h3>
-          <ol className="flex flex-col gap-1 text-sm text-ink">
-            {ranked.map((seat) => (
-              <li key={seat.id}>
-                {seat.rank}. {seat.nickname}
-                {seat.placement === 'cards' ? ' · kalan kart' : ''}
-              </li>
-            ))}
-          </ol>
-        </div>
-      ) : null}
     </aside>
   );
 }

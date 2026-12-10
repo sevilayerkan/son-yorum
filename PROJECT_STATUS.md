@@ -1,5 +1,25 @@
 # Son Yorum! proje durum raporu
 
+## Onaylı v0.3 arayüz bütünleştirmesi (11 Aralık 2026)
+
+Bu tur onaylı v0.3 referans paketinin yerleşimini, gezinmesini, altı temasını ve yılbaşı süsünü üretim uygulamasına bağlar. Oyun kuralı, kart etkisi, tur yönetimi, sunucu süreleri, soket komutları, veritabanı, deste, katalog metni, bot, yeniden bağlama, rövanş, oda sahibi yetkisi ve dağıtım yapılandırması değiştirilmedi. Yeni bağımlılık yok. Otomatik commit yok.
+
+Üretim kart yüzü, çift çerçeve, renk, ikon, özel kart çizimi ve `handLayout` adım hesabı duruyor. Referans HTML’deki düz kart ızgarası ele alınmadı. Yedi kartlık canlı elde masaüstü yelpaze −4° ile +4° arasındadır, kaydırma yazısı çıkmaz. 360 px genişlikte aynı el `data-hand-scroll="true"` ile kayar; kap 336 px, içerik 928 px. Kartların alt kenarı 785 px’de, görüntü yüksekliği 800 px’dedir.
+
+Ekranlar: ana sayfa, oda oluşturma, katılma, tek oyunculu, lobi, masa, yorum değerlendirme, sonuç, kart kataloğu, nasıl oynanır, SSS, hakkında, iletişim, gizlilik, kullanım koşulları ve sürüm notları. Genel site gezinmesi masanın üstüne çizilmez. Ayarlar, tetik düğmesine bağlı sabit paneldir; 360×800 ölçüsünde sol 60, sağ 348, üst 100, alt 782 px ve sayfa genişliğini değiştirmez. Görünüm seçimi ana sayfa gövdesinde değildir.
+
+Altı tema: Gece, Zümrüt, Sosyal kaos, Retro internet, Geç saat, Yılbaşı. Kayıtlı `casino` değeri Zümrüt’e yazılır. Yılbaşı süsü temadan ayrıdır ve `son-yorum:seasonal` anahtarında tutulur: kar, renkli ışık, süs. Işıklar kavisli kablo ve asılı ampuldür. Şapka, çekme destesi ve ana sayfadaki kart destesindedir. Ağaç ve Noel Baba yalnız 1280 px ve üzerinde, oyun masası dışında görünür. Süs katmanı işaretçi olayını almaz.
+
+Yeniden kullanılan üretim parçaları: `PlayingCard`, `CardBack`, `CardFace`, `handLayout`, `GameToolbar`, `TargetPicker`, `RulesContent`, mevcut oda komutları ve yasal metinler. Değişen başlıca parçalar: `SiteLayout`, `HomePage`, form sayfaları, `LobbyPage`, `ResultsPage`, `CardsPage`, `FaqPage`, `PlayPage`, `PlayerRail`, `ActivityLog`, `Piles`, `RevealBoard`, tema ve mevsim katmanı, `index.css`, `index.html`.
+
+Canlı masa `29U9ZK`, dört oyuncu, değerlendirme, elde yedi kart. Masaüstü 1440×900 ve mobil 360×800 ölçüldü. Belge yatay taşmadı. Tweet 672 px genişlikte ve ortadadır. Desteler: Çekme 267, Yorumlar 4, Son açık kart 10. Oyuncu şeridi tek satırdır; dört koltuk 360 px’de yatay kayar. Kazanan onayı, ana alanı kısa kaydırınca altta yapışır. Başsız Chrome’da ana sayfa 360, 390, 768, 1024, 1175, 1440 ve 1920 genişliklerinde `scrollWidth` görüntü genişliğine eşitti. Kartlar, SSS, tek oyunculu, oda oluşturma, katılma, kurallar, hakkında ve iletişim sayfalarında da yatay taşma ölçülmedi.
+
+Çekimler `docs/theme-verification/ui-v03/` altındadır: `home-360-seasonal.png`, `home-1440-seasonal.png`, `home-768x1024.png`, `home-1175x750.png`, `home-1920x1080.png`, `cards-1440x900.png`, `solo-360x800.png`, `settings-360x800.png`, `play-1440x900-evaluation.png`, `play-360x800-evaluation.png`.
+
+Bu turda canlı kurulmayanlar: 2, 8 ve 16 oyuncu, 1, 12, 20 ve 30 kartlık el, altı temanın masa üzerinde ayrı ayrı boyanması, kar tanesinin tek başına görsel kabulü, azaltılmış hareketin durağan süsü, lobi, rövanş, bireysel bitiş ve podyum. El adımının dar ve geniş kap kuralları birim testindedir. Ağaç ve Noel Baba dar ekranda ve masada yoktur. Koltuk kartındaki uzun durum satırı `…` ile kesilir; tam metin erişilebilir addadır.
+
+Beş kapı geçti. `pnpm format:check` ve `pnpm lint` temiz. `pnpm typecheck` temiz. `pnpm test`: 41 dosya, 233 test. Motor 51 (7), içerik 7 (1), ortak 10 (2), bot 8 (1), web 113 (22), sunucu 44 (8). PostgreSQL sunucu testleri geçti. `pnpm build`: `index-Dkezr5b6.js` 581.74 kB (gzip 175.05 kB), `index-Bxb73_ba.css` 39.49 kB (gzip 8.77 kB), `index.html` 1.78 kB (gzip 0.67 kB). Parça boyutu uyarısı duruyor. Sunucu `dist/index.js` 258.33 kB. `ui-reference` biçim ve lint dışında bırakıldı; onaylı prototip kaynak dosyasıdır.
+
 ## Arayüz yerleşimi (10 Aralık 2026)
 
 Bu tur görünümü ve yerleşimi sabitler. Oyun kuralı, bot kararı, soket sözleşmesi, kalıcılık şeması, katalog ve kart yüzlerinin anlamsal renkleri değişmedi. Yeni bağımlılık yok. Otomatik commit veya push yok.
