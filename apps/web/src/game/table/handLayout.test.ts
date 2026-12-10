@@ -92,4 +92,18 @@ describe('hand presentation', () => {
     expect(page).toContain('minmax(0,1fr)_auto');
     expect(page).not.toContain('46vh');
   });
+
+  it('keeps players and the winner bar outside the scrolling comments', () => {
+    const page = readFileSync(new URL('../../pages/PlayPage.tsx', import.meta.url), 'utf8');
+    const board = readFileSync(new URL('./RevealBoard.tsx', import.meta.url), 'utf8');
+    const css = readFileSync(new URL('../../index.css', import.meta.url), 'utf8');
+    const snow = readFileSync(new URL('../../theme/SeasonalLayer.tsx', import.meta.url), 'utf8');
+    expect(page).toContain('evaluation-confirm');
+    expect(page).toContain('Eli göster');
+    expect(page).toContain("table.phase === 'EVALUATION'");
+    expect(board).not.toContain('sticky');
+    expect(css).toContain("[data-decor='on'] [data-draw-pile]::after");
+    expect(css).toMatch(/\[data-draw-pile\]::after\s*\{[^}]*left:\s*0/);
+    expect(snow).toContain('•');
+  });
 });

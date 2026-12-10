@@ -1,5 +1,21 @@
 # Son Yorum! proje durum raporu
 
+## Değerlendirme yerleşimi ve kar (11 Aralık 2026)
+
+Kar taneleri boş `<i>` öğeleriydi; referanstaki `•` karakteri yoktu ve `overflow: hidden` onları görünmez bırakıyordu. Taneler artık 28 adet, `pointer-events: none`, temadan bağımsız. Hareket kapalıyken veya `prefers-reduced-motion` varken animasyon durur ve taneler `--static` konumunda kalır. Kar kapatılınca katman çizilmez. Işık kablosu değiştirilmedi.
+
+Şapka çekme destesinin sol üstündedir. Sayaç sağ üstte durur. 360, 768 ve 1366 ölçülerinde şapka ile sayaç arasında yaklaşık 34 px boşluk vardı.
+
+Oyuncu şeridi kayan yorum alanının dışında, sabit yükseklikte. Değerlendirmede koltuk yüksekliği 115 px, şerit 127 px; koltuk şeridin içinde. Dört oyuncu 360 ve 390 genişlikte yatay kayıyor, 768 ve üzerinde sığıyor. Yorum ızgarası şeridi küçültmüyor.
+
+Kazanan onayı yorumların üzerinde yapışmıyor. Kaydırma alanı onay çubuğunun bittiği yerde bitiyor. Canlı masada listenin sonuna kaydırınca son yorumun altı 549 px, alanın altı 702 px idi. Düğme yalnız oda sahibine çiziliyor.
+
+Değerlendirmede el kapanıyor. Görünen yazı “Elin · 7 kart” ve “Eli göster”. El paneli 121 px. Normal tura dönünce yelpaze kendiliğinden açılır. Kart boyutu ve yelpaze hesabı duruyor.
+
+Canlı oda `29U9ZK`, dört oyuncu, değerlendirme. Belge yatay taşması yok: 360×800, 390×844, 768×1024, 1024×768, 1366×768, 1440×900, 1920×1080. Kar taneleri ekranda ölçüldü; animasyon `season-fall`. Hareket kapatılınca animasyon adı `none` oldu. Masaüstü çekim `docs/theme-verification/ui-v03/play-1440x900-evaluation-after.png`. 360 px boyama karesi, pencere gizli olduğu için alınamadı; yerleşim ölçüldü. 8 ve 16 oyuncu ile 6, 12 ve 30 kartlık el bu turda canlı kurulmadı. Dört oyuncu ve yedi kartlık kapalı el kuruldu.
+
+`pnpm format:check`, `pnpm lint` ve web `typecheck` son kodda temiz. `pnpm test`: 41 dosya, 234 test. Motor 51 (7), içerik 7 (1), ortak 10 (2), bot 8 (1), web 114 (22), sunucu 44 (8). `pnpm build` geçti. Sunucu `dist/index.js` 258.33 kB. Parça boyutu uyarısı duruyor.
+
 ## Onaylı v0.3 arayüz bütünleştirmesi (11 Aralık 2026)
 
 Bu tur onaylı v0.3 referans paketinin yerleşimini, gezinmesini, altı temasını ve yılbaşı süsünü üretim uygulamasına bağlar. Oyun kuralı, kart etkisi, tur yönetimi, sunucu süreleri, soket komutları, veritabanı, deste, katalog metni, bot, yeniden bağlama, rövanş, oda sahibi yetkisi ve dağıtım yapılandırması değiştirilmedi. Yeni bağımlılık yok. Otomatik commit yok.

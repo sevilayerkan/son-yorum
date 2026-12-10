@@ -188,7 +188,9 @@
   width: 100%;
   min-width: 0;
   max-width: 100%;
+  min-height: min-content;
   flex: none;
+  flex-shrink: 0;
   flex-wrap: nowrap;
   align-items: stretch;
   gap: 0.5rem;
@@ -661,14 +663,23 @@ dialog {
 [data-decor='on'] .festive-hat::after {
   content: '';
   position: absolute;
-  z-index: 20;
+  z-index: 4;
   width: 2.7rem;
   height: 2.2rem;
+  background: url('/hat.svg') center / contain no-repeat;
+  pointer-events: none;
+}
+
+[data-decor='on'] .festive-hat::after {
   top: -1.15rem;
   right: -0.35rem;
-  background: url('/hat.svg') center / contain no-repeat;
   transform: rotate(12deg);
-  pointer-events: none;
+}
+
+[data-decor='on'] [data-draw-pile]::after {
+  top: -0.2rem;
+  left: 0;
+  transform: rotate(-16deg);
 }
 
 html[data-lights='on'] .site-header {
@@ -712,8 +723,11 @@ html[data-lights='on'] .table-shell {
   position: absolute;
   top: -12px;
   color: #fff;
+  font-size: 1rem;
   font-style: normal;
+  line-height: 1;
   opacity: 0.65;
+  text-shadow: 0 0 4px rgb(255 255 255 / 0.85);
   animation-name: season-fall;
   animation-timing-function: linear;
   animation-iteration-count: infinite;

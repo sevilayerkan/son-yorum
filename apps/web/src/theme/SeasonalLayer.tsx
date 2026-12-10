@@ -65,7 +65,9 @@ function Snow({ frozen }: { frozen: boolean }) {
               '--static': `${(index * 23) % 100}vh`,
             } as CSSProperties
           }
-        />
+        >
+          •
+        </i>
       ))}
     </div>
   );

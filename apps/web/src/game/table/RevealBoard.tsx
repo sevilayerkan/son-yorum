@@ -1,7 +1,6 @@
 import type { RevealedCommentEntry } from '@son-yorum/engine';
-import { useState } from 'react';
 import { CardBack } from './CardBack';
-import { EVALUATION_CLASS, WINNER_CONTROL_CLASS } from './handLayout';
+import { EVALUATION_CLASS } from './handLayout';
 import { CardFace } from './PlayingCard';
 
 function staggerDelays(entries: readonly RevealedCommentEntry[]): Map<string, number> {
@@ -67,7 +66,8 @@ export function RevealBoard({
   textOf,
   canChoose,
   winningPlayerId,
-  onChoose,
+  selected,
+  onSelect,
 }: {
   entries: readonly RevealedCommentEntry[];
   animate: boolean;
@@ -75,10 +75,10 @@ export function RevealBoard({
   textOf: (contentId: string) => string;
   canChoose: boolean;
   winningPlayerId: string | null;
-  onChoose: (instanceId: string) => void;
+  selected: string | null;
+  onSelect: (instanceId: string) => void;
 }) {
   const delays = staggerDelays(entries);
-  const [selected, setSelected] = useState<string | null>(null);
   const known = new Set<string>();
   for (const entry of entries) {
     if (entry.keyboardId) known.add(entry.keyboardId);
@@ -125,13 +125,13 @@ export function RevealBoard({
               </div>
               {entry.flood ? <p className="mt-2 text-xs text-muted">Flood</p> : null}
               {entry.pinned ? <p className="mt-1 text-xs text-muted">Sabitlendi</p> : null}
-              {canChoose && entry.keyboardId ? (
+              {canChoose && entry.keyboardId !== null ? (
                 <button
                   className={picked === entry.keyboardId ? 'btn-play mt-2' : 'btn-quiet mt-2'}
                   type="button"
                   aria-pressed={picked === entry.keyboardId}
                   onClick={() => {
-                    setSelected(entry.keyboardId);
+                    if (entry.keyboardId !== null) onSelect(entry.keyboardId);
                   }}
                 >
                   Bu yazıyı seç
@@ -145,7 +145,7 @@ export function RevealBoard({
                       type="button"
                       aria-pressed={picked === card.instanceId}
                       onClick={() => {
-                        setSelected(card.instanceId);
+                        onSelect(card.instanceId);
                       }}
                     >
                       Bu yorumu seç
@@ -156,23 +156,7 @@ export function RevealBoard({
           );
         })}
       </div>
-      {canChoose ? (
-        <div className="sticky bottom-0 z-20 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-surface p-3">
-          <p className="text-sm">{picked ? 'Bir yorum seçildi.' : 'Bir kazanan yorum seç.'}</p>
-          <button
-            className={WINNER_CONTROL_CLASS}
-            type="button"
-            disabled={picked === null}
-            onClick={() => {
-              if (picked !== null) onChoose(picked);
-            }}
-          >
-            Kazananı onayla
-          </button>
-        </div>
-      ) : (
-        <p className="text-sm text-muted">Kazanan seçimi oda sahibindedir.</p>
-      )}
+      {canChoose ? null : <p className="text-sm text-muted">Kazanan seçimi oda sahibindedir.</p>}
     </div>
   );
 }
