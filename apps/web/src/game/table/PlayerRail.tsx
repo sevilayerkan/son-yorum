@@ -100,23 +100,32 @@ export function PlayerRail({
             key={seat.id}
             data-seat-id={seat.id}
             aria-label={`${seat.nickname}, ${String(seat.handCount)} kart. ${spoken.join(', ')}`}
-            className={`flex w-28 shrink-0 flex-col items-center gap-1 rounded-xl bg-surface px-2 py-2 text-center ${seat.target ? 'ring-2 ring-attack' : seat.turn ? 'ring-2 ring-accent' : 'border border-border'} ${pulse?.ids.includes(seat.id) ? `seat-pulse seat-${pulse.kind}` : ''}`}
+            className={`flex w-28 shrink-0 flex-col items-center gap-0.5 rounded-xl bg-surface px-1.5 py-1 text-center ${seat.target ? 'ring-2 ring-attack' : seat.turn ? 'ring-2 ring-accent' : 'border border-border'} ${pulse?.ids.includes(seat.id) ? `seat-pulse seat-${pulse.kind}` : ''}`}
           >
-            <span
-              className="grid h-8 w-8 place-items-center rounded-full bg-table text-sm font-semibold text-accent"
-              aria-hidden="true"
-            >
-              {seat.nickname.trim().slice(0, 1).toLocaleUpperCase('tr')}
+            <span className="flex w-full items-center gap-1">
+              <span
+                className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-table text-xs font-semibold text-accent"
+                aria-hidden="true"
+              >
+                {seat.nickname.trim().slice(0, 1).toLocaleUpperCase('tr')}
+              </span>
+              <span className="min-w-0 flex-1 text-left">
+                <span
+                  className="block truncate text-xs font-semibold text-ink"
+                  title={seat.nickname}
+                >
+                  {seat.nickname}
+                </span>
+                <span className="block text-[10px] leading-tight text-muted">
+                  {seat.handCount} kart
+                </span>
+              </span>
             </span>
-            <span className="w-full truncate text-sm font-semibold text-ink" title={seat.nickname}>
-              {seat.nickname}
-            </span>
-            <span className="text-xs text-muted">{seat.handCount} kart</span>
-            <span className="flex w-full flex-wrap justify-center gap-1">
+            <span className="flex w-full flex-wrap justify-center gap-0.5">
               {labels.map((label) => (
                 <span
                   key={label}
-                  className="max-w-full rounded-full bg-table px-1.5 py-0.5 text-[10px] leading-tight text-ink"
+                  className="max-w-full rounded-full bg-table px-1 py-px text-[10px] leading-tight text-ink"
                 >
                   {label}
                 </span>

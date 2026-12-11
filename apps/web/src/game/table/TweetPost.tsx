@@ -8,10 +8,10 @@ export function TweetPost({
   entering?: boolean;
 }) {
   return (
-    <article className={`rounded-2xl bg-surface p-4 ${entering ? 'tweet-enter' : ''}`}>
-      <header className="mb-3 flex items-center gap-3">
+    <article className={`rounded-2xl bg-surface px-3 py-2.5 ${entering ? 'tweet-enter' : ''}`}>
+      <header className="mb-1.5 flex items-center gap-2">
         <span
-          className="grid h-10 w-10 place-items-center rounded-full bg-elevated text-sm font-semibold text-accent"
+          className="grid h-8 w-8 place-items-center rounded-full bg-elevated text-sm font-semibold text-accent"
           aria-hidden="true"
         >
           SY

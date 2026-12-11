@@ -1,5 +1,31 @@
 # Son Yorum! proje durum raporu
 
+## Dikey masa yerleşimi UI-018 (11 Aralık 2026)
+
+Kök neden: masa kabuğu `h-dvh` ve `overflow-hidden` ile iki satırlı ızgaradır. İkinci satır el paneli ve `auto` yüksekliğindedir; birinci satır kalan alanı alır. Oyuncu koltuğu 32 px avatar, dikey yığılmış ad ve `py-2` dolgu ile yaklaşık 147 px tutuyordu. El paneli durum satırı, ayrı düğme satırı, yelpazenin 2.25 rem üst boşluğu ve 176×144 kartlarla birlikte alta yapışıyordu. Çekilen kart kararında “Elde tut” ve “Çekilen kartı oyna” ikinci bir satır ekliyordu. Ortadaki gönderi ve desteler bu iki bloğun arasında sıkışıp görüntü alanının altına iniyor veya kesiliyordu. Belge taşması gizlenerek, gönderi kaldırılarak veya yeni bir sabit panel eklenerek çözülmedi.
+
+Düzeltme: koltuk yatay ve daha sıkı (avatar 24 px, şerit yaklaşık 77 px). Durum etiketleri ayrı ve sarılı durur. Eldeki durum ve düğmeler tek `.hand-actions` satırındadır; düğme yüksekliği 2.25 rem. Yelpaze üst boşluğu 1.5 rem. 768 px ve üzerinde, görüntü yüksekliği 820 px ve altındayken `--hand-scale: 0.84` kartı, desteyi ve yelpaze boşluğunu orantılı küçültür. Dönüş, aralık ve hover aynı transform kuralında kalır. 767 px ve altında kabuk `height: auto` olur, sayfa doğal kayar. Gönderi gövdesi satırla kısıtlanmaz. Değerlendirme onayı, kapalı el ve yapışkan olmayan gönderi durur.
+
+Canlı oda `29U9ZK`, 4 oyuncu, tur 7, çekmeden önce ve “Elde tut” / “Çekilen kartı oyna” açıkken ölçüldü. Belge `scrollWidth` her ölçüde `clientWidth` ile aynıydı. Gönderi ve desteler el panelinin üstünde kaldı; panel onları örtmedi. İki karar düğmesi aynı satırdaydı.
+
+| Ölçü | Çekmeden önce | Çekilen kart kararı |
+| --- | --- | --- |
+| 1024×768 | Gönderi 195–283, desteler 291–432, el 546 | Düğmeler üst 553, el 546, örtüşme yok |
+| 1175×750 | Gönderi 195–283, desteler 291–432, el 528 | Düğmeler üst 535, el 528, örtüşme yok |
+| 1366×768 | Gönderi 195–283, desteler 291–432, el 546, şerit 77 | Düğmeler üst 553, örtüşme yok |
+| 1440×900 | Aynı turda çekmeden ayrı ölçülmedi | Ölçek 1, orta alan kayması 0, gönderi 214–302, desteler 310–472 |
+| 1920×1080 | Aynı turda çekmeden ayrı ölçülmedi | Ölçek 1, kart 144×176, orta alan kayması 0 |
+
+768 px yükseklikte oda sahibinin oyun geçmişi orta kaydırıcının sonuna yaklaşık 29 px taşar. Gönderi, desteler, düğmeler ve el sayfa kaydırması olmadan görünür. 1440×900 ve 1920×1080 ölçülerinde orta alan da kaymaz. 360×640’ta kabuk yüksekliği 977 px, `overflow-y: visible`, belge kayar ve gönderi kaydırınca tam görünür. Kısa masaüstünde kart yaklaşık 0.84 ölçekte, 900 ve 1080 px yükseklikte tam 144×176 px. Yelpaze dönüşü durur.
+
+Değerlendirme ekranı bu turda yeniden açılmadı. Kapalı el, yorum içi seçim ve onayın kardeş yerleşimi bu turda değiştirilmedi. 2, 8 ve 16 oyuncu, uzun bir gönderi ve Flood bu turda canlı kurulmadı. Görsel kabul proje sahibine aittir. Oda, çekilen kart kararında bırakıldı.
+
+Çekim: `docs/theme-verification/ui-polish/play-1175-drawn.png`.
+
+Değişen yerler: `PlayPage`, `PlayerRail`, `Piles`, `TweetPost`, `handLayout`, `index.css`, `handLayout.test.ts`.
+
+`pnpm format:check`, `pnpm lint` ve `pnpm typecheck` temiz. `pnpm test`: 43 dosya, 240 test. Motor 51 (7), içerik 7 (1), ortak 10 (2), bot 8 (1), web 120 (24), sunucu 44 (8). PostgreSQL sunucu testleri geçti. `pnpm build` geçti. Web `index-C7MGShKP.js` 586.08 kB (gzip 176.22 kB), `index-jjBUHWhq.css` 41.21 kB (gzip 9.15 kB). Parça boyutu uyarısı duruyor. Sunucu `dist/index.js` 258.33 kB.
+
 ## Arayüz düzeltmeleri UI-004 – UI-017 (11 Aralık 2026)
 
 Bu tur hedefli bir düzeltmedir. Ana sayfa, oda ekranları, katalog düzeni, SSS, altı palet, normal yelpaze, kart çizimi ve masaüstü ışık kablosunun rengi durur. Kar yeniden yazılmadı. Oyun kuralı, bot, süre, yetki, katalog dağılımı, soket ve kalıcılık değişmedi. Yeni bağımlılık yok. Otomatik commit yok. Görsel kabul proje sahibine aittir.

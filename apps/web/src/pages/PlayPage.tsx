@@ -1085,7 +1085,7 @@ export function PlayPage() {
       <FestiveBurst active={pulse?.kind === 'place' || pulse?.kind === 'winner'} />
 
       <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
-        <div className="table-band flex shrink-0 flex-col gap-3 px-3 pt-3 sm:px-4 sm:pt-4">
+        <div className="table-band flex shrink-0 flex-col gap-1.5 px-3 pt-2 sm:px-4">
           <GameToolbar
             roomCode={room.code}
             round={table.round}
@@ -1125,10 +1125,10 @@ export function PlayPage() {
           />
           <PlayerRail seats={seats} connected={connected} pulse={pulse} />
         </div>
-        <div className="table-band flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-3 py-3 sm:px-4">
+        <div className="play-scroll table-band flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-3 py-2 sm:px-4">
           {!evaluating && guide ? (
             <p
-              className="mx-auto line-clamp-2 w-fit max-w-full rounded-full bg-elevated px-3 py-1 text-center text-xs leading-snug text-ink sm:line-clamp-none sm:text-sm"
+              className="phase-guide mx-auto line-clamp-2 w-fit max-w-full rounded-full bg-elevated px-3 py-1 text-center text-xs leading-snug text-ink sm:line-clamp-none sm:text-sm"
               role="status"
             >
               {guide.body}
@@ -1426,7 +1426,7 @@ export function PlayPage() {
         ) : null}
         {pinId ? <p className="mb-2 text-center text-sm text-ink">Başa sabitle seçili.</p> : null}
 
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <div className="hand-actions mb-1 flex flex-wrap items-center justify-center gap-2">
           <p className="text-sm">
             <span className="font-semibold">
               {evaluating
@@ -1439,91 +1439,91 @@ export function PlayPage() {
             </span>
             <span className="text-muted"> · {hand.hand.length} kart</span>
           </p>
-        </div>
-        <div className="mb-3 flex flex-wrap justify-center gap-2">
-          {allowed.has('drawCard') ? (
-            <button
-              className="btn-play"
-              type="button"
-              onClick={() => {
-                const origin = hand.hand.map((card) => card.instanceId);
-                void send('game:draw', {}).then((ok) => {
-                  if (!ok) return;
-                  drawOriginIds.current = origin;
-                  setDrawNonce((n) => n + 1);
-                });
-              }}
-            >
-              Çek
-            </button>
-          ) : null}
-          {allowed.has('keepDrawn') ? (
-            <button
-              className="btn-quiet"
-              type="button"
-              onClick={() => {
-                void send('game:keepDrawn', {});
-              }}
-            >
-              Elde tut
-            </button>
-          ) : null}
-          {allowed.has('playDrawn') ? (
-            <button
-              className="btn-play"
-              type="button"
-              onClick={() => {
-                void send('game:playDrawn', {});
-              }}
-            >
-              Çekilen kartı oyna
-            </button>
-          ) : null}
-          {allowed.has('playComment') &&
-          (useKeyboard || floodId !== null || comments.length > 0) ? (
-            <button
-              className="btn-play"
-              type="button"
-              onClick={() => {
-                commitSelection(comments);
-              }}
-            >
-              Yorumu oyna
-            </button>
-          ) : null}
-          {allowed.has('callLast') ? (
-            <button
-              className={`btn-play ${callReady ? 'last-call' : ''} ${lastPop ? 'last-call-pop' : ''}`}
-              type="button"
-              onClick={() => {
-                void send('game:callLast', {});
-              }}
-            >
-              Son Yorum!{callSeconds ? ` · ${callSeconds}` : ''}
-            </button>
-          ) : null}
-          {allowed.has('reportLast') ? (
-            <button
-              className="btn-quiet"
-              type="button"
-              onClick={() => {
-                setReporting((value) => !value);
-              }}
-            >
-              Son Yorum ihbarı
-            </button>
-          ) : null}
-          {allowed.has('respondAttack') ? (
-            <button
-              className="btn-play"
-              type="button"
-              onClick={() => {
-                void send('game:attackRespond', { action: 'accept' });
-              }}
-            >
-              Saldırıyı kabul et
-            </button>
-          ) : null}
+          <div className="flex flex-wrap justify-center gap-2">
+            {allowed.has('drawCard') ? (
+              <button
+                className="btn-play"
+                type="button"
+                onClick={() => {
+                  const origin = hand.hand.map((card) => card.instanceId);
+                  void send('game:draw', {}).then((ok) => {
+                    if (!ok) return;
+                    drawOriginIds.current = origin;
+                    setDrawNonce((n) => n + 1);
+                  });
+                }}
+              >
+                Çek
+              </button>
+            ) : null}
+            {allowed.has('keepDrawn') ? (
+              <button
+                className="btn-quiet"
+                type="button"
+                onClick={() => {
+                  void send('game:keepDrawn', {});
+                }}
+              >
+                Elde tut
+              </button>
+            ) : null}
+            {allowed.has('playDrawn') ? (
+              <button
+                className="btn-play"
+                type="button"
+                onClick={() => {
+                  void send('game:playDrawn', {});
+                }}
+              >
+                Çekilen kartı oyna
+              </button>
+            ) : null}
+            {allowed.has('playComment') &&
+            (useKeyboard || floodId !== null || comments.length > 0) ? (
+              <button
+                className="btn-play"
+                type="button"
+                onClick={() => {
+                  commitSelection(comments);
+                }}
+              >
+                Yorumu oyna
+              </button>
+            ) : null}
+            {allowed.has('callLast') ? (
+              <button
+                className={`btn-play ${callReady ? 'last-call' : ''} ${lastPop ? 'last-call-pop' : ''}`}
+                type="button"
+                onClick={() => {
+                  void send('game:callLast', {});
+                }}
+              >
+                Son Yorum!{callSeconds ? ` · ${callSeconds}` : ''}
+              </button>
+            ) : null}
+            {allowed.has('reportLast') ? (
+              <button
+                className="btn-quiet"
+                type="button"
+                onClick={() => {
+                  setReporting((value) => !value);
+                }}
+              >
+                Son Yorum ihbarı
+              </button>
+            ) : null}
+            {allowed.has('respondAttack') ? (
+              <button
+                className="btn-play"
+                type="button"
+                onClick={() => {
+                  void send('game:attackRespond', { action: 'accept' });
+                }}
+              >
+                Saldırıyı kabul et
+              </button>
+            ) : null}
+          </div>
         </div>
 
         {reporting ? (

@@ -91,6 +91,8 @@ describe('hand presentation', () => {
     expect(css).not.toMatch(/\.hand-dock\s*\{[^}]*vh/);
     expect(page).toContain('minmax(0,1fr)_auto');
     expect(page).not.toContain('46vh');
+    expect(css).toContain('--hand-scale');
+    expect(css).toMatch(/max-width:\s*767px[\s\S]*overflow-y:\s*visible/);
   });
 
   it('keeps players and the winner bar outside the scrolling comments', () => {

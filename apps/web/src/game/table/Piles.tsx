@@ -21,7 +21,7 @@ function Stack({
     <div
       ref={pileRef}
       {...(marker ? { 'data-draw-pile': '' } : {})}
-      className="relative h-32 w-24 overflow-visible"
+      className="pile-stack relative overflow-visible"
     >
       {count === 0 ? (
         <div className="grid h-full w-full place-items-center rounded-xl border border-dashed border-border text-xs text-muted">
@@ -31,7 +31,7 @@ function Stack({
         Array.from({ length: layers }, (_, index) => (
           <div
             key={index}
-            className={`absolute h-28 w-20${marker && index === layers - 1 ? ' draw-card-hat' : ''}`}
+            className={`pile-card absolute${marker && index === layers - 1 ? ' draw-card-hat' : ''}`}
             style={{ left: index * 4, top: (layers - index) * 3 }}
           >
             <CardBack />
@@ -82,17 +82,17 @@ export function Piles({
     );
   }
   return (
-    <div className="flex w-full min-w-0 items-end justify-center gap-2 overflow-visible px-2 pt-6 sm:gap-8 sm:px-4">
+    <div className="pile-row flex w-full min-w-0 items-end justify-center gap-2 overflow-visible px-2 sm:gap-6 sm:px-4">
       <div className="flex flex-col items-center gap-1">
         <Stack count={drawCount} pileRef={drawPileRef} marker />
         <span className="text-xs text-muted">Çekme · {drawCount}</span>
       </div>
       <div className="flex flex-col items-center gap-1">
-        <div ref={submitRef} className="relative h-32 w-24 overflow-visible">
+        <div ref={submitRef} className="pile-stack relative overflow-visible">
           {submitCount > 0 ? (
             <Stack count={submitCount} />
           ) : (
-            <div className="h-28 w-20 rounded-xl border border-dashed border-border" />
+            <div className="pile-card rounded-xl border border-dashed border-border" />
           )}
         </div>
         <span className="text-xs text-muted">Yorumlar · {submitCount}</span>
@@ -100,7 +100,7 @@ export function Piles({
       <div className="flex flex-col items-center gap-1">
         <Stack count={discardCount} pileRef={discardPileRef}>
           {lastEffect !== null && discardCount > 0 ? (
-            <div className="absolute top-0 left-1 z-[5] h-28 w-20 overflow-hidden">
+            <div className="pile-card absolute top-0 left-1 z-[5] overflow-hidden">
               <CardFace
                 kind="special"
                 effectId={lastEffect}
