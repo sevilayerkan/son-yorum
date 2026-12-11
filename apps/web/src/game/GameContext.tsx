@@ -14,7 +14,7 @@ import type {
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { io, type Socket } from 'socket.io-client';
 import { errorText } from './labels';
-import { SERVER_URL } from './serverUrl';
+import { SERVER_URL, socketEndpoint } from './serverEndpoint';
 import { clearSession, saveSession } from './session';
 
 type GameSocket = Socket<ServerToClientEvents, ClientToServerEvents>;
@@ -62,7 +62,10 @@ function failMessage(ack: Ack): string {
 
 function ensureSocket(): GameSocket {
   if (socket) return socket;
-  const next: GameSocket = io(SERVER_URL, { autoConnect: true, transports: ['websocket'] });
+  const next: GameSocket = io(socketEndpoint(SERVER_URL), {
+    autoConnect: true,
+    transports: ['websocket'],
+  });
   next.on('connect', () => {
     bridge?.setConnected(true);
     bridge?.setNotice(null);

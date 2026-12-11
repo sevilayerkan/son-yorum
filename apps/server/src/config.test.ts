@@ -11,6 +11,7 @@ describe('loadConfig', () => {
       roomTtlMs: 2 * 60 * 60 * 1000,
       sweepIntervalMs: 60_000,
       entryRequestsPerMinute: 60,
+      trustedProxies: [],
     });
   });
 
@@ -32,5 +33,15 @@ describe('loadConfig', () => {
     expect(() => loadConfig({ PORT: 'abc' })).toThrow('Invalid PORT');
     expect(() => loadConfig({ PORT: '70000' })).toThrow('Invalid PORT');
     expect(() => loadConfig({ ROOM_TTL_MS: '-5' })).toThrow('Invalid ROOM_TTL_MS');
+    expect(() => loadConfig({ TRUSTED_PROXIES: 'not-an-ip' })).toThrow('Invalid TRUSTED_PROXIES');
+    expect(() => loadConfig({ TRUSTED_PROXIES: '127.0.0.1/99' })).toThrow(
+      'Invalid TRUSTED_PROXIES',
+    );
+  });
+
+  it('parses trusted proxy addresses and prefixes', () => {
+    expect(
+      loadConfig({ TRUSTED_PROXIES: '127.0.0.1, ::1, 203.0.113.0/24' }).trustedProxies,
+    ).toEqual(['127.0.0.1', '::1', '203.0.113.0/24']);
   });
 });

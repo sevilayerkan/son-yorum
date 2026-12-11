@@ -1,5 +1,25 @@
 # Son Yorum! proje durum raporu
 
+## Beta öncesi güvenlik sertleştirmesi (11 Aralık 2026)
+
+REL-001, SEC-001, SEC-004 ve DEP-002 uygulandı. Oyun kuralı, katalog, arayüz, tema, animasyon ve ses değişmedi. Analitik ve yönetici ekranı yok. Bulut kaynağı açılmadı. Otomatik commit yok.
+
+REL-001: `createPool` boşta kalan veritabanı istemcisinin hatasını dinler ve süreci düşürmez. Günlük satırı bağlantı dizesini ve parola parametresini çıkarır. Test, bir boşta bağlantıyı `pg_terminate_backend` ile keser; ardından `GET /health` 200 döner ve yeni `SELECT 1` çalışır. Postgres sürecinin kendisi durdurulmadı. Transaction ve SIGTERM kapanışı duruyor. Süreci yeniden başlatan bir gözetmen hâlâ depoda yok.
+
+SEC-001: İstemci adresi varsayılan olarak TCP eşidir. `X-Forwarded-For` yalnız `TRUSTED_PROXIES` içindeki eşten okunur; sağdaki güvenilmeyen atlama alınır. Bozuk adres yok sayılır. IPv4 ve IPv6 tek biçime çekilir. Aynı çözüm oda açma, katılma, sürdürme, tek oyunculu ve geri bildirime uygulanır. Hız limitleri ve yetki kontrolleri aynı kaldı. Nginx’in `CF-Connecting-IP` adresini çözüp `X-Forwarded-For $remote_addr` yazması README’de. Gerçek bir vekilden istek gönderilmedi.
+
+DEP-002: Üretimde boş `VITE_SERVER_URL` sayfa origin’idir. `localhost`, `127.0.0.1` ve `::1` üretim yapılandırmasını reddeder. Geliştirme varsayılanı `http://localhost:3001` durur. Derlenen `index-D6H4bwTS.js` içinde `localhost:3001` yoktur. Geri bildirim aynı köke `/feedback` olarak gider. Socket.IO boş dizede sayfa origin’ini kullanır.
+
+SEC-004: `pnpm-workspace.yaml` içinde `ws` `8.23.1` olarak sabitlendi. `engine.io-client` de bu sürüme bağlanır. Başka paket yükseltilmedi. `pnpm audit --prod` bilinen açık bildirmedi.
+
+Eklenen testler: `clientIp.test.ts`, `dbError.test.ts`, `serverUrl.test.ts`, `clientAddress.test.ts`, `poolResilience.test.ts` ve `config.test.ts` içindeki vekil ayrıştırması.
+
+Değişen yerler: `db.ts`, `dbError.ts`, `config.ts`, `app.ts`, `socket.ts`, `server.ts`, `clientIp.ts`, `serverUrl.ts`, `serverEndpoint.ts`, `GameContext.tsx`, `ContactPage.tsx`, `vite.config.ts`, `harness.ts`, `pnpm-workspace.yaml`, `pnpm-lock.yaml`, `.env.example`, `README.md`.
+
+`pnpm format:check`, `pnpm lint` ve `pnpm typecheck` temiz. `pnpm test`: 48 dosya, 260 test. Motor 51 (7), içerik 7 (1), ortak 10 (2), bot 8 (1), web 124 (25), sunucu 60 (12). PostgreSQL sunucu testleri geçti. `pnpm build` geçti. Web `index-D6H4bwTS.js` 586.73 kB (gzip 176.45 kB), `index-jjBUHWhq.css` 41.21 kB (gzip 9.15 kB). Parça boyutu uyarısı duruyor. Vite, yapılandırma içe aktarmasının uzantısız olduğunu gelecek yükleyici için uyardı; TypeScript `.ts` uzantısını bu ayarla kabul etmediği için uzantı eklenmedi. Sunucu `dist/index.js` 264.32 kB. `pnpm audit --prod` temiz.
+
+Açık beta engelleri: DEP-001 (imaj, Compose, Nginx, sertifika, GHCR), SEC-002 (güvenlik başlıkları), DEP-004 (yedek). OBS-001–OBS-004 analitik aşamasına kadar açık. SEC-001’in vekil kurulumu DEP-001 ile birlikte doğrulanacak; şu an yalnız uygulama testleri var.
+
 ## Üretim hazırlığı denetimi (11 Aralık 2026)
 
 Denetim yalnız rapordur. Oyun kodu, bağımlılıklar, arayüz ve kurallar değişmedi. Ayrıntı `PRODUCTION_READINESS_AUDIT.md` içindedir.

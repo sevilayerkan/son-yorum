@@ -1,7 +1,11 @@
+import { compileTrustedProxies } from './security/clientIp.js';
+
 export interface ServerConfig {
   port: number;
   corsOrigins: string[];
   databaseUrl: string;
+  /** Reverse proxies allowed to supply X-Forwarded-For. Empty means the TCP peer is the client. */
+  trustedProxies: string[];
   /** How long a disconnected player is waited for before automatic actions and owner transfer. */
   disconnectGraceMs: number;
   /** How long a room with nobody connected is kept. */
@@ -9,6 +13,16 @@ export interface ServerConfig {
   sweepIntervalMs: number;
   /** Create/join/resume requests per IP and minute; friends often share one IP. */
   entryRequestsPerMinute: number;
+}
+
+function trustedFromEnv(raw: string | undefined): string[] {
+  if (raw === undefined || raw.trim() === '') return [];
+  const entries = raw
+    .split(',')
+    .map((part) => part.trim())
+    .filter((part) => part.length > 0);
+  compileTrustedProxies(entries);
+  return entries;
 }
 
 function intFromEnv(env: NodeJS.ProcessEnv, key: string, fallback: number): number {
@@ -36,5 +50,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): ServerConfig {
     roomTtlMs: intFromEnv(env, 'ROOM_TTL_MS', 2 * 60 * 60 * 1000),
     sweepIntervalMs: intFromEnv(env, 'SWEEP_INTERVAL_MS', 60_000),
     entryRequestsPerMinute: intFromEnv(env, 'ENTRY_REQUESTS_PER_MINUTE', 60),
+    trustedProxies: trustedFromEnv(env.TRUSTED_PROXIES),
   };
 }

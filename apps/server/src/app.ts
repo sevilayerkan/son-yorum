@@ -1,6 +1,7 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { feedbackSchema } from '@son-yorum/shared';
 import type { FeedbackInput } from './persistence/feedback.js';
+import { resolveClientIp } from './security/clientIp.js';
 
 const BODY_LIMIT = 8 * 1024;
 
@@ -10,6 +11,7 @@ export interface AppOptions {
   /** Persists a validated message. Delivery to an inbox is a separate, unconfigured step. */
   saveFeedback?: (input: FeedbackInput) => Promise<void>;
   allowFeedback?: (ip: string) => boolean;
+  trustedProxies?: readonly string[];
 }
 
 function sendJson(res: ServerResponse, status: number, body: unknown): void {
@@ -93,7 +95,11 @@ async function handleFeedback(
     sendJson(res, 503, { ok: false, delivered: false });
     return;
   }
-  const ip = req.socket.remoteAddress ?? 'unknown';
+  const ip = resolveClientIp(
+    req.socket.remoteAddress,
+    req.headers['x-forwarded-for'],
+    options.trustedProxies ?? [],
+  );
   if (options.allowFeedback && !options.allowFeedback(ip)) {
     sendJson(res, 429, { ok: false, delivered: false });
     return;

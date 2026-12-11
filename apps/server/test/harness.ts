@@ -14,6 +14,7 @@ import pg from 'pg';
 import { io as connect, type Socket } from 'socket.io-client';
 import { inject } from 'vitest';
 import { loadConfig, type ServerConfig } from '../src/config.js';
+import { createPool } from '../src/persistence/db.js';
 import { startServer, type RunningServer } from '../src/server.js';
 
 export interface TestServer {
@@ -35,7 +36,7 @@ export async function startTestServer(
     ) => number;
   },
 ): Promise<TestServer> {
-  const pool = shared?.pool ?? new pg.Pool({ connectionString: inject('databaseUrl'), max: 5 });
+  const pool = shared?.pool ?? createPool(inject('databaseUrl'), { max: 5 });
   const clock = shared?.clock ?? { offset: 0 };
   const config: ServerConfig = {
     ...loadConfig({}),

@@ -8,6 +8,17 @@ Evidence labels:
 - **Tested by the suite:** covered by an existing automated test that passed in this run. This audit did not add a new live attack.
 - **Untested risk:** follows from the code, but this pass did not reproduce it on a running server.
 
+## Remediation status (11 December 2026)
+
+REL-001, SEC-001, SEC-004, and DEP-002 were implemented after the audit below. The original finding text is kept. These four status lines replace it where they disagree.
+
+- REL-001: `createPool` listens for idle-client errors and logs a sanitized line. A test terminates one idle backend, then `GET /health` returns 200 and a later `SELECT 1` succeeds. The Postgres server process was not stopped.
+- SEC-001: `X-Forwarded-For` is used only when the TCP peer is in `TRUSTED_PROXIES`. Tests cover trusted proxies, untrusted peers, spoofed headers, malformed addresses, IPv6, and separate rate-limit buckets. No request was sent through Nginx or Cloudflare.
+- SEC-004: `pnpm-workspace.yaml` pins `ws` to `8.23.1`. `engine.io-client` now uses that version. `pnpm audit --prod` reports no known vulnerabilities.
+- DEP-002: A production build with an empty `VITE_SERVER_URL` uses the page origin. `http://localhost:3001` is not in `apps/web/dist`. A configured local address fails the production build. The dev server still defaults to `http://localhost:3001`.
+
+SEC-002, DEP-001, DEP-004, and OBS-001 through OBS-004 are unchanged. A process supervisor is still outside the repo.
+
 ## 1. Executive summary
 
 The game server is one Node process. Rooms are authoritative, commands for a room run one at a time, successful writes commit the snapshot, events, and command receipt together, and a hand is sent only to its owner. Reconnect tokens are random and stored as SHA-256 hashes. That core can carry a small private beta on a single low-resource VM.
@@ -60,6 +71,8 @@ Controls that are in place and were verified in source:
 
 ### SEC-001 — Rate limits use the TCP peer, not the player
 
+**Status: application fix landed. Proxy path not verified.** `resolveClientIp` ignores `X-Forwarded-For` unless the immediate peer is listed in `TRUSTED_PROXIES`. The required Nginx and Cloudflare settings are in the README. This audit did not send traffic through either.
+
 - Severity: High.
 - Blocks the private beta: Yes, if Cloudflare’s proxy (orange cloud) is enabled before this is fixed. DNS-only does not have this failure.
 - Evidence: Verified. `socket.handshake.address` keys create, join, resume, and solo (`apps/server/src/transport/socket.ts` lines 47–48 and 66–76). `req.socket.remoteAddress` keys feedback (`apps/server/src/app.ts` line 96). A repository search found no `X-Forwarded-For`, `CF-Connecting-IP`, or `trust proxy`.
@@ -86,6 +99,8 @@ Controls that are in place and were verified in source:
 - Verification: Existing reconnect test T18. A manual check that the play URL contains the room code and not the token.
 
 ### SEC-004 — Vulnerable `ws` in the web client’s Node fallback
+
+**Status: remediated.** The workspace override forces `ws@8.23.1` for `engine.io-client` as well as the server. `pnpm audit --prod` after the lockfile update found no known vulnerabilities. No other package was upgraded.
 
 - Severity: Medium for this deployment. The advisory itself is high.
 - Blocks the private beta: No, for browser players. Yes, before exposing a Node socket client that uses this package.
@@ -134,6 +149,8 @@ Controls verified in source and covered by the current suite:
 - Evaluation does not auto-select a winner: `autoActionFor` returns null for `evaluation` (`packages/engine/src/lifecycle.ts` lines 103–110).
 
 ### REL-001 — An idle Postgres error can exit the only process
+
+**Status: remediated and tested for one terminated backend.** The pool error listener keeps the process up. The test does not stop Postgres itself, and nothing in the repo restarts Node after a fatal exit.
 
 - Severity: High.
 - Blocks the private beta: Yes.
@@ -190,6 +207,8 @@ Controls verified in source and covered by the current suite:
 - Verification: A local Compose stack serves the static client and a socket round-trip through Nginx. `GET /health` through the proxy returns `ok`. The cloud firewall shows 22, 80, and 443 only.
 
 ### DEP-002 — The production client defaults to localhost
+
+**Status: remediated.** An empty production setting is the page origin. A production `VITE_SERVER_URL` of localhost, `127.0.0.1`, or `::1` throws during `vite build` and inside `productionServerUrl`. The built `index-D6H4bwTS.js` does not contain `localhost:3001`.
 
 - Severity: High.
 - Blocks the private beta: Yes, for any build that forgets the variable.
@@ -307,17 +326,18 @@ This pass did not run a browser pass, a load test, a restore drill, or a proxy d
 
 ## 8. Prioritized remediation plan
 
-Do these before inviting the private beta, in this order:
+Done in the hardening pass: REL-001, the application half of SEC-001, SEC-004, and DEP-002.
 
-1. REL-001. Keep the process alive when an idle Postgres client errors, and supervise the process.
-2. DEP-001 and DEP-002. One app image in GHCR, one Compose service, Nginx with WebSocket upgrade and security headers, Certbot, localhost-only Node and Postgres, and a web build that fails without `VITE_SERVER_URL`.
-3. SEC-001. Real client IP from Cloudflare through Nginx, with the header ignored from anywhere else.
-4. DEP-004. One tested `pg_dump` restore before the contact form stores mail on that volume.
+Still required before inviting the private beta:
+
+1. DEP-001. One app image in GHCR, one Compose service, Nginx with the WebSocket upgrade and the `X-Forwarded-For $remote_addr` rule from the README, Certbot, and a Node port that is not public. Set `TRUSTED_PROXIES=127.0.0.1,::1` only for that local Nginx.
+2. SEC-002. Security headers on that proxy.
+3. DEP-004. One tested `pg_dump` restore before the contact form stores mail on that volume.
+4. A process supervisor. REL-001 no longer dies on an idle client error. A fatal exit still needs something outside the repo to start Node again.
 5. OBS-002 and OBS-003, if the four analytics pieces ship with the beta. Redact paths. Write `game_summaries` before room deletion. Admin token on aggregate routes only.
 
 After the first real multiplayer sessions:
 
-- SEC-004. Bump the client `ws` chain.
 - SEC-003 and SEC-005. CSP follow-through and tighter keyboard drafts.
 - REL-003 and REL-005. Lobby expiry and receipt tidying.
 - OBS-004. Stdout gauges for presence, errors, and latency.
@@ -326,13 +346,12 @@ After the first real multiplayer sessions:
 
 ## 9. Private beta release blockers
 
-- REL-001. The only process can die on an idle database error, and nothing in the repo restarts it.
-- DEP-001. No app image, Compose service, Nginx WebSocket proxy, certificate path, or GHCR publish.
-- DEP-002. A production web build targets `localhost:3001` when `VITE_SERVER_URL` is unset.
-- SEC-001. Cloudflare proxy mode collapses rate limits onto one address.
-- SEC-002. Security headers are part of the missing proxy, not a separate product change.
+- DEP-001. No app image, Compose service, Nginx WebSocket proxy, certificate path, or GHCR publish. SEC-001’s proxy configuration is applied here and has not been exercised through a real proxy.
+- SEC-002. Security headers are part of the missing proxy.
 - DEP-004. Contact-form email has no backup.
 - OBS-002 and OBS-003. These block enabling GA4, Cloudflare Web Analytics, and an admin dashboard. They do not block a play-only beta that leaves those tools off.
+
+REL-001, SEC-004, and DEP-002 are no longer blockers. SEC-001’s code is in place; trusting Cloudflare without the Nginx step would still be wrong, and that deployment was not tested.
 
 REL-004 blocks a second replica. It does not block one process on one VM.
 
@@ -340,7 +359,6 @@ REL-004 blocks a second replica. It does not block one process on one VM.
 
 - UI, theme, animation, and audio work already frozen by the request.
 - SEC-003 session-token storage, while no XSS sink exists.
-- SEC-004 for browser guests, while the server `ws` stays on 8.23.1. Fix it before any Node load generator is pointed at production.
 - SEC-005 draft validation.
 - SEC-006 room-code changes.
 - REL-002 kill-gap clock behavior, as long as deploys send SIGTERM.
@@ -352,7 +370,7 @@ REL-004 blocks a second replica. It does not block one process on one VM.
 
 ## Untested in this audit
 
-- The idle-pool crash (REL-001) was not reproduced.
+- Stopping and starting the Postgres server process was not done. REL-001 was tested by terminating one idle backend.
 - No Nginx, Certbot, Cloudflare, or GHCR path was executed.
 - No backup was restored.
 - No multi-player load was run on a small VM.
