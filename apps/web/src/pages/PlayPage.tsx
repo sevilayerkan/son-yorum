@@ -29,7 +29,12 @@ import {
   type FlightBox,
 } from '../game/table/drawFlight';
 import { GameToolbar } from '../game/table/GameToolbar';
-import { fanDegrees, HAND_DOCK_CLASS, handGeometry } from '../game/table/handLayout';
+import {
+  fanDegrees,
+  HAND_DOCK_CLASS,
+  handGeometry,
+  WINNER_CONTROL_CLASS,
+} from '../game/table/handLayout';
 import {
   acceptVisuals,
   callCountdownLabel,
@@ -46,6 +51,7 @@ import {
 } from '../game/table/motion';
 import {
   oncePerIncident,
+  PREFS_CHANGE_EVENT,
   readPrefs,
   writePrefs,
   type PrefStorage,
@@ -73,9 +79,12 @@ import { PlayerRail, type SeatCard } from '../game/table/PlayerRail';
 import { Piles } from '../game/table/Piles';
 import { PlayingCard } from '../game/table/PlayingCard';
 import { RevealBoard } from '../game/table/RevealBoard';
+import { describeWinnerPick } from '../game/table/revealSelection';
 import { soundsToPlay } from '../game/table/audioPolicy';
 import { playCue, releaseSound, unlockSound } from '../game/table/sound';
 import { TweetPost } from '../game/table/TweetPost';
+import { FestiveBurst } from '../theme/SeasonalLayer';
+import { TargetPicker } from '../game/table/TargetPicker';
 import { RulesContent } from '../site/RulesContent';
 import { CARD_DETAILS } from '../site/cardDetails';
 
@@ -111,6 +120,7 @@ function loadPrefs(): TablePrefs {
 
 function rememberPrefs(prefs: TablePrefs): void {
   writePrefs([safeStore('local'), safeStore('session')], prefs);
+  window.dispatchEvent(new Event(PREFS_CHANGE_EVENT));
 }
 
 function toSnap(table: PublicGameMessage): TableSnap {
@@ -203,6 +213,8 @@ export function PlayPage() {
   const [leavingTweet, setLeavingTweet] = useState<string | null>(null);
   const [directionTick, setDirectionTick] = useState(0);
   const [winnerFlash, setWinnerFlash] = useState(false);
+  const [winnerPick, setWinnerPick] = useState<string | null>(null);
+  const [handOpenKey, setHandOpenKey] = useState<string | null>(null);
   const [lastPop, setLastPop] = useState(false);
   const [fanWidth, setFanWidth] = useState(360);
   const fanRef = useRef<HTMLDivElement>(null);
@@ -487,6 +499,9 @@ export function PlayPage() {
     };
   }, [motionOn, room, soundOn, table, volume]);
 
+  const evaluationKey = table?.phase === 'EVALUATION' ? String(table.round) : null;
+  const handExpanded = evaluationKey !== null && handOpenKey === evaluationKey;
+
   useLayoutEffect(() => {
     const node = fanRef.current;
     if (node === null) return;
@@ -499,7 +514,7 @@ export function PlayPage() {
     return () => {
       observer.disconnect();
     };
-  }, [hand?.hand.length, table?.phase]);
+  }, [hand?.hand.length, handExpanded, table?.phase]);
 
   /* eslint-disable react-hooks/set-state-in-effect -- Hide the arriving card and start the FLIP overlay before paint. */
   useLayoutEffect(() => {
@@ -1031,180 +1046,242 @@ export function PlayPage() {
     target: targetIds.has(player.id),
     disconnected: table.disconnectedPlayerIds.includes(player.id),
     effect: table.statuses.find((item) => item.playerId === player.id)?.type ?? null,
+    effects: table.statuses.filter((item) => item.playerId === player.id).map((item) => item.type),
     placement: player.placement,
   }));
   const guide = phaseNotice(table.phase);
+  const evaluating = table.phase === 'EVALUATION';
+  const evaluationCopy = !evaluating
+    ? null
+    : allowed.has('chooseWinner')
+      ? 'Yorumlar açıldı. Kazanan yorumu seç.'
+      : 'Oda sahibinin kazanan yorumu seçmesi bekleniyor.';
+  const winnerIds = new Set<string>();
+  for (const entry of table.revealedEntries) {
+    if (entry.keyboardId) winnerIds.add(entry.keyboardId);
+    for (const card of entry.cards) winnerIds.add(card.instanceId);
+  }
+  const winnerChoice = winnerPick !== null && winnerIds.has(winnerPick) ? winnerPick : null;
+  const winnerSummary =
+    winnerChoice === null
+      ? null
+      : describeWinnerPick(table.revealedEntries, winnerChoice, nameOf, cardText);
   const helpById = new Map<string, string>();
 
   return (
     <div
       data-motion={motionOn ? 'on' : 'off'}
       data-phase={table.phase}
-      className={`table-shell flex min-h-dvh flex-col bg-table text-ink lg:grid lg:h-dvh lg:overflow-hidden lg:grid-rows-[minmax(0,1fr)_auto] ${isOwner ? 'lg:grid-cols-[16rem_minmax(0,1fr)_18rem]' : 'lg:grid-cols-[16rem_minmax(0,1fr)]'}`}
+      className="table-shell grid h-dvh w-full min-h-0 min-w-0 grid-cols-1 grid-rows-[minmax(0,1fr)_auto] overflow-hidden bg-table text-ink"
     >
       {toast ? (
         <p
-          className="pointer-events-none fixed top-4 left-1/2 z-40 -translate-x-1/2 rounded-full bg-elevated px-4 py-2 text-sm text-ink shadow"
+          className="pointer-events-none fixed top-16 left-1/2 z-40 -translate-x-1/2 rounded-full bg-elevated px-4 py-2 text-sm text-ink shadow"
           role="status"
         >
           {toast}
         </p>
       ) : null}
-      <PlayerRail seats={seats} connected={connected} pulse={pulse} />
+      <FestiveBurst active={pulse?.kind === 'place' || pulse?.kind === 'winner'} />
 
-      <main className="order-1 flex min-h-0 min-w-0 flex-col gap-3 p-3 sm:p-4 lg:order-none lg:overflow-y-auto">
-        <GameToolbar
-          roomCode={room.code}
-          round={table.round}
-          phaseLabel={phaseName(table.phase)}
-          direction={table.direction}
-          directionTick={directionTick}
-          secondsLeft={secondsLeft}
-          paused={room.paused}
-          connected={connected}
-          motionOn={motionOn}
-          soundOn={soundOn}
-          volume={volume}
-          onMotionChange={(next) => {
-            setMotionOn(next);
-            rememberPrefs({ motionOn: next, soundOn, volume });
-          }}
-          onSoundChange={(next) => {
-            setSoundOn(next);
-            rememberPrefs({ motionOn, soundOn: next, volume });
-            if (next) unlockSound();
-            else releaseSound();
-          }}
-          onVolumeChange={(next) => {
-            setVolume(next);
-            rememberPrefs({ motionOn, soundOn, volume: next });
-          }}
-          onRules={() => {
-            rulesRef.current?.showModal();
-          }}
-          onLeave={() => {
-            if (room.mode === 'single' && room.status === 'playing') {
-              leaveRef.current?.showModal();
-              return;
-            }
-            void send('room:leave', {});
-          }}
-        />
-        {guide ? (
-          <p
-            className="mx-auto line-clamp-2 w-fit max-w-full rounded-full bg-elevated px-3 py-1 text-center text-xs leading-snug text-ink sm:line-clamp-none sm:text-sm"
-            role="status"
-          >
-            {guide.body}
-          </p>
-        ) : null}
-
-        {room.ownerId === me
-          ? room.members
-              .filter((member) => member.role === 'pending')
-              .map((member) => (
-                <div
-                  key={member.id}
-                  className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-surface p-3 text-sm"
-                >
-                  <p>{member.nickname} sonraki tur için onay bekliyor.</p>
-                  <span className="flex gap-2">
-                    <button
-                      className="btn-play px-3 py-1"
-                      type="button"
-                      onClick={() => {
-                        void send('room:approve', { playerId: member.id });
-                      }}
-                    >
-                      Onayla
-                    </button>
-                    <button
-                      className="btn-quiet px-3 py-1"
-                      type="button"
-                      onClick={() => {
-                        void send('room:reject', { playerId: member.id });
-                      }}
-                    >
-                      Reddet
-                    </button>
-                  </span>
-                </div>
-              ))
-          : null}
-
-        {table.revealedEntries.length > 0 ? (
-          <RevealBoard
-            entries={table.revealedEntries}
-            animate={motionOn && revealMotion}
-            nameOf={nameOf}
-            textOf={cardText}
-            canChoose={allowed.has('chooseWinner')}
-            winningPlayerId={table.lastRoundResult?.winnerId ?? null}
-            onChoose={(commentInstanceId) => {
-              void send('game:chooseWinner', { commentInstanceId });
+      <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+        <div className="table-band flex shrink-0 flex-col gap-1.5 px-3 pt-2 sm:px-4">
+          <GameToolbar
+            roomCode={room.code}
+            round={table.round}
+            phaseLabel={phaseName(table.phase)}
+            direction={table.direction}
+            directionTick={directionTick}
+            secondsLeft={secondsLeft}
+            paused={room.paused}
+            connected={connected}
+            motionOn={motionOn}
+            soundOn={soundOn}
+            volume={volume}
+            onMotionChange={(next) => {
+              setMotionOn(next);
+              rememberPrefs({ motionOn: next, soundOn, volume });
+            }}
+            onSoundChange={(next) => {
+              setSoundOn(next);
+              rememberPrefs({ motionOn, soundOn: next, volume });
+              if (next) unlockSound();
+              else releaseSound();
+            }}
+            onVolumeChange={(next) => {
+              setVolume(next);
+              rememberPrefs({ motionOn, soundOn, volume: next });
+            }}
+            onRules={() => {
+              rulesRef.current?.showModal();
+            }}
+            onLeave={() => {
+              if (room.mode === 'single' && room.status === 'playing') {
+                leaveRef.current?.showModal();
+                return;
+              }
+              void send('room:leave', {});
             }}
           />
-        ) : null}
-
-        <div>
-          {leavingTweet !== null ? (
-            <p className="tweet-leave mb-2 text-sm text-muted" aria-hidden="true">
-              {leavingTweet}
+          <PlayerRail seats={seats} connected={connected} pulse={pulse} />
+        </div>
+        <div className="play-scroll table-band flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-3 py-2 sm:px-4">
+          {!evaluating && guide ? (
+            <p
+              className="phase-guide mx-auto line-clamp-2 w-fit max-w-full rounded-full bg-elevated px-3 py-1 text-center text-xs leading-snug text-ink sm:line-clamp-none sm:text-sm"
+              role="status"
+            >
+              {guide.body}
             </p>
           ) : null}
-          <TweetPost
-            text={table.tweetContentId ? cardText(table.tweetContentId) : 'Tweet yok'}
-            round={table.round}
-            entering={motionOn && tweetMotion}
-          />
+
+          {room.ownerId === me
+            ? room.members
+                .filter((member) => member.role === 'pending')
+                .map((member) => (
+                  <div
+                    key={member.id}
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-surface p-3 text-sm"
+                  >
+                    <p>{member.nickname} sonraki tur için onay bekliyor.</p>
+                    <span className="flex gap-2">
+                      <button
+                        className="btn-play px-3 py-1"
+                        type="button"
+                        onClick={() => {
+                          void send('room:approve', { playerId: member.id });
+                        }}
+                      >
+                        Onayla
+                      </button>
+                      <button
+                        className="btn-quiet px-3 py-1"
+                        type="button"
+                        onClick={() => {
+                          void send('room:reject', { playerId: member.id });
+                        }}
+                      >
+                        Reddet
+                      </button>
+                    </span>
+                  </div>
+                ))
+            : null}
+
+          <div className="mx-auto w-full max-w-2xl">
+            {leavingTweet !== null ? (
+              <p className="tweet-leave mb-2 text-sm text-muted" aria-hidden="true">
+                {leavingTweet}
+              </p>
+            ) : null}
+            <TweetPost
+              text={table.tweetContentId ? cardText(table.tweetContentId) : 'Tweet yok'}
+              round={table.round}
+              entering={motionOn && tweetMotion}
+            />
+          </div>
+          <div>
+            <Piles
+              drawCount={table.drawPileCount}
+              discardCount={table.discardPileCount}
+              lastEffect={table.lastEffect}
+              drawPileRef={drawPileRef}
+              discardPileRef={discardPileRef}
+              submitRef={submitRef}
+              submitCount={lockedSubmitCount(table.players)}
+              compact={evaluating}
+            />
+          </div>
+          {evaluationCopy ? (
+            <div className="mx-auto flex w-full max-w-2xl flex-col gap-1 text-center">
+              <p className="text-sm text-ink" role="status">
+                {evaluationCopy}
+              </p>
+              {table.deadlineAt !== null ? (
+                <p className="text-xs text-muted">Süre dolunca seçim kendiliğinden yapılmaz.</p>
+              ) : null}
+            </div>
+          ) : null}
+
+          {table.revealedEntries.length > 0 ? (
+            <RevealBoard
+              entries={table.revealedEntries}
+              animate={motionOn && revealMotion}
+              nameOf={nameOf}
+              textOf={cardText}
+              canChoose={allowed.has('chooseWinner')}
+              winningPlayerId={table.lastRoundResult?.winnerId ?? null}
+              selected={winnerChoice}
+              onSelect={setWinnerPick}
+            />
+          ) : null}
+
+          {table.pendingAttack ? (
+            <p
+              className="rounded-xl border border-attack bg-elevated p-3 text-center text-sm"
+              role="status"
+            >
+              Saldırı: {nameOf(table.pendingAttack.initiatorId)} →{' '}
+              {nameOf(table.pendingAttack.targetId)} ·{' '}
+              {table.pendingAttack.latestAttack === 'attack_four' ? 'Viral oldu' : 'Linç'} +
+              {table.pendingAttack.latestAttack === 'attack_four' ? 4 : 2} · zincir +
+              {table.pendingAttack.total}
+            </p>
+          ) : null}
+
+          {table.noteTargetId ? (
+            <p className="rounded-xl bg-surface p-3 text-sm">
+              {nameOf(table.noteTargetId)} yeni bir yorum seçecek.
+            </p>
+          ) : null}
+
+          {table.lastRoundResult ? (
+            <p className={`text-center text-sm text-ink ${winnerFlash ? 'winner-line' : ''}`}>
+              Son tur:{' '}
+              {table.lastRoundResult.winnerId
+                ? `${nameOf(table.lastRoundResult.winnerId)} kazandı`
+                : 'kazanan yok'}
+            </p>
+          ) : null}
+          {isOwner ? (
+            <ActivityLog lines={events.map((event) => describeEvent(event, nameOf))} />
+          ) : null}
         </div>
-        <div>
-          <Piles
-            drawCount={table.drawPileCount}
-            discardCount={table.discardPileCount}
-            lastEffect={table.lastEffect}
-            drawPileRef={drawPileRef}
-            discardPileRef={discardPileRef}
-            submitRef={submitRef}
-            submitCount={lockedSubmitCount(table.players)}
-          />
-        </div>
-
-        {table.pendingAttack ? (
-          <p
-            className="rounded-xl border border-attack bg-elevated p-3 text-center text-sm"
-            role="status"
-          >
-            Saldırı: {nameOf(table.pendingAttack.initiatorId)} →{' '}
-            {nameOf(table.pendingAttack.targetId)} ·{' '}
-            {table.pendingAttack.latestAttack === 'attack_four' ? 'Viral oldu' : 'Linç'} +
-            {table.pendingAttack.latestAttack === 'attack_four' ? 4 : 2} · zincir +
-            {table.pendingAttack.total}
-          </p>
-        ) : null}
-
-        {table.noteTargetId ? (
-          <p className="rounded-xl bg-surface p-3 text-sm">
-            {nameOf(table.noteTargetId)} yeni bir yorum seçecek.
-          </p>
-        ) : null}
-
-        {table.lastRoundResult ? (
-          <p className={`text-center text-sm text-ink ${winnerFlash ? 'winner-line' : ''}`}>
-            Son tur:{' '}
-            {table.lastRoundResult.winnerId
-              ? `${nameOf(table.lastRoundResult.winnerId)} kazandı`
-              : 'kazanan yok'}
-          </p>
+        {evaluating && allowed.has('chooseWinner') ? (
+          <div className="evaluation-confirm shrink-0 border-t border-border bg-surface px-3 py-3 sm:px-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="min-w-0 text-sm">
+                {winnerSummary ? (
+                  <>
+                    <p className="font-semibold">
+                      {winnerSummary.playerName}
+                      {winnerSummary.commentNumber !== null
+                        ? ` · Yorum ${String(winnerSummary.commentNumber)}`
+                        : ''}
+                    </p>
+                    <p className="text-muted">{winnerSummary.text}</p>
+                  </>
+                ) : (
+                  <p>Bir kazanan yorum seç.</p>
+                )}
+              </div>
+              <button
+                className={WINNER_CONTROL_CLASS}
+                type="button"
+                disabled={winnerChoice === null}
+                onClick={() => {
+                  if (winnerChoice !== null)
+                    void send('game:chooseWinner', { commentInstanceId: winnerChoice });
+                }}
+              >
+                Kazananı onayla
+              </button>
+            </div>
+          </div>
         ) : null}
       </main>
 
-      {isOwner ? <ActivityLog lines={events.map((event) => describeEvent(event, nameOf))} /> : null}
-
-      <section
-        data-hand-dock=""
-        className={`${HAND_DOCK_CLASS} ${isOwner ? 'lg:col-span-3' : 'lg:col-span-2'}`}
-      >
+      <section data-hand-dock="" className={HAND_DOCK_CLASS}>
         {notice ? (
           <p
             className="mb-2 rounded-xl border border-attack px-3 py-2 text-sm text-ink"
@@ -1272,24 +1349,23 @@ export function PlayPage() {
                       : 'Bir hedef seç.'}
             </p>
             {table.openChoice.kind === 'target' || table.openChoice.kind === 'unfollow' ? (
-              <div className="mb-2 flex flex-wrap gap-2">
-                {table.legalTargetIds.length === 0 ? (
-                  <p className="text-muted">Şu anda geçerli hedef yok.</p>
-                ) : null}
-                {table.players
-                  .filter((player) => table.legalTargetIds.includes(player.id))
-                  .map((player) => (
-                    <button
-                      key={player.id}
-                      className={choiceTarget === player.id ? 'btn-play' : 'btn-quiet'}
-                      type="button"
-                      onClick={() => {
-                        setChoiceTarget(player.id);
-                      }}
-                    >
-                      {player.nickname}
-                    </button>
-                  ))}
+              <div className="mb-2">
+                <TargetPicker
+                  players={table.players.map((player) => ({
+                    id: player.id,
+                    nickname: player.nickname,
+                    status: player.status,
+                    handCount: player.handCount,
+                    selectionStatus: player.selectionStatus,
+                    disconnected: table.disconnectedPlayerIds.includes(player.id),
+                  }))}
+                  legalIds={table.legalTargetIds}
+                  statuses={table.statuses}
+                  effect={table.openChoice.effect}
+                  selfId={me}
+                  selectedId={choiceTarget}
+                  onSelect={setChoiceTarget}
+                />
               </div>
             ) : null}
             <div className="flex gap-2">
@@ -1350,90 +1426,104 @@ export function PlayPage() {
         ) : null}
         {pinId ? <p className="mb-2 text-center text-sm text-ink">Başa sabitle seçili.</p> : null}
 
-        <div className="mb-3 flex flex-wrap justify-center gap-2">
-          {allowed.has('drawCard') ? (
-            <button
-              className="btn-play"
-              type="button"
-              onClick={() => {
-                const origin = hand.hand.map((card) => card.instanceId);
-                void send('game:draw', {}).then((ok) => {
-                  if (!ok) return;
-                  drawOriginIds.current = origin;
-                  setDrawNonce((n) => n + 1);
-                });
-              }}
-            >
-              Çek
-            </button>
-          ) : null}
-          {allowed.has('keepDrawn') ? (
-            <button
-              className="btn-quiet"
-              type="button"
-              onClick={() => {
-                void send('game:keepDrawn', {});
-              }}
-            >
-              Elde tut
-            </button>
-          ) : null}
-          {allowed.has('playDrawn') ? (
-            <button
-              className="btn-play"
-              type="button"
-              onClick={() => {
-                void send('game:playDrawn', {});
-              }}
-            >
-              Çekilen kartı oyna
-            </button>
-          ) : null}
-          {allowed.has('playComment') &&
-          (useKeyboard || floodId !== null || comments.length > 0) ? (
-            <button
-              className="btn-play"
-              type="button"
-              onClick={() => {
-                commitSelection(comments);
-              }}
-            >
-              Yorumu oyna
-            </button>
-          ) : null}
-          {allowed.has('callLast') ? (
-            <button
-              className={`btn-play ${callReady ? 'last-call' : ''} ${lastPop ? 'last-call-pop' : ''}`}
-              type="button"
-              onClick={() => {
-                void send('game:callLast', {});
-              }}
-            >
-              Son Yorum!{callSeconds ? ` · ${callSeconds}` : ''}
-            </button>
-          ) : null}
-          {allowed.has('reportLast') ? (
-            <button
-              className="btn-quiet"
-              type="button"
-              onClick={() => {
-                setReporting((value) => !value);
-              }}
-            >
-              Son Yorum ihbarı
-            </button>
-          ) : null}
-          {allowed.has('respondAttack') ? (
-            <button
-              className="btn-play"
-              type="button"
-              onClick={() => {
-                void send('game:attackRespond', { action: 'accept' });
-              }}
-            >
-              Saldırıyı kabul et
-            </button>
-          ) : null}
+        <div className="hand-actions mb-1 flex flex-wrap items-center justify-center gap-2">
+          <p className="text-sm">
+            <span className="font-semibold">
+              {evaluating
+                ? 'Değerlendirme'
+                : table.currentPlayerId === me
+                  ? 'Sıra sende'
+                  : table.currentPlayerId
+                    ? `Sıra ${nameOf(table.currentPlayerId)}`
+                    : 'Sıra bekleniyor'}
+            </span>
+            <span className="text-muted"> · {hand.hand.length} kart</span>
+          </p>
+          <div className="flex flex-wrap justify-center gap-2">
+            {allowed.has('drawCard') ? (
+              <button
+                className="btn-play"
+                type="button"
+                onClick={() => {
+                  const origin = hand.hand.map((card) => card.instanceId);
+                  void send('game:draw', {}).then((ok) => {
+                    if (!ok) return;
+                    drawOriginIds.current = origin;
+                    setDrawNonce((n) => n + 1);
+                  });
+                }}
+              >
+                Çek
+              </button>
+            ) : null}
+            {allowed.has('keepDrawn') ? (
+              <button
+                className="btn-quiet"
+                type="button"
+                onClick={() => {
+                  void send('game:keepDrawn', {});
+                }}
+              >
+                Elde tut
+              </button>
+            ) : null}
+            {allowed.has('playDrawn') ? (
+              <button
+                className="btn-play"
+                type="button"
+                onClick={() => {
+                  void send('game:playDrawn', {});
+                }}
+              >
+                Çekilen kartı oyna
+              </button>
+            ) : null}
+            {allowed.has('playComment') &&
+            (useKeyboard || floodId !== null || comments.length > 0) ? (
+              <button
+                className="btn-play"
+                type="button"
+                onClick={() => {
+                  commitSelection(comments);
+                }}
+              >
+                Yorumu oyna
+              </button>
+            ) : null}
+            {allowed.has('callLast') ? (
+              <button
+                className={`btn-play ${callReady ? 'last-call' : ''} ${lastPop ? 'last-call-pop' : ''}`}
+                type="button"
+                onClick={() => {
+                  void send('game:callLast', {});
+                }}
+              >
+                Son Yorum!{callSeconds ? ` · ${callSeconds}` : ''}
+              </button>
+            ) : null}
+            {allowed.has('reportLast') ? (
+              <button
+                className="btn-quiet"
+                type="button"
+                onClick={() => {
+                  setReporting((value) => !value);
+                }}
+              >
+                Son Yorum ihbarı
+              </button>
+            ) : null}
+            {allowed.has('respondAttack') ? (
+              <button
+                className="btn-play"
+                type="button"
+                onClick={() => {
+                  void send('game:attackRespond', { action: 'accept' });
+                }}
+              >
+                Saldırıyı kabul et
+              </button>
+            ) : null}
+          </div>
         </div>
 
         {reporting ? (
@@ -1463,256 +1553,284 @@ export function PlayPage() {
           </div>
         ) : null}
 
-        {geometry.scroll ? (
-          <p className="mb-1 text-center text-xs text-muted">Kartları yana kaydır.</p>
+        {evaluating ? (
+          <div className="mb-2 flex items-center justify-between gap-2">
+            <p className="text-sm font-semibold">Elin · {fanCards.length} kart</p>
+            <button
+              className="btn-quiet min-h-11 px-3"
+              type="button"
+              aria-expanded={handExpanded}
+              onClick={() => {
+                setHandOpenKey((current) => (current === evaluationKey ? null : evaluationKey));
+              }}
+            >
+              {handExpanded ? 'Eli gizle' : 'Eli göster'}
+            </button>
+          </div>
         ) : null}
-        <div
-          ref={fanRef}
-          data-hand-fan=""
-          data-hand-scroll={geometry.scroll ? 'true' : 'false'}
-          className="hand-fan"
-          style={{
-            ['--hand-step' as string]: `${geometry.stepPx}px`,
-            ['--hand-lift' as string]: `${geometry.liftPx}px`,
-          }}
-        >
-          {fanCards.map((card, index) => {
-            const playable = hand.playableSpecialIds.includes(card.instanceId);
-            const selected =
-              comments.includes(card.instanceId) ||
-              choiceCards.includes(card.instanceId) ||
-              floodId === card.instanceId ||
-              pinId === card.instanceId ||
-              (useKeyboard && card.effectId === 'keyboard');
-            const choosingCards =
-              table.openChoice?.playerId === me &&
-              (table.openChoice.kind === 'edit' ||
-                table.openChoice.kind === 'flood' ||
-                table.openChoice.kind === 'pin' ||
-                table.openChoice.kind === 'unfollow');
-            const action = interpretCardClick({
-              kind: card.kind,
-              ...(card.effectId === undefined ? {} : { effectId: card.effectId }),
-              playable,
-              resolvedEffect: resolvedEffect(card),
-              selecting: allowed.has('playComment'),
-              multiComment: floodId !== null,
-              keyboardOn: useKeyboard,
-              exchangeOn: false,
-              pinDiscard: allowed.has('pinDiscard'),
-              reselectComment: false,
-              respondAttack: allowed.has('respondAttack'),
-            });
-            const title =
-              card.kind === 'comment'
-                ? cardText(card.contentId)
-                : effectName(card.effectId ?? 'retweet');
-            const spoken =
-              card.kind === 'special' && card.effectId !== undefined
-                ? `${title}. ${CARD_DETAILS[card.effectId]}`
-                : title;
-            const body =
-              card.kind === 'special' && card.effectId !== undefined
-                ? CARD_BLURB[card.effectId]
-                : '';
-            const selectionTool =
-              allowed.has('playComment') &&
-              !allowed.has('pinDiscard') &&
-              !allowed.has('respondAttack') &&
-              (card.effectId === 'flood' ||
-                card.effectId === 'pin' ||
-                card.effectId === 'keyboard');
-            const mine = table.players.find((player) => player.id === me);
-            const copied =
-              card.effectId === 'retweet'
-                ? (table.pendingAttack?.latestAttack ?? table.retweetMemory)
-                : null;
-            const help = cardHelpText({
-              kind: card.kind,
-              title,
-              ...(card.effectId === undefined ? {} : { effectId: card.effectId }),
-              copiedEffect: copied,
-              unavailable:
-                action.kind === 'ignore'
-                  ? unavailableReason({
-                      because: action.because,
-                      myTurn: table.currentPlayerId === me,
-                      locked: mine?.selectionStatus === 'locked',
-                      shadowed: table.statuses.some(
-                        (item) => item.playerId === me && item.type === 'shadowBanned',
-                      ),
-                      alreadyVerified: table.statuses.some(
-                        (item) => item.playerId === me && item.type === 'verified',
-                      ),
-                      ...(card.effectId === undefined ? {} : { effectId: card.effectId }),
-                      retweetEmpty: table.retweetMemory === null && table.pendingAttack === null,
-                    })
-                  : null,
-            });
-            helpById.set(card.instanceId, help);
-            return (
-              <PlayingCard
-                key={card.instanceId}
-                kind={card.kind}
-                {...(card.effectId === undefined ? {} : { effectId: card.effectId })}
-                title={title}
-                body={body}
-                spoken={spoken}
-                selected={selected}
-                quiet={!selectionTool && !choosingCards && action.kind === 'ignore'}
-                fan={fanDegrees(index, fanCards.length, geometry.edgeAngle)}
-                arriving={arrivingIds.includes(card.instanceId)}
-                help={help}
-                onInspect={(anchor) => {
-                  inspectCard(card.instanceId, anchor);
-                }}
-                ref={(el) => {
-                  if (el) cardElById.current.set(card.instanceId, el);
-                  else cardElById.current.delete(card.instanceId);
-                }}
-                onClick={() => {
-                  setHint(null);
-                  clearNotice();
-                  if (choosingCards) {
-                    const commentsOnly =
-                      table.openChoice?.kind === 'flood' || table.openChoice?.kind === 'pin';
-                    if (commentsOnly && card.kind !== 'comment') return;
-                    const limit =
-                      table.openChoice?.kind === 'flood' || table.openChoice?.kind === 'edit'
-                        ? 2
-                        : 1;
-                    setChoiceCards((current) => {
-                      if (current.includes(card.instanceId)) {
-                        return current.filter((id) => id !== card.instanceId);
+        {!evaluating || handExpanded ? (
+          <>
+            {geometry.scroll ? (
+              <p className="mb-1 text-center text-xs text-muted">Kartları yana kaydır.</p>
+            ) : null}
+            <div
+              ref={fanRef}
+              data-hand-fan=""
+              data-hand-scroll={geometry.scroll ? 'true' : 'false'}
+              className="hand-fan"
+              style={{
+                ['--hand-step' as string]: `${geometry.stepPx}px`,
+                ['--hand-lift' as string]: `${geometry.liftPx}px`,
+              }}
+            >
+              {fanCards.map((card, index) => {
+                const playable = hand.playableSpecialIds.includes(card.instanceId);
+                const selected =
+                  comments.includes(card.instanceId) ||
+                  choiceCards.includes(card.instanceId) ||
+                  floodId === card.instanceId ||
+                  pinId === card.instanceId ||
+                  (useKeyboard && card.effectId === 'keyboard');
+                const choosingCards =
+                  table.openChoice?.playerId === me &&
+                  (table.openChoice.kind === 'edit' ||
+                    table.openChoice.kind === 'flood' ||
+                    table.openChoice.kind === 'pin' ||
+                    table.openChoice.kind === 'unfollow');
+                const action = interpretCardClick({
+                  kind: card.kind,
+                  ...(card.effectId === undefined ? {} : { effectId: card.effectId }),
+                  playable,
+                  resolvedEffect: resolvedEffect(card),
+                  selecting: allowed.has('playComment'),
+                  multiComment: floodId !== null,
+                  keyboardOn: useKeyboard,
+                  exchangeOn: false,
+                  pinDiscard: allowed.has('pinDiscard'),
+                  reselectComment: false,
+                  respondAttack: allowed.has('respondAttack'),
+                });
+                const title =
+                  card.kind === 'comment'
+                    ? cardText(card.contentId)
+                    : effectName(card.effectId ?? 'retweet');
+                const spoken =
+                  card.kind === 'special' && card.effectId !== undefined
+                    ? `${title}. ${CARD_DETAILS[card.effectId]}`
+                    : title;
+                const body =
+                  card.kind === 'special' && card.effectId !== undefined
+                    ? CARD_BLURB[card.effectId]
+                    : '';
+                const selectionTool =
+                  allowed.has('playComment') &&
+                  !allowed.has('pinDiscard') &&
+                  !allowed.has('respondAttack') &&
+                  (card.effectId === 'flood' ||
+                    card.effectId === 'pin' ||
+                    card.effectId === 'keyboard');
+                const mine = table.players.find((player) => player.id === me);
+                const copied =
+                  card.effectId === 'retweet'
+                    ? (table.pendingAttack?.latestAttack ?? table.retweetMemory)
+                    : null;
+                const help = cardHelpText({
+                  kind: card.kind,
+                  title,
+                  ...(card.effectId === undefined ? {} : { effectId: card.effectId }),
+                  copiedEffect: copied,
+                  unavailable:
+                    action.kind === 'ignore'
+                      ? unavailableReason({
+                          because: action.because,
+                          myTurn: table.currentPlayerId === me,
+                          locked: mine?.selectionStatus === 'locked',
+                          shadowed: table.statuses.some(
+                            (item) => item.playerId === me && item.type === 'shadowBanned',
+                          ),
+                          alreadyVerified: table.statuses.some(
+                            (item) => item.playerId === me && item.type === 'verified',
+                          ),
+                          ...(card.effectId === undefined ? {} : { effectId: card.effectId }),
+                          retweetEmpty:
+                            table.retweetMemory === null && table.pendingAttack === null,
+                        })
+                      : null,
+                });
+                helpById.set(card.instanceId, help);
+                return (
+                  <PlayingCard
+                    key={card.instanceId}
+                    kind={card.kind}
+                    {...(card.effectId === undefined ? {} : { effectId: card.effectId })}
+                    title={title}
+                    body={body}
+                    spoken={spoken}
+                    selected={selected}
+                    quiet={!selectionTool && !choosingCards && action.kind === 'ignore'}
+                    fan={fanDegrees(index, fanCards.length, geometry.edgeAngle)}
+                    arriving={arrivingIds.includes(card.instanceId)}
+                    help={help}
+                    onInspect={(anchor) => {
+                      inspectCard(card.instanceId, anchor);
+                    }}
+                    ref={(el) => {
+                      if (el) cardElById.current.set(card.instanceId, el);
+                      else cardElById.current.delete(card.instanceId);
+                    }}
+                    onClick={() => {
+                      setHint(null);
+                      clearNotice();
+                      if (choosingCards) {
+                        const commentsOnly =
+                          table.openChoice?.kind === 'flood' || table.openChoice?.kind === 'pin';
+                        if (commentsOnly && card.kind !== 'comment') return;
+                        const limit =
+                          table.openChoice?.kind === 'flood' || table.openChoice?.kind === 'edit'
+                            ? 2
+                            : 1;
+                        setChoiceCards((current) => {
+                          if (current.includes(card.instanceId)) {
+                            return current.filter((id) => id !== card.instanceId);
+                          }
+                          return [...current, card.instanceId].slice(0, limit);
+                        });
+                        return;
                       }
-                      return [...current, card.instanceId].slice(0, limit);
-                    });
-                    return;
-                  }
-                  if (selectionTool && card.effectId === 'flood') {
-                    setUseKeyboard(false);
-                    setFloodId((current) => (current === card.instanceId ? null : card.instanceId));
-                    setComments([]);
-                    return;
-                  }
-                  if (selectionTool && card.effectId === 'pin') {
-                    setPinId((current) => (current === card.instanceId ? null : card.instanceId));
-                    return;
-                  }
-                  if (selectionTool && card.effectId === 'keyboard') {
-                    setUseKeyboard((on) => !on);
-                    setFloodId(null);
-                    setComments([]);
-                    return;
-                  }
-                  switch (action.kind) {
-                    case 'exchange':
-                      return;
-                    case 'pin-discard': {
-                      const from = elementBox(cardElById.current.get(card.instanceId) ?? null);
-                      void send('game:pinDiscard', { instanceId: card.instanceId }).then((ok) => {
-                        if (!ok || !motionOn || from === null) return;
-                        const discard = elementBox(discardPileRef.current);
-                        if (discard === null) return;
-                        setPlayFlights((current) => [
-                          ...current,
-                          createPlayFlight({
-                            kind: 'comment',
-                            from,
-                            to: pileSizedBox(discard),
-                            face: null,
-                            flipToBack: false,
-                            continueToDiscard: false,
-                            badge: null,
-                          }),
-                        ]);
-                      });
-                      return;
-                    }
-                    case 'reselect':
-                      return;
-                    case 'redirect':
-                      setRedirectId(card.instanceId);
-                      return;
-                    case 'shield':
-                      snapshotSpecial(card.instanceId, true);
-                      void send('game:attackRespond', {
-                        action: 'shield',
-                        instanceId: card.instanceId,
-                      }).then(launchSpecialFlight);
-                      return;
-                    case 'play-special':
-                      snapshotSpecial(
-                        card.instanceId,
-                        specialDiscardAfterPlay(resolvedEffect(card)),
-                      );
-                      void send('game:playSpecial', { instanceId: card.instanceId }).then(
-                        launchSpecialFlight,
-                      );
-                      return;
-                    case 'play-comment':
-                      commitSelection([card.instanceId]);
-                      return;
-                    case 'toggle-comment':
-                      toggleComment(card.instanceId);
-                      return;
-                    case 'ignore': {
-                      let message = 'Bu kart şu anda oynanamaz.';
-                      if (action.because === 'comment-not-now') {
-                        const mine = table.players.find((player) => player.id === me);
-                        message =
-                          mine?.selectionStatus === 'locked'
-                            ? 'Yorumun kilitli.'
-                            : 'Yorum kartı bu aşamada oynanmaz.';
-                      } else if (action.because === 'keyboard-on') {
-                        message = 'Klavye açıkken yorum kartı seçilmez.';
-                      } else if (
-                        card.effectId === 'retweet' &&
-                        table.retweetMemory === null &&
-                        !table.pendingAttack
-                      ) {
-                        message = 'Kopyalanacak bir etki yok. Son kartınsa yine de bitirebilirsin.';
+                      if (selectionTool && card.effectId === 'flood') {
+                        setUseKeyboard(false);
+                        setFloodId((current) =>
+                          current === card.instanceId ? null : card.instanceId,
+                        );
+                        setComments([]);
+                        return;
                       }
-                      setHint(message);
-                      return;
-                    }
-                  }
-                }}
-              />
-            );
-          })}
-        </div>
+                      if (selectionTool && card.effectId === 'pin') {
+                        setPinId((current) =>
+                          current === card.instanceId ? null : card.instanceId,
+                        );
+                        return;
+                      }
+                      if (selectionTool && card.effectId === 'keyboard') {
+                        setUseKeyboard((on) => !on);
+                        setFloodId(null);
+                        setComments([]);
+                        return;
+                      }
+                      switch (action.kind) {
+                        case 'exchange':
+                          return;
+                        case 'pin-discard': {
+                          const from = elementBox(cardElById.current.get(card.instanceId) ?? null);
+                          void send('game:pinDiscard', { instanceId: card.instanceId }).then(
+                            (ok) => {
+                              if (!ok || !motionOn || from === null) return;
+                              const discard = elementBox(discardPileRef.current);
+                              if (discard === null) return;
+                              setPlayFlights((current) => [
+                                ...current,
+                                createPlayFlight({
+                                  kind: 'comment',
+                                  from,
+                                  to: pileSizedBox(discard),
+                                  face: null,
+                                  flipToBack: false,
+                                  continueToDiscard: false,
+                                  badge: null,
+                                }),
+                              ]);
+                            },
+                          );
+                          return;
+                        }
+                        case 'reselect':
+                          return;
+                        case 'redirect':
+                          setRedirectId(card.instanceId);
+                          return;
+                        case 'shield':
+                          snapshotSpecial(card.instanceId, true);
+                          void send('game:attackRespond', {
+                            action: 'shield',
+                            instanceId: card.instanceId,
+                          }).then(launchSpecialFlight);
+                          return;
+                        case 'play-special':
+                          snapshotSpecial(
+                            card.instanceId,
+                            specialDiscardAfterPlay(resolvedEffect(card)),
+                          );
+                          void send('game:playSpecial', { instanceId: card.instanceId }).then(
+                            launchSpecialFlight,
+                          );
+                          return;
+                        case 'play-comment':
+                          commitSelection([card.instanceId]);
+                          return;
+                        case 'toggle-comment':
+                          toggleComment(card.instanceId);
+                          return;
+                        case 'ignore': {
+                          let message = 'Bu kart şu anda oynanamaz.';
+                          if (action.because === 'comment-not-now') {
+                            const mine = table.players.find((player) => player.id === me);
+                            message =
+                              mine?.selectionStatus === 'locked'
+                                ? 'Yorumun kilitli.'
+                                : 'Yorum kartı bu aşamada oynanmaz.';
+                          } else if (action.because === 'keyboard-on') {
+                            message = 'Klavye açıkken yorum kartı seçilmez.';
+                          } else if (
+                            card.effectId === 'retweet' &&
+                            table.retweetMemory === null &&
+                            !table.pendingAttack
+                          ) {
+                            message =
+                              'Kopyalanacak bir etki yok. Son kartınsa yine de bitirebilirsin.';
+                          }
+                          setHint(message);
+                          return;
+                        }
+                      }
+                    }}
+                  />
+                );
+              })}
+            </div>
+          </>
+        ) : null}
         {tipAnchor !== null && helpById.has(tipAnchor.id) ? (
           <CardHelpTip text={helpById.get(tipAnchor.id) ?? ''} anchor={tipAnchor.el} />
         ) : null}
         {redirectId ? (
-          <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">
-            <span>Saldırıyı yönlendir:</span>
-            {table.legalTargetIds.length === 0 ? (
-              <span className="text-muted">Şu anda geçerli hedef yok.</span>
-            ) : null}
-            {table.players
-              .filter((player) => table.legalTargetIds.includes(player.id))
-              .map((player) => (
-                <button
-                  key={player.id}
-                  className="btn-quiet"
-                  type="button"
-                  onClick={() => {
-                    snapshotSpecial(redirectId, false);
-                    void send('game:attackRespond', {
-                      action: 'redirect',
-                      instanceId: redirectId,
-                      targetId: player.id,
-                    }).then((ok) => {
-                      if (ok) setRedirectId(null);
-                      launchSpecialFlight(ok);
-                    });
-                  }}
-                >
-                  {player.nickname}
-                </button>
-              ))}
+          <div className="mt-2 text-sm">
+            <p className="mb-2">Saldırıyı yönlendir:</p>
+            <TargetPicker
+              players={table.players.map((player) => ({
+                id: player.id,
+                nickname: player.nickname,
+                status: player.status,
+                handCount: player.handCount,
+                selectionStatus: player.selectionStatus,
+                disconnected: table.disconnectedPlayerIds.includes(player.id),
+              }))}
+              legalIds={table.legalTargetIds}
+              statuses={table.statuses}
+              effect={table.pendingAttack?.latestAttack ?? null}
+              selfId={me}
+              selectedId={null}
+              onSelect={(playerId) => {
+                snapshotSpecial(redirectId, false);
+                void send('game:attackRespond', {
+                  action: 'redirect',
+                  instanceId: redirectId,
+                  targetId: playerId,
+                }).then((ok) => {
+                  if (ok) setRedirectId(null);
+                  launchSpecialFlight(ok);
+                });
+              }}
+            />
           </div>
         ) : null}
         {allowed.has('pinDiscard') ? (

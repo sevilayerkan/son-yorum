@@ -34,6 +34,12 @@ export function volumeSliderDisabled(soundOn: boolean): boolean {
   return !soundOn;
 }
 
+/** Display label. The stored value stays a 0–1 gain. */
+export function volumePercentLabel(volume: number): string {
+  const gain = Math.min(1, Math.max(0, volume));
+  return `${Math.round(gain * 100)}%`;
+}
+
 function intersects(
   top: number,
   left: number,

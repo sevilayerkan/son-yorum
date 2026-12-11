@@ -16,7 +16,7 @@ export function phaseNotice(phase: Phase): PhaseNoticeCopy | null {
   if (phase === 'EVALUATION') {
     return {
       title: 'Değerlendirme',
-      body: 'Yorumlar açıldı. Oda sahibi kazanan yorumu seçer. Süre dolunca seçim kendiliğinden yapılmaz.',
+      body: 'Yorumlar açıldı. Kazanan yorumu seç. Süre dolunca seçim kendiliğinden yapılmaz.',
     };
   }
   if (phase === 'PIN_BONUS') {

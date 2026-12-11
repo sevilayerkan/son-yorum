@@ -11,8 +11,27 @@
           theme = 'emerald';
           localStorage.setItem('son-yorum:theme', theme);
         }
-        var allowed = { midnight: 1, emerald: 1, social: 1, retro: 1, 'after-hours': 1 };
+        var allowed = {
+          midnight: 1,
+          emerald: 1,
+          social: 1,
+          retro: 1,
+          'after-hours': 1,
+          christmas: 1,
+        };
         document.documentElement.setAttribute('data-theme', allowed[theme] ? theme : 'midnight');
+        var rawSeason = localStorage.getItem('son-yorum:seasonal');
+        var seasonal = rawSeason ? JSON.parse(rawSeason) : {};
+        document.documentElement.setAttribute('data-snow', seasonal.snow === true ? 'on' : 'off');
+        document.documentElement.setAttribute(
+          'data-lights',
+          seasonal.lights === true ? 'on' : 'off',
+        );
+        document.documentElement.setAttribute('data-decor', seasonal.decor === true ? 'on' : 'off');
+        var motion = localStorage.getItem('son-yorum:motion');
+        var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        var motionOn = motion === 'on' ? true : motion === 'off' ? false : !reduce;
+        document.documentElement.setAttribute('data-motion', motionOn ? 'on' : 'off');
       } catch (error) {
         document.documentElement.setAttribute('data-theme', 'midnight');
       }

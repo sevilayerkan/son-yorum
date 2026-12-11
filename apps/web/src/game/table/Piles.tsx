@@ -21,7 +21,7 @@ function Stack({
     <div
       ref={pileRef}
       {...(marker ? { 'data-draw-pile': '' } : {})}
-      className="relative h-32 w-24 overflow-visible"
+      className="pile-stack relative overflow-visible"
     >
       {count === 0 ? (
         <div className="grid h-full w-full place-items-center rounded-xl border border-dashed border-border text-xs text-muted">
@@ -31,7 +31,7 @@ function Stack({
         Array.from({ length: layers }, (_, index) => (
           <div
             key={index}
-            className="absolute h-28 w-20"
+            className={`pile-card absolute${marker && index === layers - 1 ? ' draw-card-hat' : ''}`}
             style={{ left: index * 4, top: (layers - index) * 3 }}
           >
             <CardBack />
@@ -59,6 +59,7 @@ export function Piles({
   discardPileRef,
   submitRef,
   submitCount = 0,
+  compact = false,
 }: {
   drawCount: number;
   discardCount: number;
@@ -67,23 +68,39 @@ export function Piles({
   discardPileRef?: Ref<HTMLDivElement> | undefined;
   submitRef?: Ref<HTMLDivElement> | undefined;
   submitCount?: number | undefined;
+  compact?: boolean;
 }) {
+  if (compact) {
+    return (
+      <div className="flex w-full min-w-0 flex-wrap items-center justify-center gap-x-4 gap-y-1 px-2 text-xs text-muted">
+        <div ref={drawPileRef} data-draw-pile="">
+          Çekme · {drawCount}
+        </div>
+        <div ref={submitRef}>Yorumlar · {submitCount}</div>
+        <div ref={discardPileRef}>Atık · {discardCount}</div>
+      </div>
+    );
+  }
   return (
-    <div className="flex w-full min-w-0 items-end justify-center gap-2 overflow-visible px-2 pt-2 sm:gap-8 sm:px-4">
+    <div className="pile-row flex w-full min-w-0 items-end justify-center gap-2 overflow-visible px-2 sm:gap-6 sm:px-4">
       <div className="flex flex-col items-center gap-1">
         <Stack count={drawCount} pileRef={drawPileRef} marker />
-        <span className="text-xs text-muted">Çekme</span>
+        <span className="text-xs text-muted">Çekme · {drawCount}</span>
       </div>
-      <div className="pointer-events-none flex flex-col items-center gap-1" aria-hidden="true">
-        <div ref={submitRef} className="relative h-32 w-24 overflow-visible">
-          {submitCount > 0 ? <Stack count={submitCount} /> : null}
+      <div className="flex flex-col items-center gap-1">
+        <div ref={submitRef} className="pile-stack relative overflow-visible">
+          {submitCount > 0 ? (
+            <Stack count={submitCount} />
+          ) : (
+            <div className="pile-card rounded-xl border border-dashed border-border" />
+          )}
         </div>
-        <span className="invisible text-xs">Atık</span>
+        <span className="text-xs text-muted">Yorumlar · {submitCount}</span>
       </div>
       <div className="flex flex-col items-center gap-1">
         <Stack count={discardCount} pileRef={discardPileRef}>
           {lastEffect !== null && discardCount > 0 ? (
-            <div className="absolute top-0 left-1 z-[5] h-28 w-20 overflow-hidden">
+            <div className="pile-card absolute top-0 left-1 z-[5] overflow-hidden">
               <CardFace
                 kind="special"
                 effectId={lastEffect}
@@ -95,7 +112,7 @@ export function Piles({
           ) : null}
         </Stack>
         <span className="text-xs text-muted">
-          {lastEffect !== null && discardCount > 0 ? 'Son açık kart' : 'Atık'}
+          {lastEffect !== null && discardCount > 0 ? 'Son açık kart' : 'Atık'} · {discardCount}
         </span>
       </div>
     </div>

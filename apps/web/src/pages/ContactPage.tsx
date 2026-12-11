@@ -54,7 +54,7 @@ export function ContactPage() {
       <main>
         <PageTitle
           title="İletişim"
-          lede="Hata, kart, özellik veya içerik yazabilirsin. Öneri desteye kendiliğinden eklenmez. Form e-posta göndermez; doğrudan yazmak için adres aşağıda."
+          lede="Bir hata mı buldun? Yeni bir kart veya özellik önerin mi var? Görüşlerini bizimle paylaşabilirsin."
         />
         <p className="text-muted">
           <a className="underline" href={`mailto:${DEVELOPER_EMAIL}`}>
@@ -114,7 +114,7 @@ export function ContactPage() {
           />
           {result ? <p role="status">{result}</p> : null}
           <button className="btn-primary w-fit" type="submit" disabled={pending}>
-            {pending ? 'Kaydediliyor…' : 'Kaydet'}
+            {pending ? 'Gönderiliyor…' : 'Geri bildirim gönder'}
           </button>
         </form>
       </main>

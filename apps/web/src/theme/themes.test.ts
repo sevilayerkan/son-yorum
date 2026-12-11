@@ -36,7 +36,14 @@ function surface(theme = 'midnight'): ThemeSurface {
 describe('theme preference', () => {
   it('defaults to midnight and ignores unknown values', () => {
     expect(DEFAULT_THEME).toBe('midnight');
-    expect(THEME_IDS).toEqual(['midnight', 'emerald', 'social', 'retro', 'after-hours']);
+    expect(THEME_IDS).toEqual([
+      'midnight',
+      'emerald',
+      'social',
+      'retro',
+      'after-hours',
+      'christmas',
+    ]);
     expect(parseTheme(null)).toBe('midnight');
     expect(parseTheme('purple')).toBe('midnight');
     expect(parseTheme('casino')).toBe('emerald');

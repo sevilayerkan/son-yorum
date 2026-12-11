@@ -5,6 +5,7 @@ import {
   TOOLBAR_LABELS,
   TOOLBAR_MIN_INFO_PX,
   toolbarUsesIcons,
+  volumePercentLabel,
   volumeSliderDisabled,
 } from './toolbarLayout';
 
@@ -62,6 +63,9 @@ describe('volume slider', () => {
   it('follows the sound switch', () => {
     expect(volumeSliderDisabled(false)).toBe(true);
     expect(volumeSliderDisabled(true)).toBe(false);
+    expect(volumePercentLabel(0.5)).toBe('50%');
+    expect(volumePercentLabel(0)).toBe('0%');
+    expect(volumePercentLabel(1)).toBe('100%');
   });
 });
 

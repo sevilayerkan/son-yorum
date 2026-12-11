@@ -24,18 +24,20 @@ export function CardFace({
   title,
   body,
   compact = false,
+  expanded = false,
 }: {
   kind: 'comment' | 'special';
   effectId?: SpecialEffectId | undefined;
   title: string;
   body: string;
   compact?: boolean | undefined;
+  expanded?: boolean | undefined;
 }) {
   const family = cardFamily(kind, effectId);
   const comment = kind === 'comment';
   return (
     <span
-      className={`relative flex h-full w-full min-h-0 flex-col overflow-hidden rounded-xl border-2 border-white/30 text-card-ink shadow-md ${FACE[family]}`}
+      className={`relative flex w-full min-h-0 flex-col overflow-hidden rounded-xl border-2 border-white/30 text-card-ink shadow-md ${expanded ? 'h-auto min-h-44' : 'h-full'} ${FACE[family]}`}
     >
       <span className="pointer-events-none absolute inset-1 rounded-lg border border-white/25" />
       <span
@@ -57,7 +59,9 @@ export function CardFace({
         <span
           className={`block font-semibold leading-snug ${
             comment
-              ? 'line-clamp-6 text-sm'
+              ? expanded
+                ? 'text-sm break-words'
+                : 'line-clamp-6 text-sm'
               : compact
                 ? 'line-clamp-2 text-[10px]'
                 : 'line-clamp-2 text-sm'

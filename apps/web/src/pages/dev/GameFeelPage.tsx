@@ -483,7 +483,8 @@ export function GameFeelPage() {
             textOf={cardText}
             canChoose={false}
             winningPlayerId={winnerId}
-            onChoose={() => {
+            selected={null}
+            onSelect={() => {
               return undefined;
             }}
           />

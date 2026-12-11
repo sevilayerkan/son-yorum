@@ -14,6 +14,8 @@ const SOUND = 'son-yorum:sound';
 const VOLUME = 'son-yorum:volume';
 const INCIDENTS = 'son-yorum:incidents';
 
+export const PREFS_CHANGE_EVENT = 'son-yorum:prefs-change';
+
 export function clampVolume(value: number): number {
   if (!Number.isFinite(value)) return 0.5;
   return Math.min(1, Math.max(0, Math.round(value * 10) / 10));

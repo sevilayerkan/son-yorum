@@ -91,5 +91,26 @@ describe('hand presentation', () => {
     expect(css).not.toMatch(/\.hand-dock\s*\{[^}]*vh/);
     expect(page).toContain('minmax(0,1fr)_auto');
     expect(page).not.toContain('46vh');
+    expect(css).toContain('--hand-scale');
+    expect(css).toMatch(/max-width:\s*767px[\s\S]*overflow-y:\s*visible/);
+  });
+
+  it('keeps players and the winner bar outside the scrolling comments', () => {
+    const page = readFileSync(new URL('../../pages/PlayPage.tsx', import.meta.url), 'utf8');
+    const board = readFileSync(new URL('./RevealBoard.tsx', import.meta.url), 'utf8');
+    const css = readFileSync(new URL('../../index.css', import.meta.url), 'utf8');
+    const snow = readFileSync(new URL('../../theme/SeasonalLayer.tsx', import.meta.url), 'utf8');
+    expect(page).toContain('evaluation-confirm');
+    expect(page).toContain('Eli göster');
+    expect(page).toContain("table.phase === 'EVALUATION'");
+    expect(board).not.toContain('sticky');
+    expect(css).toContain("[data-decor='on'] .draw-card-hat::after");
+    expect(css).toMatch(/\.draw-card-hat::after\s*\{[^}]*left:\s*-0\.2rem/);
+    expect(page).toContain('table-band');
+    expect(page).toContain('Yorumlar açıldı. Kazanan yorumu seç.');
+    expect(board).toContain('Flood · 2 yorum');
+    expect(board).toContain('Yorum ${String(index + 1)}');
+    expect(board).toContain('Seçildi');
+    expect(snow).toContain('•');
   });
 });

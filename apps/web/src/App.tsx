@@ -1,4 +1,6 @@
 import { lazy, Suspense, useEffect, type ReactNode } from 'react';
+import { ThemeSync } from './theme/ThemePicker';
+import { SeasonalLayer } from './theme/SeasonalLayer';
 import {
   BrowserRouter,
   Link,
@@ -107,6 +109,8 @@ function RoomLayout() {
 export function App() {
   return (
     <BrowserRouter>
+      <ThemeSync />
+      <SeasonalLayer />
       <Routes>
         {SoundLabPage ? (
           <Route

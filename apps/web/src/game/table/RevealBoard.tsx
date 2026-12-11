@@ -1,6 +1,7 @@
 import type { RevealedCommentEntry } from '@son-yorum/engine';
+import type { ReactNode } from 'react';
 import { CardBack } from './CardBack';
-import { EVALUATION_CLASS, WINNER_CONTROL_CLASS } from './handLayout';
+import { EVALUATION_CLASS } from './handLayout';
 import { CardFace } from './PlayingCard';
 
 function staggerDelays(entries: readonly RevealedCommentEntry[]): Map<string, number> {
@@ -26,6 +27,7 @@ function FlipCard({
   kind,
   effectId,
   body,
+  expanded = false,
 }: {
   animate: boolean;
   delayMs: number;
@@ -33,6 +35,7 @@ function FlipCard({
   kind: 'comment' | 'special';
   effectId?: 'keyboard';
   body: string;
+  expanded?: boolean;
 }) {
   const face = (
     <CardFace
@@ -40,11 +43,12 @@ function FlipCard({
       {...(effectId === undefined ? {} : { effectId })}
       title={title}
       body={body}
+      expanded={expanded}
     />
   );
-  if (!animate) return <div className="h-44 w-36">{face}</div>;
+  if (!animate) return <div className={expanded ? 'min-h-44 w-full' : 'h-44 w-36'}>{face}</div>;
   return (
-    <div className="reveal-card h-44 w-36">
+    <div className={expanded ? 'evaluation-card reveal-card w-full' : 'reveal-card h-44 w-36'}>
       <div className="reveal-inner is-dealt" style={{ animationDelay: `${delayMs}ms` }}>
         <div className="reveal-face">
           <CardBack />
@@ -55,7 +59,58 @@ function FlipCard({
   );
 }
 
-/** Revealed comments only. The flip starts after the server has opened them. */
+function SelectableComment({
+  selected,
+  canChoose,
+  label,
+  chooseLabel,
+  onSelect,
+  children,
+}: {
+  selected: boolean;
+  canChoose: boolean;
+  label: string | null;
+  chooseLabel: string;
+  onSelect: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <div
+      className={`flex min-w-0 flex-col gap-2 rounded-xl border p-2 ${selected ? 'border-accent shadow-[inset_0_0_0_2px_var(--sy-accent)]' : 'border-border'}`}
+    >
+      {label !== null ? (
+        <p className="flex items-center gap-1 text-xs font-semibold text-ink">
+          {selected ? (
+            <span aria-hidden="true" className="text-accent">
+              ✓
+            </span>
+          ) : null}
+          {label}
+        </p>
+      ) : null}
+      {children}
+      {canChoose ? (
+        <button
+          className={selected ? 'btn-play' : 'btn-quiet'}
+          type="button"
+          aria-pressed={selected}
+          onClick={onSelect}
+        >
+          {selected ? (
+            <>
+              <span aria-hidden="true">✓ </span>
+              Seçildi
+            </>
+          ) : (
+            chooseLabel
+          )}
+        </button>
+      ) : null}
+    </div>
+  );
+}
+
+/** Revealed comments only. Each choice stays inside its own comment. */
 export function RevealBoard({
   entries,
   animate,
@@ -63,7 +118,8 @@ export function RevealBoard({
   textOf,
   canChoose,
   winningPlayerId,
-  onChoose,
+  selected,
+  onSelect,
 }: {
   entries: readonly RevealedCommentEntry[];
   animate: boolean;
@@ -71,24 +127,42 @@ export function RevealBoard({
   textOf: (contentId: string) => string;
   canChoose: boolean;
   winningPlayerId: string | null;
-  onChoose: (instanceId: string) => void;
+  selected: string | null;
+  onSelect: (instanceId: string) => void;
 }) {
   const delays = staggerDelays(entries);
+  const known = new Set<string>();
+  for (const entry of entries) {
+    if (entry.keyboardId) known.add(entry.keyboardId);
+    for (const card of entry.cards) known.add(card.instanceId);
+  }
+  const picked = selected !== null && known.has(selected) ? selected : null;
   return (
     <div className={EVALUATION_CLASS}>
-      {entries.map((entry) => {
-        const cards = entry.cards.map((card) => ({
-          card,
-          delayMs: delays.get(card.instanceId) ?? 0,
-        }));
-        return (
-          <article
-            key={entry.playerId}
-            className={`rounded-xl bg-surface p-3 ${winningPlayerId === entry.playerId ? 'winner-card' : ''}`}
+      {entries.map((entry) => (
+        <article
+          key={entry.playerId}
+          className={`min-w-0 rounded-xl bg-surface p-3 ${entry.flood ? 'lg:col-span-2 xl:col-span-3' : ''} ${winningPlayerId === entry.playerId ? 'winner-card' : ''}`}
+        >
+          <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
+            <p className="text-sm font-semibold">{nameOf(entry.playerId)}</p>
+            {entry.flood ? <p className="text-xs text-muted">Flood · 2 yorum</p> : null}
+          </div>
+          <div
+            className={
+              entry.flood ? 'grid min-w-0 gap-3 sm:grid-cols-2' : 'flex min-w-0 flex-col gap-2'
+            }
           >
-            <p className="mb-2 text-sm font-semibold">{nameOf(entry.playerId)}</p>
-            <div className="flex flex-wrap gap-2">
-              {entry.keyboardText ? (
+            {entry.keyboardId !== null && entry.keyboardText !== null ? (
+              <SelectableComment
+                selected={picked === entry.keyboardId}
+                canChoose={canChoose}
+                label={null}
+                chooseLabel="Bu yazıyı seç"
+                onSelect={() => {
+                  if (entry.keyboardId !== null) onSelect(entry.keyboardId);
+                }}
+              >
                 <FlipCard
                   animate={animate}
                   delayMs={delays.get(`${entry.playerId}:keyboard`) ?? 0}
@@ -96,51 +170,35 @@ export function RevealBoard({
                   effectId="keyboard"
                   title="Klavye delikanlısı"
                   body={entry.keyboardText}
+                  expanded
                 />
-              ) : null}
-              {cards.map(({ card, delayMs }) => (
+              </SelectableComment>
+            ) : null}
+            {entry.cards.map((card, index) => (
+              <SelectableComment
+                key={card.instanceId}
+                selected={picked === card.instanceId}
+                canChoose={canChoose}
+                label={entry.flood ? `Yorum ${String(index + 1)}` : null}
+                chooseLabel="Bu yorumu seç"
+                onSelect={() => {
+                  onSelect(card.instanceId);
+                }}
+              >
                 <FlipCard
-                  key={card.instanceId}
                   animate={animate}
-                  delayMs={delayMs}
+                  delayMs={delays.get(card.instanceId) ?? 0}
                   kind="comment"
                   title={textOf(card.contentId)}
                   body=""
+                  expanded
                 />
-              ))}
-            </div>
-            <p className="mt-2 text-xs text-muted">
-              {entry.flood ? 'Flood · ' : ''}
-              {entry.pinned ? 'Sabitlendi' : ''}
-            </p>
-            {canChoose
-              ? entry.cards.map((card) => (
-                  <button
-                    key={card.instanceId}
-                    className={WINNER_CONTROL_CLASS}
-                    type="button"
-                    onClick={() => {
-                      onChoose(card.instanceId);
-                    }}
-                  >
-                    Bu yorum kazansın
-                  </button>
-                ))
-              : null}
-            {canChoose && entry.keyboardId ? (
-              <button
-                className={WINNER_CONTROL_CLASS}
-                type="button"
-                onClick={() => {
-                  onChoose(entry.keyboardId ?? '');
-                }}
-              >
-                Bu yazı kazansın
-              </button>
-            ) : null}
-          </article>
-        );
-      })}
+              </SelectableComment>
+            ))}
+          </div>
+          {entry.pinned ? <p className="mt-2 text-xs text-muted">Sabitlendi</p> : null}
+        </article>
+      ))}
     </div>
   );
 }

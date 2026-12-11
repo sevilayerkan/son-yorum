@@ -5,22 +5,52 @@ V1: Türkçe, tek karışık deste, üyelik yok, oda kodu/linki, responsive web,
 
 Önce GAME_DESIGN, CARD_CATALOG ve CARD_INTERACTIONS; sonra TECHNICAL_DESIGN, UI_UX_DESIGN, TEST_PLAN ve IMPLEMENTATION_PLAN dosyalarını oku. CURSOR_PROMPT.md başlangıç talimatıdır. `DECISIONS.md` onaylı karar kaydıdır ve çelişkide önceliklidir; `OPEN_DECISIONS.md` onay bekleyen kuralları içerir.
 
-## Geliştirme
-Gereksinimler: Node.js 24+, pnpm 11+, Docker (yerel PostgreSQL için).
+## Uygulamayı çalıştırma
+Gereksinimler: Node.js 24+, pnpm 11+, çalışan Docker (yerel PostgreSQL için). Komutların hepsi depo kökünden verilir. PowerShell’de `cp`, `Copy-Item` kısayoludur.
 
-```
+İlk kurulum, bir kez:
+
+```powershell
 pnpm install
 cp .env.example .env
 docker compose up -d
+```
+
+`.env` oluştuktan sonra şifresini değiştirme. `docker compose` bu dosyadaki `POSTGRES_PASSWORD` değerini okur. Veritabanı `127.0.0.1:5432` üzerinde kalır.
+
+Oyunu açmak için iki ayrı terminal gerekir. Tek betik ikisini birden başlatmaz.
+
+Birinci terminal, oyun sunucusu (`http://localhost:3001`):
+
+```powershell
+pnpm dev:server
+```
+
+İkinci terminal, web (`http://localhost:5173`):
+
+```powershell
+pnpm dev:web
+```
+
+Tarayıcıda `http://localhost:5173` aç. İstemci, `VITE_SERVER_URL` yoksa `http://localhost:3001` adresine bağlanır. Sunucu ayakta ve veritabanı cevap veriyorsa `http://localhost:3001/health` şu gövdeyi döner: `{ "status": "ok" }`.
+
+Durdurmak için her iki terminalde Ctrl+C. PostgreSQL’i de kapatmak için:
+
+```powershell
+docker compose stop
+```
+
+## Geliştirme
+Yapı: `apps/web` (React/Vite), `apps/server` (Node/Socket.IO), `packages/engine` (saf oyun motoru), `packages/shared` (sözleşmeler/şemalar), `packages/content` (kart içeriği).
+
+```powershell
 pnpm lint
 pnpm typecheck
 pnpm test
 pnpm build
 ```
 
-Yapı: `apps/web` (React/Vite), `apps/server` (Node/Socket.IO), `packages/engine` (saf oyun motoru), `packages/shared` (sözleşmeler/şemalar), `packages/content` (kart içeriği).
-
-Sunucu testleri gerçek PostgreSQL ister: `DATABASE_URL` (veya kökteki `.env`) üzerinden bağlanır ve her çalıştırmada `son_yorum_test` veritabanını sıfırdan oluşturur. Sunucuyu yerelde çalıştırmak için `docker compose up -d` ardından `pnpm dev:server`. Web `pnpm dev:web` ile `http://localhost:5173` adresindedir.
+Sunucu testleri gerçek PostgreSQL ister. `DATABASE_URL` (veya kökteki `.env`) üzerinden bağlanır ve her çalıştırmada `son_yorum_test` veritabanını sıfırdan oluşturur. Testten önce `docker compose up -d` çalışmış olmalıdır.
 
 ## Yayın
 V1 tek sunucu sürecidir. Web ve API ayrı yayınlanır. Bu depodan bir üretim ortamına deploy edilmedi.
