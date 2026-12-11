@@ -131,8 +131,18 @@
 }
 
 .table-shell {
-  overflow-x: hidden;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  contain: inline-size;
+  overflow-x: clip;
   padding-bottom: env(safe-area-inset-bottom);
+}
+
+.table-band {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .toolbar-control {
@@ -149,9 +159,11 @@
   position: fixed;
   z-index: 60;
   width: min(18rem, calc(100vw - 1rem));
-  max-height: calc(100dvh - 1rem);
+  max-width: calc(100vw - 1rem);
+  max-height: calc(100dvh - 1rem - env(safe-area-inset-bottom));
   margin: 0;
   overflow: auto;
+  overflow-x: hidden;
   border: 1px solid var(--sy-border);
   border-radius: 0.75rem;
   background: var(--sy-dialog);
@@ -208,11 +220,16 @@
 }
 
 .hand-dock {
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: clip;
   padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
 }
 
 .hand-fan {
   display: flex;
+  width: 100%;
+  min-width: 0;
   max-width: 100%;
   justify-content: safe center;
   overflow-x: auto;
@@ -659,7 +676,7 @@ dialog {
   height: auto;
 }
 
-[data-decor='on'] [data-draw-pile]::after,
+[data-decor='on'] .draw-card-hat::after,
 [data-decor='on'] .festive-hat::after {
   content: '';
   position: absolute;
@@ -676,9 +693,9 @@ dialog {
   transform: rotate(12deg);
 }
 
-[data-decor='on'] [data-draw-pile]::after {
-  top: -0.2rem;
-  left: 0;
+[data-decor='on'] .draw-card-hat::after {
+  top: -0.65rem;
+  left: -0.2rem;
   transform: rotate(-16deg);
 }
 
@@ -709,8 +726,9 @@ html[data-lights='on'] .table-shell {
 
 .season-lights svg {
   display: block;
-  width: 100%;
+  width: 300px;
   height: 42px;
+  flex: none;
 }
 
 .season-snow {
@@ -745,11 +763,23 @@ html[data-motion='off'] .season-snow i {
   }
 }
 
+.hero-ornament {
+  display: block;
+  width: 48px;
+  height: auto;
+  flex: none;
+  pointer-events: none;
+}
+
 .season-ornament {
   display: none;
 }
 
 @media (min-width: 80rem) {
+  .hero-ornament {
+    display: none;
+  }
+
   .season-ornament {
     position: fixed;
     z-index: 2;

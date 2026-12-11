@@ -12,6 +12,7 @@ import { releaseSound, unlockSound } from '../game/table/sound';
 import {
   placeSettingsPopover,
   TOOLBAR_LABELS,
+  volumePercentLabel,
   volumeSliderDisabled,
 } from '../game/table/toolbarLayout';
 import type { TooltipBox } from '../game/table/cardTooltip';
@@ -161,7 +162,7 @@ export function SettingsButton() {
               <label className="flex flex-col gap-1 px-1 text-sm">
                 <span className="flex items-center justify-between">
                   <span>{TOOLBAR_LABELS.volume}</span>
-                  <span className="tabular-nums">{prefs.volume.toFixed(1)}</span>
+                  <span className="tabular-nums">{volumePercentLabel(prefs.volume)}</span>
                 </span>
                 <input
                   className="h-11 w-full disabled:opacity-40"
@@ -172,6 +173,7 @@ export function SettingsButton() {
                   value={prefs.volume}
                   disabled={sliderDisabled}
                   aria-label={TOOLBAR_LABELS.volume}
+                  aria-valuetext={volumePercentLabel(prefs.volume)}
                   onChange={(event) => {
                     commit({ ...prefs, volume: clampVolume(Number(event.target.value)) });
                   }}

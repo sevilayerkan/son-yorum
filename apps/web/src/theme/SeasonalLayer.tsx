@@ -14,39 +14,49 @@ function store(read: () => Storage): PrefStorage | null {
   }
 }
 
-function cablePath(): string {
-  return Array.from({ length: 12 }, (_, index) => {
+function cablePath(segments: number): string {
+  return Array.from({ length: segments }, (_, index) => {
     const start = index === 0 ? 'M0 3 ' : '';
     return `${start}Q${index * 100 + 50} 28 ${(index + 1) * 100} 3`;
   }).join(' ');
 }
 
-function Lights() {
-  const bulbs = Array.from({ length: 36 }, (_, index) => {
-    const x = 17 + index * 33.33;
+function LightTile({ offset }: { offset: number }) {
+  const bulbs = Array.from({ length: 8 }, (_, index) => {
+    const x = 20 + index * 34;
     const t = (x % 100) / 100;
     return {
       x,
       y: 3 + 50 * t * (1 - t),
-      rotate: index % 2 === 0 ? -12 : 12,
-      color: BULB_COLORS[index % BULB_COLORS.length] ?? BULB_COLORS[0],
+      rotate: (offset + index) % 2 === 0 ? -12 : 12,
+      color: BULB_COLORS[(offset + index) % BULB_COLORS.length] ?? BULB_COLORS[0],
     };
   });
   return (
+    <svg viewBox="0 0 300 42" width="300" height="42" preserveAspectRatio="xMidYMid meet">
+      <path d={cablePath(3)} fill="none" stroke="#637b66" strokeWidth="2" />
+      {bulbs.map((bulb) => (
+        <g key={`${bulb.x}`} transform={`translate(${bulb.x} ${bulb.y}) rotate(${bulb.rotate})`}>
+          <rect x="-3" y="0" width="6" height="5" rx="1" fill="#54695b" />
+          <path
+            d="M-4 5 Q-8 12 0 20 Q8 12 4 5Z"
+            fill={bulb.color}
+            style={{ filter: `drop-shadow(0 0 3px ${bulb.color})` }}
+          />
+        </g>
+      ))}
+    </svg>
+  );
+}
+
+function Lights() {
+  return (
     <div className="season-lights" aria-hidden="true">
-      <svg viewBox="0 0 1200 42" preserveAspectRatio="none">
-        <path d={cablePath()} fill="none" stroke="#637b66" strokeWidth="2" />
-        {bulbs.map((bulb) => (
-          <g key={`${bulb.x}`} transform={`translate(${bulb.x} ${bulb.y}) rotate(${bulb.rotate})`}>
-            <rect x="-3" y="0" width="6" height="5" rx="1" fill="#54695b" />
-            <path
-              d="M-4 5 Q-8 12 0 20 Q8 12 4 5Z"
-              fill={bulb.color}
-              style={{ filter: `drop-shadow(0 0 3px ${bulb.color})` }}
-            />
-          </g>
+      <div className="flex w-max">
+        {Array.from({ length: 10 }, (_, index) => (
+          <LightTile key={index} offset={index * 8} />
         ))}
-      </svg>
+      </div>
     </div>
   );
 }
@@ -73,40 +83,63 @@ function Snow({ frozen }: { frozen: boolean }) {
   );
 }
 
+function TreeMark({ className }: { className: string }) {
+  return (
+    <svg className={className} viewBox="0 0 100 145" aria-hidden="true">
+      <path d="M45 121h10v20H45" fill="#82583e" />
+      <path
+        d="M50 13L18 62H33L9 96H27L0 128H100L73 96H91L67 62H82Z"
+        fill="#286347"
+        stroke="#43855e"
+        strokeWidth="2"
+      />
+      <path d="M50 0l4 9 10 1-8 7 3 10-9-6-9 6 3-10-8-7 10-1Z" fill="#f4cf69" />
+      {[
+        { x: 39, y: 52, fill: BULB_COLORS[0] },
+        { x: 61, y: 67, fill: BULB_COLORS[1] },
+        { x: 25, y: 91, fill: BULB_COLORS[2] },
+        { x: 72, y: 104, fill: BULB_COLORS[3] },
+        { x: 48, y: 116, fill: BULB_COLORS[4] },
+      ].map((ball) => (
+        <circle key={`${ball.x}-${ball.y}`} cx={ball.x} cy={ball.y} r="5" fill={ball.fill} />
+      ))}
+    </svg>
+  );
+}
+
+function SantaMark({ className }: { className: string }) {
+  return (
+    <svg className={className} viewBox="0 0 100 115" aria-hidden="true">
+      <path d="M12 112Q12 77 50 77Q88 77 88 112" fill="#c53d48" />
+      <circle cx="50" cy="53" r="31" fill="#f2c6a2" />
+      <path d="M19 58Q22 101 50 104Q78 101 81 58Q65 76 50 68Q35 76 19 58" fill="#fff5e8" />
+      <path d="M18 35Q17 0 52 3Q79 5 90 32L67 22L73 35Z" fill="#c53d48" />
+      <rect x="15" y="30" width="61" height="12" rx="6" fill="#fff5e8" />
+      <circle cx="90" cy="32" r="8" fill="#fff5e8" />
+      <circle cx="39" cy="52" r="3" fill="#352727" />
+      <circle cx="61" cy="52" r="3" fill="#352727" />
+      <circle cx="50" cy="62" r="5" fill="#d68c79" />
+    </svg>
+  );
+}
+
 function Ornaments() {
   return (
     <div className="season-ornaments" aria-hidden="true">
-      <svg className="season-ornament season-tree" viewBox="0 0 100 145">
-        <path d="M45 121h10v20H45" fill="#82583e" />
-        <path
-          d="M50 13L18 62H33L9 96H27L0 128H100L73 96H91L67 62H82Z"
-          fill="#286347"
-          stroke="#43855e"
-          strokeWidth="2"
-        />
-        <path d="M50 0l4 9 10 1-8 7 3 10-9-6-9 6 3-10-8-7 10-1Z" fill="#f4cf69" />
-        {[
-          { x: 39, y: 52, fill: BULB_COLORS[0] },
-          { x: 61, y: 67, fill: BULB_COLORS[1] },
-          { x: 25, y: 91, fill: BULB_COLORS[2] },
-          { x: 72, y: 104, fill: BULB_COLORS[3] },
-          { x: 48, y: 116, fill: BULB_COLORS[4] },
-        ].map((ball) => (
-          <circle key={`${ball.x}-${ball.y}`} cx={ball.x} cy={ball.y} r="5" fill={ball.fill} />
-        ))}
-      </svg>
-      <svg className="season-ornament season-santa" viewBox="0 0 100 115">
-        <path d="M12 112Q12 77 50 77Q88 77 88 112" fill="#c53d48" />
-        <circle cx="50" cy="53" r="31" fill="#f2c6a2" />
-        <path d="M19 58Q22 101 50 104Q78 101 81 58Q65 76 50 68Q35 76 19 58" fill="#fff5e8" />
-        <path d="M18 35Q17 0 52 3Q79 5 90 32L67 22L73 35Z" fill="#c53d48" />
-        <rect x="15" y="30" width="61" height="12" rx="6" fill="#fff5e8" />
-        <circle cx="90" cy="32" r="8" fill="#fff5e8" />
-        <circle cx="39" cy="52" r="3" fill="#352727" />
-        <circle cx="61" cy="52" r="3" fill="#352727" />
-        <circle cx="50" cy="62" r="5" fill="#d68c79" />
-      </svg>
+      <TreeMark className="season-ornament season-tree" />
+      <SantaMark className="season-ornament season-santa" />
     </div>
+  );
+}
+
+/** Small homepage pair. Hidden from 80rem, where the fixed ornaments take over. */
+export function HeroOrnament({ kind }: { kind: 'tree' | 'santa' }) {
+  const { prefs } = useSeasonal();
+  if (!prefs.decor) return null;
+  return kind === 'tree' ? (
+    <TreeMark className="hero-ornament" />
+  ) : (
+    <SantaMark className="hero-ornament" />
   );
 }
 

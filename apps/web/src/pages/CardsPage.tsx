@@ -36,7 +36,7 @@ export function CardsPage() {
       <main>
         <PageTitle
           title="Kartları tanı"
-          lede="Özel kartların etkilerini ve hangi hamlelerde kullanılabildiğini öğren. Adetler katalogdadır; aynı kartın birden fazla kopyası olabilir."
+          lede="Özel kartların ne işe yaradığını ve hangi durumlarda kullanılabileceğini keşfet. Bazı özel kartlar destede birden fazla bulunur."
         />
         <div className="mb-4 grid gap-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
           <label className="flex flex-col gap-1 text-sm font-semibold">

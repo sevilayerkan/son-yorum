@@ -79,6 +79,7 @@ import { PlayerRail, type SeatCard } from '../game/table/PlayerRail';
 import { Piles } from '../game/table/Piles';
 import { PlayingCard } from '../game/table/PlayingCard';
 import { RevealBoard } from '../game/table/RevealBoard';
+import { describeWinnerPick } from '../game/table/revealSelection';
 import { soundsToPlay } from '../game/table/audioPolicy';
 import { playCue, releaseSound, unlockSound } from '../game/table/sound';
 import { TweetPost } from '../game/table/TweetPost';
@@ -1050,19 +1051,28 @@ export function PlayPage() {
   }));
   const guide = phaseNotice(table.phase);
   const evaluating = table.phase === 'EVALUATION';
+  const evaluationCopy = !evaluating
+    ? null
+    : allowed.has('chooseWinner')
+      ? 'Yorumlar açıldı. Kazanan yorumu seç.'
+      : 'Oda sahibinin kazanan yorumu seçmesi bekleniyor.';
   const winnerIds = new Set<string>();
   for (const entry of table.revealedEntries) {
     if (entry.keyboardId) winnerIds.add(entry.keyboardId);
     for (const card of entry.cards) winnerIds.add(card.instanceId);
   }
   const winnerChoice = winnerPick !== null && winnerIds.has(winnerPick) ? winnerPick : null;
+  const winnerSummary =
+    winnerChoice === null
+      ? null
+      : describeWinnerPick(table.revealedEntries, winnerChoice, nameOf, cardText);
   const helpById = new Map<string, string>();
 
   return (
     <div
       data-motion={motionOn ? 'on' : 'off'}
       data-phase={table.phase}
-      className="table-shell grid h-dvh min-h-0 grid-cols-1 grid-rows-[minmax(0,1fr)_auto] overflow-hidden bg-table text-ink"
+      className="table-shell grid h-dvh w-full min-h-0 min-w-0 grid-cols-1 grid-rows-[minmax(0,1fr)_auto] overflow-hidden bg-table text-ink"
     >
       {toast ? (
         <p
@@ -1075,7 +1085,7 @@ export function PlayPage() {
       <FestiveBurst active={pulse?.kind === 'place' || pulse?.kind === 'winner'} />
 
       <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
-        <div className="flex shrink-0 flex-col gap-3 px-3 pt-3 sm:px-4 sm:pt-4">
+        <div className="table-band flex shrink-0 flex-col gap-3 px-3 pt-3 sm:px-4 sm:pt-4">
           <GameToolbar
             roomCode={room.code}
             round={table.round}
@@ -1115,8 +1125,8 @@ export function PlayPage() {
           />
           <PlayerRail seats={seats} connected={connected} pulse={pulse} />
         </div>
-        <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-3 py-3 sm:px-4">
-          {guide ? (
+        <div className="table-band flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-3 py-3 sm:px-4">
+          {!evaluating && guide ? (
             <p
               className="mx-auto line-clamp-2 w-fit max-w-full rounded-full bg-elevated px-3 py-1 text-center text-xs leading-snug text-ink sm:line-clamp-none sm:text-sm"
               role="status"
@@ -1179,8 +1189,19 @@ export function PlayPage() {
               discardPileRef={discardPileRef}
               submitRef={submitRef}
               submitCount={lockedSubmitCount(table.players)}
+              compact={evaluating}
             />
           </div>
+          {evaluationCopy ? (
+            <div className="mx-auto flex w-full max-w-2xl flex-col gap-1 text-center">
+              <p className="text-sm text-ink" role="status">
+                {evaluationCopy}
+              </p>
+              {table.deadlineAt !== null ? (
+                <p className="text-xs text-muted">Süre dolunca seçim kendiliğinden yapılmaz.</p>
+              ) : null}
+            </div>
+          ) : null}
 
           {table.revealedEntries.length > 0 ? (
             <RevealBoard
@@ -1229,9 +1250,21 @@ export function PlayPage() {
         {evaluating && allowed.has('chooseWinner') ? (
           <div className="evaluation-confirm shrink-0 border-t border-border bg-surface px-3 py-3 sm:px-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <p className="text-sm">
-                {winnerChoice ? 'Bir yorum seçildi.' : 'Bir kazanan yorum seç.'}
-              </p>
+              <div className="min-w-0 text-sm">
+                {winnerSummary ? (
+                  <>
+                    <p className="font-semibold">
+                      {winnerSummary.playerName}
+                      {winnerSummary.commentNumber !== null
+                        ? ` · Yorum ${String(winnerSummary.commentNumber)}`
+                        : ''}
+                    </p>
+                    <p className="text-muted">{winnerSummary.text}</p>
+                  </>
+                ) : (
+                  <p>Bir kazanan yorum seç.</p>
+                )}
+              </div>
               <button
                 className={WINNER_CONTROL_CLASS}
                 type="button"
@@ -1396,11 +1429,13 @@ export function PlayPage() {
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <p className="text-sm">
             <span className="font-semibold">
-              {table.currentPlayerId === me
-                ? 'Sıra sende'
-                : table.currentPlayerId
-                  ? `Sıra ${nameOf(table.currentPlayerId)}`
-                  : 'Sıra bekleniyor'}
+              {evaluating
+                ? 'Değerlendirme'
+                : table.currentPlayerId === me
+                  ? 'Sıra sende'
+                  : table.currentPlayerId
+                    ? `Sıra ${nameOf(table.currentPlayerId)}`
+                    : 'Sıra bekleniyor'}
             </span>
             <span className="text-muted"> · {hand.hand.length} kart</span>
           </p>

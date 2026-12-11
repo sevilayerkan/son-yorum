@@ -1,5 +1,41 @@
 # Son Yorum! proje durum raporu
 
+## Arayüz düzeltmeleri UI-004 – UI-017 (11 Aralık 2026)
+
+Bu tur hedefli bir düzeltmedir. Ana sayfa, oda ekranları, katalog düzeni, SSS, altı palet, normal yelpaze, kart çizimi ve masaüstü ışık kablosunun rengi durur. Kar yeniden yazılmadı. Oyun kuralı, bot, süre, yetki, katalog dağılımı, soket ve kalıcılık değişmedi. Yeni bağımlılık yok. Otomatik commit yok. Görsel kabul proje sahibine aittir.
+
+UI-004 yalnız gerileme kontrolüdür. Canlı masada 28 tane vardı ve animasyon adı `season-fall` idi. Kar katmanı değiştirilmedi.
+
+UI-005: Şapka, sayaçla aynı kutunun `::after` öğesiydi. Sayaç destenin sağ üstünde, şapka ise kutunun solundaydı; ikisi aynı yığılma alanında çakışabiliyordu. Şapka artık en üst kartın sol üstüne (`draw-card-hat`) bağlıdır. Sayaç destenin sağ üstünde durur. Mevcut `hat.svg` durur. Ana sayfadaki şapka sağ üstte kaldı. 1440 ve 360 ölçüsünde şapkanın sağı ile sayacın solu arasında 29 px boşluk ölçüldü.
+
+UI-006 / UI-010: Kök neden, oyuncu şeridinin ve yelpazenin asgari içerik genişliğinin üst kutulara çıkmasıydı. `shrink-0` şerit sarmalayıcısının genişliği içeriğe göre büyüyor, yelpazenin `max-width: %100` değeri belirsiz üst genişlikte yok sayılıyordu. Düzeltme `min-width: 0`, şerit ve kaydırma kuşağında `table-band`, yelpazede `width: 100%` ve kabukta `contain: inline-size`. Belge `overflow` gizlenmedi. Kabuktaki mevcut `overflow-x: clip` boyamayı keser; genişlik hesabı bu değildir. El veya oyuncu sayısı kabuğu büyütmez. Sığmayan şerit ve yelpaze yalnız kendi kutusunda yatay kayar.
+
+UI-007 / UI-008 / UI-011: Değerlendirmede sıra araç çubuğu, ortalanmış oyuncu şeridi, gönderi, yönerge, yorumlar, onay ve kapalı eldir. Desteler “Çekme · 267 · Yorumlar · 4 · Atık · 10” satırına iner. Yorum ızgarası 1024 px altında tek sütundur. El kapalı başlar; “Elin · 7 kart” ve “Eli göster” vardır. Tur normale dönünce yelpaze kendiliğinden açıldı. Onay çubuğu kaydırma alanının kardeşidir. Yapışkan gönderi denendi ve yorumun üstünü kapattığı için kaldırıldı. 1440’ta son yorumun düğmesi kaydırınca onayın üstünde kaldı (düğme altı 527, onay 702). 360’ta düğme kaydırma kutusunun içinde, onay kutunun altındaydı.
+
+UI-009: Seçim düğmesi yorum kartının içindedir. Canlı turda Flood yoktu. Ada’nın yorumu seçilince yazı “Seçildi” oldu, diğer üç düğme “Bu yorumu seç” kaldı, onay “Ada” ve yorum metnini gösterdi, “Kazananı onayla” açıldı. Onaydan sonra kayıt “Son tur: Ada kazandı” dedi. Flood’da “Yorum 1 / Yorum 2” ve ikinci yorumun kimliği birim testindedir; canlı Flood masası kurulmadı. Motor ve protokol değişmedi.
+
+UI-012: “Sen · Sahip · Gön…” zinciri kalktı. Ayrı sarılan etiketler: Sen, Oda sahibi, Bot, Sıra sende, Oynuyor, Gönderdi, Bekliyor, Bağlantı koptu, Bitirdi. Canlı kartlarda Sen, Oda sahibi, Sıra sende, Bot ve Gönderdi görüldü. Uzun takma ad kart genişliğini bozmaz; durum yazısı kesilmez.
+
+UI-013: Ses düzeyi yüzde olarak yazılır. Kayıtlı değer 0–1 durur. Canlı panel “100%” gösterdi. Ses kapatılınca kaydırıcı kapandı, sonra yeniden açıldı. 360×800 panelinde kutu sol 8, sağ 296, üst 8, alt 695 px idi ve belge genişliği 360 kaldı.
+
+UI-014: Ampuller `preserveAspectRatio="none"` ile 1200 px’lik çizimi ekrana geriyordu. Aynı kablo ve renkler 300×42 karolara bölündü. Dar ekranda daha az ampul görünür, oran bozulmaz. 360’ta bir karo 300×42 ölçüldü. Işık şeridinin kendi `scrollWidth` değeri 3000’dir; belge genişliğini büyütmez.
+
+UI-015: Belge `scrollWidth` ölçülen her genişlikte `clientWidth` ile aynıydı. Düzenleyicinin 360 öykünme çekimleri, 360’lık sayfayı daha geniş bir tuvalin solunda bırakıyor; sağ taraf boş görünüyor. Bu, sayfanın yatay taşması değildir. Sabit ışık şeridinin iç taşması da belgeyi büyütmez. Yerleşim bu çekim aracına göre değiştirilmedi. Kanıt, görüntü alanı çekimi ve ölçüdür.
+
+UI-016: Ana sayfa, katalog, hakkında ve iletişim girişleri istenen metne geçti. Hakkında sayfasında React, TypeScript, Socket.IO ve PostgreSQL yok. İletişim formu `POST /feedback` ile sunucuya yazar ve e-posta göndermez; düğme “Geri bildirim gönder”, adres ve geliştirici sitesi durur. Değerlendirme yönergesi oda sahibinde “Yorumlar açıldı. Kazanan yorumu seç.” oldu. Süre yokken otomatik seçim cümlesi çıkmadı. Konuk cümlesi ikinci bir istemcide açılmadı. Kurallardaki “yorum borcu”, “elin boşalırsa” ve katalogdaki “adetler katalogdadır” kalktı.
+
+UI-017: Ağaç ve Noel Baba 1280 px altında ve masa yolunda gizliydi. Ana sayfada, 80 rem altında, kahraman kartların soluna küçük ağaç ve sağına Noel Baba kondu. 360’ta ikisi de 48 px, başlık onların altında, belge genişliği 360. Masaüstü köşe yerleşimi durur. Masada süs çizilmez. Kar, ışık ve süs temadan ayrı durur.
+
+Ölçülen genişlikler, belge `scrollWidth` = `clientWidth`: 360×800, 390×844, 768×1024, 1024×768, 1175×750, 1366×768, 1440×900, 1920×1080. Canlı oda `29U9ZK`, 4 oyuncu. 360 ve 390’da şerit 336/366 içinde 496 kaydı. Yelpaze 7–8 kartta 360/390/768 içinde kaydı, belge büyümedi. 1440 ve üzerinde bu el kaymadan sığdı.
+
+Bu turda canlı kurulmayanlar: 2, 8 ve 16 oyuncu; 1, 12, 20 ve 30+ kart; Flood’lu açılım; ikinci istemcide konuk değerlendirmesi; altı temanın masada ayrı ayrı boyanması; karın ve ışığın kapatılıp açılması; azaltılmış hareket. Bunlar görsel kabul sayılmadı.
+
+Çekimler `docs/theme-verification/ui-polish/`: `eval-1440.png`, `eval-1440-selected.png`, `eval-360.png`, `settings-360.png`, `home-360.png`, `draw-pile-1440.png`, `draw-pile-360.png`.
+
+Değişen yerler: `PlayPage`, `RevealBoard`, `revealSelection`, `PlayerRail`, `Piles`, `handLayout`, `phaseNotice`, `toolbarLayout`, `GameToolbar`, `SettingsButton`, `SeasonalLayer`, `HomePage`, `AboutPage`, `ContactPage`, `CardsPage`, `FaqPage`, `RulesContent`, `index.css` ve ilgili testler.
+
+`pnpm format:check`, `pnpm lint` ve `pnpm typecheck` temiz. `pnpm test`: 43 dosya, 240 test. Motor 51 (7), içerik 7 (1), ortak 10 (2), bot 8 (1), web 120 (24), sunucu 44 (8). PostgreSQL sunucu testleri geçti. Bu sayı, yapışkan gönderi sınıfı silinmeden öncedir. O sınıf yorumun üstünü kapattığı için silindi. Ardından `pnpm format:check` yeniden temiz geçti. Testler o tek satırdan sonra yeniden çalıştırılmadı. Son `pnpm build` o satırdan sonradır ve geçti. Web `index-y-AhMOUm.js` 585.84 kB (gzip 176.17 kB), `index-BdvRQbvD.css` 40.57 kB (gzip 8.96 kB). Parça boyutu uyarısı duruyor. Sunucu `dist/index.js` 258.33 kB.
+
 ## Değerlendirme yerleşimi ve kar (11 Aralık 2026)
 
 Kar taneleri boş `<i>` öğeleriydi; referanstaki `•` karakteri yoktu ve `overflow: hidden` onları görünmez bırakıyordu. Taneler artık 28 adet, `pointer-events: none`, temadan bağımsız. Hareket kapalıyken veya `prefers-reduced-motion` varken animasyon durur ve taneler `--static` konumunda kalır. Kar kapatılınca katman çizilmez. Işık kablosu değiştirilmedi.

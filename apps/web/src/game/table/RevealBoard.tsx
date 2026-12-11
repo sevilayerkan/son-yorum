@@ -1,4 +1,5 @@
 import type { RevealedCommentEntry } from '@son-yorum/engine';
+import type { ReactNode } from 'react';
 import { CardBack } from './CardBack';
 import { EVALUATION_CLASS } from './handLayout';
 import { CardFace } from './PlayingCard';
@@ -58,7 +59,58 @@ function FlipCard({
   );
 }
 
-/** Revealed comments only. The flip starts after the server has opened them. */
+function SelectableComment({
+  selected,
+  canChoose,
+  label,
+  chooseLabel,
+  onSelect,
+  children,
+}: {
+  selected: boolean;
+  canChoose: boolean;
+  label: string | null;
+  chooseLabel: string;
+  onSelect: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <div
+      className={`flex min-w-0 flex-col gap-2 rounded-xl border p-2 ${selected ? 'border-accent shadow-[inset_0_0_0_2px_var(--sy-accent)]' : 'border-border'}`}
+    >
+      {label !== null ? (
+        <p className="flex items-center gap-1 text-xs font-semibold text-ink">
+          {selected ? (
+            <span aria-hidden="true" className="text-accent">
+              ✓
+            </span>
+          ) : null}
+          {label}
+        </p>
+      ) : null}
+      {children}
+      {canChoose ? (
+        <button
+          className={selected ? 'btn-play' : 'btn-quiet'}
+          type="button"
+          aria-pressed={selected}
+          onClick={onSelect}
+        >
+          {selected ? (
+            <>
+              <span aria-hidden="true">✓ </span>
+              Seçildi
+            </>
+          ) : (
+            chooseLabel
+          )}
+        </button>
+      ) : null}
+    </div>
+  );
+}
+
+/** Revealed comments only. Each choice stays inside its own comment. */
 export function RevealBoard({
   entries,
   animate,
@@ -86,77 +138,67 @@ export function RevealBoard({
   }
   const picked = selected !== null && known.has(selected) ? selected : null;
   return (
-    <div className="flex min-w-0 flex-col gap-3">
-      <div className={EVALUATION_CLASS}>
-        {entries.map((entry) => {
-          const cards = entry.cards.map((card) => ({
-            card,
-            delayMs: delays.get(card.instanceId) ?? 0,
-          }));
-          return (
-            <article
-              key={entry.playerId}
-              className={`min-w-0 rounded-xl bg-surface p-3 ${winningPlayerId === entry.playerId ? 'winner-card' : ''}`}
-            >
-              <p className="mb-2 text-sm font-semibold">{nameOf(entry.playerId)}</p>
-              <div className="flex min-w-0 flex-col gap-2">
-                {entry.keyboardText ? (
-                  <FlipCard
-                    animate={animate}
-                    delayMs={delays.get(`${entry.playerId}:keyboard`) ?? 0}
-                    kind="special"
-                    effectId="keyboard"
-                    title="Klavye delikanlısı"
-                    body={entry.keyboardText}
-                    expanded
-                  />
-                ) : null}
-                {cards.map(({ card, delayMs }) => (
-                  <FlipCard
-                    key={card.instanceId}
-                    animate={animate}
-                    delayMs={delayMs}
-                    kind="comment"
-                    title={textOf(card.contentId)}
-                    body=""
-                    expanded
-                  />
-                ))}
-              </div>
-              {entry.flood ? <p className="mt-2 text-xs text-muted">Flood</p> : null}
-              {entry.pinned ? <p className="mt-1 text-xs text-muted">Sabitlendi</p> : null}
-              {canChoose && entry.keyboardId !== null ? (
-                <button
-                  className={picked === entry.keyboardId ? 'btn-play mt-2' : 'btn-quiet mt-2'}
-                  type="button"
-                  aria-pressed={picked === entry.keyboardId}
-                  onClick={() => {
-                    if (entry.keyboardId !== null) onSelect(entry.keyboardId);
-                  }}
-                >
-                  Bu yazıyı seç
-                </button>
-              ) : null}
-              {canChoose
-                ? entry.cards.map((card) => (
-                    <button
-                      key={card.instanceId}
-                      className={picked === card.instanceId ? 'btn-play mt-2' : 'btn-quiet mt-2'}
-                      type="button"
-                      aria-pressed={picked === card.instanceId}
-                      onClick={() => {
-                        onSelect(card.instanceId);
-                      }}
-                    >
-                      Bu yorumu seç
-                    </button>
-                  ))
-                : null}
-            </article>
-          );
-        })}
-      </div>
-      {canChoose ? null : <p className="text-sm text-muted">Kazanan seçimi oda sahibindedir.</p>}
+    <div className={EVALUATION_CLASS}>
+      {entries.map((entry) => (
+        <article
+          key={entry.playerId}
+          className={`min-w-0 rounded-xl bg-surface p-3 ${entry.flood ? 'lg:col-span-2 xl:col-span-3' : ''} ${winningPlayerId === entry.playerId ? 'winner-card' : ''}`}
+        >
+          <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
+            <p className="text-sm font-semibold">{nameOf(entry.playerId)}</p>
+            {entry.flood ? <p className="text-xs text-muted">Flood · 2 yorum</p> : null}
+          </div>
+          <div
+            className={
+              entry.flood ? 'grid min-w-0 gap-3 sm:grid-cols-2' : 'flex min-w-0 flex-col gap-2'
+            }
+          >
+            {entry.keyboardId !== null && entry.keyboardText !== null ? (
+              <SelectableComment
+                selected={picked === entry.keyboardId}
+                canChoose={canChoose}
+                label={null}
+                chooseLabel="Bu yazıyı seç"
+                onSelect={() => {
+                  if (entry.keyboardId !== null) onSelect(entry.keyboardId);
+                }}
+              >
+                <FlipCard
+                  animate={animate}
+                  delayMs={delays.get(`${entry.playerId}:keyboard`) ?? 0}
+                  kind="special"
+                  effectId="keyboard"
+                  title="Klavye delikanlısı"
+                  body={entry.keyboardText}
+                  expanded
+                />
+              </SelectableComment>
+            ) : null}
+            {entry.cards.map((card, index) => (
+              <SelectableComment
+                key={card.instanceId}
+                selected={picked === card.instanceId}
+                canChoose={canChoose}
+                label={entry.flood ? `Yorum ${String(index + 1)}` : null}
+                chooseLabel="Bu yorumu seç"
+                onSelect={() => {
+                  onSelect(card.instanceId);
+                }}
+              >
+                <FlipCard
+                  animate={animate}
+                  delayMs={delays.get(card.instanceId) ?? 0}
+                  kind="comment"
+                  title={textOf(card.contentId)}
+                  body=""
+                  expanded
+                />
+              </SelectableComment>
+            ))}
+          </div>
+          {entry.pinned ? <p className="mt-2 text-xs text-muted">Sabitlendi</p> : null}
+        </article>
+      ))}
     </div>
   );
 }

@@ -102,8 +102,13 @@ describe('hand presentation', () => {
     expect(page).toContain('Eli göster');
     expect(page).toContain("table.phase === 'EVALUATION'");
     expect(board).not.toContain('sticky');
-    expect(css).toContain("[data-decor='on'] [data-draw-pile]::after");
-    expect(css).toMatch(/\[data-draw-pile\]::after\s*\{[^}]*left:\s*0/);
+    expect(css).toContain("[data-decor='on'] .draw-card-hat::after");
+    expect(css).toMatch(/\.draw-card-hat::after\s*\{[^}]*left:\s*-0\.2rem/);
+    expect(page).toContain('table-band');
+    expect(page).toContain('Yorumlar açıldı. Kazanan yorumu seç.');
+    expect(board).toContain('Flood · 2 yorum');
+    expect(board).toContain('Yorum ${String(index + 1)}');
+    expect(board).toContain('Seçildi');
     expect(snow).toContain('•');
   });
 });

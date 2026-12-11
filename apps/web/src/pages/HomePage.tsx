@@ -4,6 +4,7 @@ import { CardBack } from '../game/table/CardBack';
 import { CARD_BLURB } from '../game/table/cardVisual';
 import { CardFace } from '../game/table/PlayingCard';
 import { SiteLayout } from '../site/SiteLayout';
+import { HeroOrnament } from '../theme/SeasonalLayer';
 
 const STEPS = ['Odaya katıl', 'Yorumunu gönder', 'Kartlarını bitir'] as const;
 
@@ -15,21 +16,25 @@ export function HomePage() {
           <p className="text-[11px] font-extrabold tracking-[0.2em] text-accent">
             2–16 KİŞİLİK PARTİ OYUNU
           </p>
-          <div className="hero-fan relative h-48 w-56" aria-hidden="true">
-            <div className="absolute top-7 left-1 h-36 w-24 -rotate-[13deg]">
-              <CardFace kind="comment" title="Yorum kartı" body="" />
+          <div className="flex w-full max-w-full items-end justify-center">
+            <HeroOrnament kind="tree" />
+            <div className="hero-fan relative h-48 w-56 shrink-0" aria-hidden="true">
+              <div className="absolute top-7 left-1 h-36 w-24 -rotate-[13deg]">
+                <CardFace kind="comment" title="Yorum kartı" body="" />
+              </div>
+              <div className="absolute top-7 right-1 h-36 w-24 rotate-[13deg]">
+                <CardFace
+                  kind="special"
+                  effectId="flood"
+                  title={effectName('flood')}
+                  body={CARD_BLURB.flood}
+                />
+              </div>
+              <div className="festive-hat absolute top-3 left-1/2 h-36 w-24 -translate-x-1/2">
+                <CardBack />
+              </div>
             </div>
-            <div className="absolute top-7 right-1 h-36 w-24 rotate-[13deg]">
-              <CardFace
-                kind="special"
-                effectId="flood"
-                title={effectName('flood')}
-                body={CARD_BLURB.flood}
-              />
-            </div>
-            <div className="festive-hat absolute top-3 left-1/2 h-36 w-24 -translate-x-1/2">
-              <CardBack />
-            </div>
+            <HeroOrnament kind="santa" />
           </div>
           <h1 className="max-w-full text-3xl leading-tight font-bold tracking-tight sm:text-5xl">
             Herkesin bir fikri var.
@@ -37,8 +42,8 @@ export function HomePage() {
             Senin bir de kartların var.
           </h1>
           <p className="max-w-md text-muted">
-            Ortak tweet’e en iyi yorumu seç, özel kartlarla masayı karıştır ve elini bitirerek
-            sıralamaya gir.
+            En iyi yorumunu gönder, özel kartlarla masayı karıştır ve rakiplerinden önce elindeki
+            kartları bitir.
           </p>
           <div className="grid w-full max-w-[21rem] gap-2.5">
             <Link to="/create" className="btn-primary w-full">

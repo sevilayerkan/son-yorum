@@ -22,9 +22,9 @@ const SECTIONS: { title: string; points: string[] }[] = [
     points: [
       'Sıran geldiğinde bir kart oynarsın ya da bir kart çekersin. Çektiğin kartı hemen oynayabilir veya elde tutup sırayı bitirebilirsin.',
       'Yorumunu yollayan oyuncu normal sırayı pas geçer. Yine de saldırıya cevap verebilir ve hedef olabilir.',
-      'Yorumlar, o tweet için yorum borcu kalmayınca birlikte açılır. Oda sahibi bir yorum seçer. Süre dolunca kazanan kendiliğinden seçilmez.',
-      'Kazananın yorumu atılır, yerine kart gelmez. Kaybedenler yolladıkları yorum kadar kart çeker. Sonraki tweet kendiliğinden açılır.',
-      'Elin boşalırsa o anda derece alırsın. Son rakip kalınca oyun biter.',
+      'Herkes yorumunu gönderince yorumlar birlikte açılır. Oda sahibi birini seçer. Süre dolunca kazanan kendiliğinden seçilmez.',
+      'Kazananın yorumu atılır ve yerine kart gelmez. Seçilmeyenler gönderdikleri yorum kadar kart çeker. Sonra yeni bir gönderi açılır.',
+      'Son kartını oynayınca sıradaki dereceyi alırsın. Masada tek rakip kalınca oyun biter.',
     ],
   },
   {

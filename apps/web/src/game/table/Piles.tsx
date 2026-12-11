@@ -31,7 +31,7 @@ function Stack({
         Array.from({ length: layers }, (_, index) => (
           <div
             key={index}
-            className="absolute h-28 w-20"
+            className={`absolute h-28 w-20${marker && index === layers - 1 ? ' draw-card-hat' : ''}`}
             style={{ left: index * 4, top: (layers - index) * 3 }}
           >
             <CardBack />
@@ -59,6 +59,7 @@ export function Piles({
   discardPileRef,
   submitRef,
   submitCount = 0,
+  compact = false,
 }: {
   drawCount: number;
   discardCount: number;
@@ -67,7 +68,19 @@ export function Piles({
   discardPileRef?: Ref<HTMLDivElement> | undefined;
   submitRef?: Ref<HTMLDivElement> | undefined;
   submitCount?: number | undefined;
+  compact?: boolean;
 }) {
+  if (compact) {
+    return (
+      <div className="flex w-full min-w-0 flex-wrap items-center justify-center gap-x-4 gap-y-1 px-2 text-xs text-muted">
+        <div ref={drawPileRef} data-draw-pile="">
+          Çekme · {drawCount}
+        </div>
+        <div ref={submitRef}>Yorumlar · {submitCount}</div>
+        <div ref={discardPileRef}>Atık · {discardCount}</div>
+      </div>
+    );
+  }
   return (
     <div className="flex w-full min-w-0 items-end justify-center gap-2 overflow-visible px-2 pt-6 sm:gap-8 sm:px-4">
       <div className="flex flex-col items-center gap-1">

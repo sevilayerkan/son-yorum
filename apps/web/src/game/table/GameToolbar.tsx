@@ -7,6 +7,7 @@ import {
   placeSettingsPopover,
   TOOLBAR_LABELS,
   toolbarUsesIcons,
+  volumePercentLabel,
   volumeSliderDisabled,
 } from './toolbarLayout';
 
@@ -296,7 +297,7 @@ export function GameToolbar({
               <label className="flex flex-col gap-1 px-1 text-sm">
                 <span className="flex items-center justify-between">
                   <span>{TOOLBAR_LABELS.volume}</span>
-                  <span className="tabular-nums">{volume.toFixed(1)}</span>
+                  <span className="tabular-nums">{volumePercentLabel(volume)}</span>
                 </span>
                 <input
                   className="h-11 w-full disabled:opacity-40"
@@ -307,6 +308,7 @@ export function GameToolbar({
                   value={volume}
                   disabled={sliderDisabled}
                   aria-label={TOOLBAR_LABELS.volume}
+                  aria-valuetext={volumePercentLabel(volume)}
                   onChange={(event) => {
                     onVolumeChange(Number(event.target.value));
                   }}

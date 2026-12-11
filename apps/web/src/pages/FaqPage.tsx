@@ -19,7 +19,7 @@ const QUESTIONS: { q: string; a: string }[] = [
   },
   {
     q: 'Bağlantım koparsa ne olur?',
-    a: 'Aynı sekmeden yeniden bağlanarak odana dönebilirsin. Kopuk oyuncunun durumu masada görünür. İnsan kopunca tek oyunculu masada botlar bekler.',
+    a: 'Aynı sekmeden yeniden bağlanarak odana dönebilirsin. Bağlantısı kopan oyuncu masada görünür. Tek oyunculu masada bir insan kopunca botlar bekler.',
   },
   {
     q: 'Tema seçimim diğer oyuncuları etkiler mi?',
