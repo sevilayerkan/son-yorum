@@ -1,5 +1,17 @@
 # Son Yorum! proje durum raporu
 
+## Üretim hazırlığı denetimi (11 Aralık 2026)
+
+Denetim yalnız rapordur. Oyun kodu, bağımlılıklar, arayüz ve kurallar değişmedi. Ayrıntı `PRODUCTION_READINESS_AUDIT.md` içindedir.
+
+Tek süreçlik sunucu, oda kuyruğu, komut makbuzu, sürümlü transaction ve ele yalnız sahibine giden projeksiyon küçük bir özel beta için uygun çekirdektir. Hedeflenen Compute Engine, Nginx, Certbot, Cloudflare proxy ve GHCR düzeni depoda yoktur. Compose yalnız Postgres çalıştırır. Üretim web derlemesi `VITE_SERVER_URL` verilmezse `localhost:3001` adresine bağlanır. Cloudflare proxy arkasında giriş limiti TCP adresine bakıyor; bütün oyuncular tek kovada birleşir. Postgres havuzunda boşta bağlantı hatası dinleyicisi yok. İletişim e-postası için yedek komutu yok.
+
+Oyun analitiği aynı veritabanına yazılabilir. `room_events` başlangıç, bitiş ve özel kartı tutar; bot `members[].bot` ile ayrılır. Oda silinince bu satırlar da gider. Canlı insan sayısı bellektedir. GA4 ve Cloudflare Web Analytics, yol olduğu gibi giderse oda kodunu kaydeder. El, takma ad ve özel yorum metni bu araçlara ve bir yönetici ekranına konmamalıdır.
+
+`pnpm format:check`, `pnpm lint` ve `pnpm typecheck` temiz. `pnpm test`: 43 dosya, 240 test. Motor 51 (7), içerik 7 (1), ortak 10 (2), bot 8 (1), web 120 (24), sunucu 44 (8). `pnpm build` geçti. Web `index-C7MGShKP.js` 586.08 kB (gzip 176.22 kB), `index-jjBUHWhq.css` 41.21 kB (gzip 9.15 kB). Parça boyutu uyarısı duruyor. Sunucu `dist/index.js` 258.33 kB. `pnpm audit --prod` bir yüksek uyarı verdi: istemci zincirindeki `ws` 8.21.3 (GHSA-37g9-w4hg-h9qr). Sunucunun `ws` kopyası 8.23.1.
+
+Özel beta öncesi engeller: süreç gözetimi ve havuz hata dinleyicisi, tek uygulama imajı ve Nginx WebSocket vekili, derlemede `VITE_SERVER_URL`, Cloudflare istemci adresi, veritabanı yedeği. Analitik etiketleri ve yönetici ekranı, oda kodu ve gizli el ayrılmadan açılmamalı. İkinci sunucu süreci desteklenmez.
+
 ## Dikey masa yerleşimi UI-018 (11 Aralık 2026)
 
 Kök neden: masa kabuğu `h-dvh` ve `overflow-hidden` ile iki satırlı ızgaradır. İkinci satır el paneli ve `auto` yüksekliğindedir; birinci satır kalan alanı alır. Oyuncu koltuğu 32 px avatar, dikey yığılmış ad ve `py-2` dolgu ile yaklaşık 147 px tutuyordu. El paneli durum satırı, ayrı düğme satırı, yelpazenin 2.25 rem üst boşluğu ve 176×144 kartlarla birlikte alta yapışıyordu. Çekilen kart kararında “Elde tut” ve “Çekilen kartı oyna” ikinci bir satır ekliyordu. Ortadaki gönderi ve desteler bu iki bloğun arasında sıkışıp görüntü alanının altına iniyor veya kesiliyordu. Belge taşması gizlenerek, gönderi kaldırılarak veya yeni bir sabit panel eklenerek çözülmedi.
