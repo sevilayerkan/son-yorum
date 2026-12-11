@@ -1,5 +1,6 @@
 import { DEVELOPER_EMAIL, DEVELOPER_SITE, FEEDBACK_RETENTION_DAYS } from '@son-yorum/shared';
 import { useState, type SubmitEvent } from 'react';
+import { trackBrowserAction } from '../analytics/browser';
 import { SERVER_URL, feedbackEndpoint } from '../game/serverEndpoint';
 import { PageTitle, SiteLayout } from '../site/SiteLayout';
 
@@ -29,6 +30,7 @@ export function ContactPage() {
     })
       .then((response) => {
         if (response.status === 201) {
+          trackBrowserAction('feedback_submitted', {}, `feedback:${String(Date.now())}`);
           setResult(
             `Mesaj ${String(FEEDBACK_RETENTION_DAYS)} gün saklanır. E-posta kutusuna gönderilmedi.`,
           );

@@ -17,7 +17,7 @@ REL-001, SEC-001, SEC-004, and DEP-002 were implemented after the audit below. T
 - SEC-004: `pnpm-workspace.yaml` pins `ws` to `8.23.1`. `engine.io-client` now uses that version. `pnpm audit --prod` reports no known vulnerabilities.
 - DEP-002: A production build with an empty `VITE_SERVER_URL` uses the page origin. `http://localhost:3001` is not in `apps/web/dist`. A configured local address fails the production build. The dev server still defaults to `http://localhost:3001`.
 
-SEC-002, DEP-001, and DEP-004 are unchanged. A process supervisor is still outside the repo. The analytics foundation below covers OBS-001 and the data-collection parts of OBS-003 and OBS-004. OBS-002 is open. Admin authentication and the dashboard are not built.
+SEC-002, DEP-001, and DEP-004 are unchanged. A process supervisor is still outside the repo. The analytics foundation below covers OBS-001 and the data-collection parts of OBS-003 and OBS-004. The external-analytics section after it prepares optional GA4 and Cloudflare measurement. OBS-002 stays open. Admin authentication and the dashboard are not built.
 
 ## Analytics foundation (11 December 2026)
 
@@ -54,6 +54,44 @@ Quality gates on this Windows machine, from the repository root, with PostgreSQL
 | `pnpm typecheck` | Passed for engine, content, shared, bots, web, and server. |
 | `pnpm test` | Passed. 53 files, 281 tests. Engine 51 (7), content 7 (1), shared 10 (2), bots 8 (1), web 124 (25), server 81 (17). |
 | `pnpm build` | Passed. Web `index-D6H4bwTS.js` 586.73 kB, gzip 176.45 kB. CSS `index-jjBUHWhq.css` 41.21 kB, gzip 9.15 kB. The chunk-size warning and the extensionless Vite config warning remain. Server `dist/index.js` 324.78 KB. |
+| `pnpm audit --prod` | Passed. No known vulnerabilities. |
+
+## External analytics preparation (11 December 2026)
+
+Optional browser measurement was added after the foundation above. `ANALYTICS_RETENTION_DAYS` is still 180. No admin dashboard, deploy, cloud resource, commit, or new dependency.
+
+First-party corrections, in `apps/server/src/analytics/read.ts` and `report.ts`:
+
+- `multiplayerRoomSize` remains the all-created multiplayer cohort.
+- `startedMultiplayerRoomSize` is that cohort limited to rooms with `first_game_started_at`. It is the primary room-size KPI for a future dashboard.
+- The funnel is unchanged. `pendingLobbies` and `closedWithoutStarting` stay separate.
+- `rematchCount` is still the raw count of games with `ordinal > 1`.
+- `rematchRate` is `completedFollowedByRematch / completed`, at most 1, and null when nothing completed. `funnel.completedToRematch` remains the room-level rate.
+- A server test covers an August window where the raw rematch count is 2 and the rate stays 1.
+
+GA4 is configured only by `VITE_GA_MEASUREMENT_ID`. A missing or invalid id, and development or test mode, leave it off unless `VITE_ANALYTICS_FORCE=true`. The client does not load `gtag.js`. It sends `GET https://www.google-analytics.com/g/collect` after consent, with a fixed page location `{origin}/a/{page_name}` and an allowlist of event names and parameters. The client id lives in memory for the page load and is not stored. `/admin` and `/dev` send nothing. Event names, the parameter allowlist, consent, CSP, and the GA4 property setting (enhanced measurement must be turned off) are in `docs/ANALYTICS_DESIGN.md`.
+
+Cloudflare uses `VITE_CF_WEB_ANALYTICS_TOKEN`. The beacon is not loaded on `/room`, `/admin`, `/dev`, unknown paths, or any URL whose query contains `code=`. Elsewhere it is one sandboxed `srcdoc` frame with `spa: false` and `referrerpolicy=no-referrer`. Automatic dashboard injection must stay off. Cloudflare's documentation, checked 11 December 2026, does not offer a path-redaction API.
+
+Consent is a Turkish banner plus the same two buttons in settings. Accept and reject use `btn-quiet`. Withdrawal stops further hits, removes the frame, and expires `_ga` cookies. A request already in flight cannot be recalled. Reloading is the certain stop after a third-party script has started. The privacy page describes this and does not claim legal compliance.
+
+Browser inspection on `vite preview` with test values `G-TESTMEASURE1` and `cfTestToken012345`, forced on for that build only:
+
+- **Verified in the browser resource timeline:** before consent, the only requests were the app CSS and JS. After consent, the collect URLs were `appearance_preferences` (midnight, snow/lights/decor/sound off, motion on, volume medium, matches defaults, snapshot yes) and `page_view` with `dl` `http://127.0.0.1:4175/a/home`. A later private navigation sent `page_name=play` at `/a/play` and then `join_room` at `/a/join_room`. The address bar was `/join?code=K7M2QX`. Those collect URLs did not contain `K7M2QX`. Changing the theme and snow sent `theme_changed` (`emerald`, snapshot no) and `appearance_setting_changed` (`snow=on`, snapshot no). After rejection, opening `/rules` added no new page view and the frame count was 0.
+- **Verified in the DOM:** the Cloudflare frame id was `sy-cf-frame`, sandbox `allow-scripts`, referrer policy `no-referrer`, and the srcdoc named `beacon.min.js` with `spa: false` and no `/room/` path. The frame was absent on the private route and on `/join?code=`.
+- **Not verified:** Google or Cloudflare accepting or storing those hits. The beacon request body inside the opaque frame was not visible on the parent resource timeline. The final `pnpm build` below was made without the test variables. `index-BfkqEWmc.js` does not contain `G-TESTMEASURE1` or `cfTestToken012345`.
+
+OBS-002 stays open because a real provider payload has not been confirmed.
+
+Quality gates on this Windows machine, from the repository root, after the type fixes, with PostgreSQL available:
+
+| Command | Result |
+| --- | --- |
+| `pnpm format:check` | Passed. |
+| `pnpm lint` | Passed. `eslint .` reported no findings. |
+| `pnpm typecheck` | Passed for engine, content, shared, bots, web, and server. |
+| `pnpm test` | Passed. 54 files, 296 tests. Engine 51 (7), content 7 (1), shared 10 (2), bots 8 (1), web 138 (26), server 82 (17). |
+| `pnpm build` | Passed. Web `index-BfkqEWmc.js` 600.14 kB, gzip 180.54 kB. CSS `index-ClX5a8I8.css` 41.39 kB, gzip 9.19 kB. The chunk-size warning and the extensionless Vite config warning remain. Server `dist/index.js` 325.37 KB. |
 | `pnpm audit --prod` | Passed. No known vulnerabilities. |
 
 ## 1. Executive summary
@@ -317,7 +355,7 @@ What can be reused, and what it cannot answer:
 
 ### OBS-002 — Third-party analytics will collect room codes if paths are sent raw
 
-**Status: open.** GA4 and Cloudflare Web Analytics are not installed. The path is still `/room/:code`. This finding stays open until those tools, if enabled, send a fixed page name and do not record the join code.
+**Status: open.** The client can send a fixed page name and keeps Cloudflare off `/room` and off URLs that carry `code=`. A browser preview with a test measurement id showed collect URLs without the room code. A real GA4 or Cloudflare property has not recorded those hits, and the sandboxed beacon body was not visible on the parent timeline. This finding stays open until a real provider payload is verified. Enhanced measurement must be off in the GA4 property before a real id is used. Automatic Cloudflare injection must stay off.
 
 - Severity: High for privacy of the planned tags.
 - Blocks the private beta: Yes, before GA4 or Cloudflare Web Analytics is enabled on the play origin.
@@ -381,7 +419,7 @@ Still required before inviting the private beta:
 2. SEC-002. Security headers on that proxy.
 3. DEP-004. One tested `pg_dump` restore before the contact form stores mail on that volume.
 4. A process supervisor. REL-001 no longer dies on an idle client error. A fatal exit still needs something outside the repo to start Node again.
-5. OBS-002 before GA4 or Cloudflare Web Analytics is enabled. Redact or replace the `/room/:code` path. OBS-003 before any admin route: call the aggregate readers, require a separate `ADMIN_TOKEN`, and do not query snapshots. The readers exist. The token and the dashboard do not.
+5. OBS-002 before a real GA4 or Cloudflare property is enabled. The client path is fixed and Cloudflare stays off private routes, but provider delivery is unverified. Turn off GA4 enhanced measurement and leave Cloudflare's automatic injection off. OBS-003 before any admin route: call the aggregate readers, require a separate `ADMIN_TOKEN`, and do not query snapshots. The readers exist. The token and the dashboard do not. The dashboard should use `startedMultiplayerRoomSize` as the primary room-size KPI and `rematchRate` as the bounded game-level percentage.
 
 After the first real multiplayer sessions:
 
@@ -396,7 +434,7 @@ After the first real multiplayer sessions:
 - DEP-001. No app image, Compose service, Nginx WebSocket proxy, certificate path, or GHCR publish. SEC-001’s proxy configuration is applied here and has not been exercised through a real proxy.
 - SEC-002. Security headers are part of the missing proxy.
 - DEP-004. Contact-form email has no backup.
-- OBS-002. This blocks enabling GA4 and Cloudflare Web Analytics. It does not block a play-only beta that leaves those tools off.
+- OBS-002. The client controls exist. This still blocks turning on a real GA4 property or Cloudflare beacon until a real provider payload is verified and enhanced measurement stays off. It does not block a play-only beta that leaves `VITE_GA_MEASUREMENT_ID` and `VITE_CF_WEB_ANALYTICS_TOKEN` empty.
 - OBS-003. The aggregate data exists. This still blocks an admin dashboard until a separate admin token and a response that stays on those aggregates exist.
 
 REL-001, SEC-004, and DEP-002 are no longer blockers. SEC-001’s code is in place; trusting Cloudflare without the Nginx step would still be wrong, and that deployment was not tested.

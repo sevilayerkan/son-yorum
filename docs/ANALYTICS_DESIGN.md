@@ -1,8 +1,8 @@
-# First-party analytics
+# Analytics
 
-This is the private-beta measurement foundation. It records room, game, and card facts in the existing PostgreSQL database, and it keeps process counters in memory. It does not add Redis, Prometheus, Grafana, Google Analytics 4, Cloudflare Web Analytics, or an admin UI.
+The private-beta measurement foundation records room, game, and card facts in the existing PostgreSQL database, and it keeps process counters in memory. Optional browser measurement can send engagement events to Google Analytics 4 and a path-isolated Cloudflare beacon. It does not add Redis, Prometheus, Grafana, an admin UI, or a new dependency.
 
-The gameplay rules, card effects, bots, timers, reconnect behavior, authorization, themes, animations, audio, and player-facing UI are unchanged. Analytics is written by the server from committed state. Clients do not send measurement events.
+The gameplay rules, card effects, bots, timers, reconnect behavior, and authorization are unchanged. Themes, animations, and audio keep their existing settings. Server analytics is written from committed state. Browser events are engagement counts and are not the source of room or game totals.
 
 ## Architecture
 
@@ -67,17 +67,20 @@ If the analytics statement throws, the transaction rolls back. The room version,
 
 Room size is the peak concurrent seated human membership. A seated human has role `player` and is not a bot. Pending join requests are excluded. Reconnect does not add a member, so it does not raise the peak. The human count stored on each game is the number of human seats when that game started. Seated humans and currently connected humans are different numbers. The connected count is an in-memory gauge.
 
-Solo rooms (`mode = 'single'`) are excluded from the multiplayer size statistics and from the conversion funnel. A multiplayer room whose peak is 1 remains in the average, median, mode, and maximum. The distribution object has keys `"2"` through `"16"`. Size 1 is `size1Rooms`.
+Solo rooms (`mode = 'single'`) are excluded from the multiplayer size statistics and from the conversion funnel. A multiplayer room whose peak is 1 remains in the all-created average, median, mode, and maximum. The distribution object has keys `"2"` through `"16"`. Size 1 is `size1Rooms`.
+
+`multiplayerRoomSize` keeps that all-created population, including rooms that never started. `startedMultiplayerRoomSize` is the same creation cohort restricted to multiplayer rooms with `first_game_started_at`. A future dashboard should use the started-room figures as the primary room-size KPI. The all-created figures stay available beside them.
 
 | Metric | Formula | Population |
 | --- | --- | --- |
 | Rooms created | Count of `analytics_rooms` | Creation cohort: `created_at` in range, mode filter |
 | Multiplayer rooms, solo rooms | Counts by `mode` | Same room cohort |
 | Games per room | `AVG(games_started)`, and an unstarted room contributes 0 | Same room cohort. Null when the cohort is empty |
-| Average / median room size | `AVG` and `percentile_cont(0.5)` of `peak_seated_humans` | Multiplayer rooms in the creation cohort |
+| Average / median room size | `AVG` and `percentile_cont(0.5)` of `peak_seated_humans` | All multiplayer rooms in the creation cohort, including rooms that never started |
 | Most common room size | Size with the highest count. A tie uses the smaller size | Same. Null when the cohort is empty |
 | Maximum room size | `MAX(peak_seated_humans)` | Same |
 | Distribution | Counts for sizes 2 through 16 | Same |
+| Started room size | The same five figures | Multiplayer rooms in the creation cohort that started a game. Primary room-size KPI |
 | Average humans at game start | `AVG(human_count)` | Multiplayer games whose `started_at` is in range |
 | Average / median lobby wait | `AVG` and `percentile_cont(0.5)` of `lobby_wait_ms` | Multiplayer rooms in the creation cohort that started a game |
 
@@ -125,8 +128,9 @@ The game cohort is `analytics_games.started_at` inside the range, with the mode 
 | Duration by starting player count | Completed games grouped by `starting_players` |
 | Completion rate | `completed / (completed + abandoned)`. Ongoing games are excluded |
 | Abandonment rate | `abandoned / (completed + abandoned)` |
-| Rematch count | Games in the start cohort with `ordinal > 1` |
-| Rematch rate | `rematchCount / completed` |
+| Rematch count | Games in the start cohort with `ordinal > 1`. This raw count can be larger than the number of completed games |
+| Games followed by a rematch | Completed games in the start cohort that have a later game in the same room. The later game can start outside the range |
+| Rematch rate | `completedFollowedByRematch / completed`. At most 1. Null when nothing completed. The room-level rematch rate stays `funnel.completedToRematch` |
 | Solo bot count, difficulty, and speed | One count per solo room created in the range. A rematch is not a second preference |
 | Turn, reaction, and evaluation timers | Histogram of the millisecond value copied at that game's start. Null is unlimited |
 
@@ -198,7 +202,7 @@ Analytics rows contain internal UUIDs, modes, counts, timer milliseconds, bot di
 
 The custom win marker stores `content_id = ''`, `custom = true`, and `flood = false`. Catalog ids must match `^[A-Za-z0-9_-]{1,64}$`. A keyboard sentence cannot pass that check, so a bug that tried to store the sentence would roll back the game command.
 
-No public HTTP route and no Socket.IO event returns these rows. `GET /health` and `POST /feedback` remain the only HTTP routes. No persistent browser identifier is created.
+No public HTTP route and no Socket.IO event returns these rows. `GET /health` and `POST /feedback` remain the only HTTP routes. No persistent browser identifier is created. Optional browser measurement is separate and is described under Browser measurement.
 
 ## Retention
 
@@ -233,19 +237,61 @@ These are in-process only, for a future authenticated admin process and for test
 - Latency percentiles are bucket ceilings, not interpolated values.
 - Comment-replacement draws are not tweet replacements.
 
-## Later phases
+## Browser measurement
 
-These are not part of this foundation.
+Browser events are engagement counts. Room totals, game totals, conversion, and rematch rates stay in PostgreSQL. A page unload or a socket disconnect is not an abandoned game.
+
+Collection is off when `VITE_GA_MEASUREMENT_ID` and `VITE_CF_WEB_ANALYTICS_TOKEN` are missing or invalid. It is also off when Vite is in development or test, unless `VITE_ANALYTICS_FORCE=true`. The measurement id must match `G-[A-Z0-9]{6,20}`. The Cloudflare token must match `[A-Za-z0-9_-]{16,64}`. No real id is stored in the repository. A failed script or a blocked request does not stop navigation or play.
+
+The consent value `son-yorum:analytics-consent` is `accepted` or `rejected`. It is a preference, not a tracking id. The banner and the settings buttons are the same weight. Nothing is requested before a stored `accepted`. Choosing reject later stops further hits, removes the Cloudflare frame, and expires `_ga` and `_ga_*` cookies. A request that already left the browser cannot be recalled. Reloading the page is the certain stop after a third-party script has started.
 
 ### Google Analytics 4
 
-Send a fixed page name such as `play` or `lobby`. Do not send the `/room/:code` path, the join code, a reconnect token, a nickname, a hand, or keyboard text as a page path or an event parameter. Do not add a first-party browser id until that identifier is an approved product decision. OBS-002 stays open until those controls exist and a debug view shows the fixed page name.
+The client does not load `gtag.js`. It sends one `GET` to `https://www.google-analytics.com/g/collect` with `v=2`, the measurement id, an in-memory client id and session id, `npa=1`, a fixed title `Son Yorum`, and `en`. The page location is `{origin}/a/{page_name}`. The page name is one of `home`, `create_room`, `join_room`, `solo_setup`, `lobby`, `play`, `results`, `how_to_play`, `cards`, `faq`, `about`, `contact`, `privacy`, `terms`, `changelog`, and `not_found`. `/admin` and `/dev` send nothing. Automatic page views are not enabled. The same history key is not sent twice inside one second, which covers React StrictMode.
+
+The in-memory ids are not written to `localStorage` or a cookie. They reset on reload. They are not a first-party tracking identifier.
+
+Event names and the only parameters a hit may carry:
+
+| Event | Parameters |
+| --- | --- |
+| `page_view` | `page_name` |
+| `room_created`, `room_joined`, `game_started`, `game_completed`, `rematch_started` | `mode` = `multiplayer` or `single` |
+| `feedback_submitted` | none |
+| `appearance_preferences` | `snapshot=yes`, `theme`, `snow`, `lights`, `decor`, `sound`, `motion`, `reduced_motion`, `volume_range`, `matches_defaults`, `seasonal_independent` |
+| `theme_changed` | `snapshot=no`, `theme` |
+| `appearance_setting_changed` | `snapshot=no`, `setting`, `value` |
+
+`volume_range` is `muted` (0), `low` (0.1–0.4), `medium` (0.5–0.7), or `high` (0.8–1). `seasonal_independent` is yes when snow, lights, or ornaments are on and the base theme is not `christmas`. Any other key or value is dropped. Room codes, raw room URLs, nicknames, reconnect tokens, hands, drafts, feedback text, email, internal ids, and raw IP addresses are not parameters.
+
+Confirmed actions fire after a successful ack: creating a room, starting solo (also `game_started`), joining, `game:start`, and `game:rematch`. `game_completed` is the playing-to-finished transition already on the client. `feedback_submitted` fires after HTTP 201 and carries no form fields.
+
+In the GA4 property, turn off enhanced measurement (page changes, scrolls, outbound clicks, site search, file downloads, and form interactions). Those automatic hits can read the real URL. This client cannot disable them from code. Google's retention is the property's own setting; this repository does not set it and does not state a number for it.
+
+`appearance_preferences` is one snapshot after consent, then again on a later page load. `theme_changed` and `appearance_setting_changed` count later changes. Event totals mix snapshots and repeats, so they are not a count of people and they are not a latest-preference distribution. Standard GA4 reports do not provide that distribution without a persistent user id, and this app does not add one. A practical reading is the share of `appearance_preferences` hits, knowing one browser can contribute more than one hit. Do not publish that share as a unique-person percentage.
 
 ### Cloudflare Web Analytics
 
-Enable it on the play origin only if the beacon can omit or redact the path. If the product records `/room/:code` and cannot redact it, leave it disabled. The same privacy list as GA4 applies. OBS-002 stays open until that is true.
+Official beacon behavior, checked against Cloudflare's documentation on 11 December 2026: the script is `https://static.cloudflareinsights.com/beacon.min.js`, configured with `data-cf-beacon`. SPA mode follows History navigations and can send the previous route, then the current route when the page becomes hidden. `spa: false` turns that following off. The beacon does not use cookies. A proxied zone posts to `/cdn-cgi/rum` on the same host. A non-proxied site posts to `https://cloudflareinsights.com/cdn-cgi/rum`. There is no documented API to redact the path or the referrer. Automatic injection from the Cloudflare dashboard would place that script on `/room/:code` and must stay off.
+
+This app therefore does not load the beacon on `/room`, `/admin`, `/dev`, an unknown path, or any URL whose query contains `code=`. On the remaining public pages it loads inside one sandboxed `srcdoc` frame (`allow-scripts`, no `allow-same-origin`, `referrerpolicy=no-referrer`, `spa: false`). A second mount finds the existing frame and does nothing. Rejecting consent removes the frame. The parent document does not give the frame the room URL. OBS-002 stays open until a real Cloudflare property shows the received beacon, because a test token cannot prove what Cloudflare stores.
+
+### Content security policy
+
+The app does not send a CSP today. `index.html` has an inline theme boot script, and the settings popover sets an inline `style` attribute. A future Nginx policy has to allow those existing pieces. The analytics additions are:
+
+```text
+script-src 'self' https://static.cloudflareinsights.com
+connect-src 'self' https://www.google-analytics.com https://*.google-analytics.com https://cloudflareinsights.com
+```
+
+`www.googletagmanager.com` is not required, because `gtag.js` is not loaded. A proxied Cloudflare zone also needs `connect-src` to allow the same host's `/cdn-cgi/rum`.
 
 ### Admin dashboard
+
+The dashboard should use `startedMultiplayerRoomSize` as the primary room-size KPI and keep `multiplayerRoomSize` as the all-created figure. It should show `funnel.pendingLobbies` apart from `funnel.closedWithoutStarting`. It should show `rematchCount` as a raw count and `rematchRate` as the bounded game-level percentage, with `funnel.completedToRematch` as the room-level rate.
+
+Browser events stay out of these totals. The dashboard should label GA4 and Cloudflare as engagement, with the database as the source of room and game counts.
 
 The dashboard should call the three report methods and the operational snapshot. It should show aggregates, catalog ids, and the custom marker. It should not query `rooms.snapshot`, `room_events`, hands, nicknames, token hashes, or keyboard text.
 

@@ -17,17 +17,16 @@ export interface RoomReport {
     ongoingGames: number;
     openFinishedRooms: number;
   };
-  /** Multiplayer rooms only, including rooms whose peak seated human count is 1. */
-  multiplayerRoomSize: {
-    average: number | null;
-    median: number | null;
-    mostCommon: number | null;
-    maximum: number | null;
-    /** Keys "2" through "16". Size 1 is reported separately and is included in the average. */
-    distribution: Record<string, number>;
-    size1Rooms: number;
-    rooms: number;
-  };
+  /**
+   * Every multiplayer room in the creation cohort, including rooms that never started.
+   * A peak of 1 stays in the average.
+   */
+  multiplayerRoomSize: RoomSizeStats;
+  /**
+   * Primary room-size KPI for a future dashboard.
+   * Multiplayer rooms in the same creation cohort that started at least one game.
+   */
+  startedMultiplayerRoomSize: RoomSizeStats;
   /** Multiplayer games whose start falls in the range. Bots are not included. */
   averageHumansAtGameStart: number | null;
   /** Multiplayer rooms that started a game. Solo rooms are excluded. Pending rooms are excluded. */
@@ -60,6 +59,17 @@ export interface RoomReport {
      */
     lobbyAbandonmentRate: number | null;
   };
+}
+
+export interface RoomSizeStats {
+  average: number | null;
+  median: number | null;
+  mostCommon: number | null;
+  maximum: number | null;
+  /** Keys "2" through "16". Size 1 is reported separately and is included in the average. */
+  distribution: Record<string, number>;
+  size1Rooms: number;
+  rooms: number;
 }
 
 export interface TimerPreference {
@@ -98,9 +108,18 @@ export interface GameReport {
   completionRate: number | null;
   /** abandoned / (completed + abandoned). Ongoing games are excluded. */
   abandonmentRate: number | null;
-  /** Games in the range whose ordinal is greater than 1. */
+  /** Games in the start cohort whose ordinal is greater than 1. This count is not a rate. */
   rematchCount: number;
-  /** rematchCount / completed. Null when nothing in the range has completed. */
+  /**
+   * Completed games in the start cohort that have a later game in the same room.
+   * The later game can start outside the date range.
+   */
+  completedFollowedByRematch: number;
+  /**
+   * completedFollowedByRematch / completed.
+   * The result is at most 1. It is null when the cohort has no completed game.
+   * Room-level rematch conversion stays on the room report.
+   */
   rematchRate: number | null;
   /** One count per solo room created in the range, so a rematch is not a second preference. */
   soloPreferences: {

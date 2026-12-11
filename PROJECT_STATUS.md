@@ -1,5 +1,25 @@
 # Son Yorum! proje durum raporu
 
+## Dış ölçüm hazırlığı (11 Aralık 2026)
+
+Birinci taraf oda boyutu ve rövanş formülleri düzeltildi. İsteğe bağlı GA4 ve Cloudflare Web Analytics hazırlığı, Türkçe onay ve görünüm tercihi ölçümü eklendi. Oyun kuralı, kart etkisi, bot, süre, yeniden bağlanma ve yetki değişmedi. Tema, animasyon, ses ve masa yerleşimi duruyor. Yönetici panosu yok. Yayın yok. Bulut kaynağı açılmadı. Otomatik commit yok. Yeni bağımlılık yok. `ANALYTICS_RETENTION_DAYS` 180 olarak duruyor.
+
+Oda boyutu: `multiplayerRoomSize` bütün oluşturulan çok oyunculu odaları tutar. `startedMultiplayerRoomSize` aynı kohorttan oyunu başlamış odalardır ve gelecekteki panonun birincil oda boyutu göstergesidir. Ortalama, medyan, en sık boyut, en büyük boyut ve 2–16 dağılımı ikisinde de vardır. Huni duruyor. Bekleyen lobiler ile başlamadan kapanan odalar ayrı sayılır.
+
+Oyun rövanş oranı `completedFollowedByRematch / completed` oldu. Sonuç en fazla 1’dir. Tamamlanan oyun yoksa null’dır. `rematchCount` hâlâ `ordinal > 1` ham sayısıdır ve 1’i aşabilir. Oda hunisindeki `completedToRematch` ayrı durur.
+
+GA4, `VITE_GA_MEASUREMENT_ID` yoksa, biçimi geçersizse, geliştirmede ve testte kapalıdır. `VITE_ANALYTICS_FORCE=true` yalnız yerel önizleme içindir. `gtag.js` yüklenmez. Onaydan önce istek yoktur. Sayfa yolu `{origin}/a/{sabit ad}` olur. `/admin` ve `/dev` gönderilmez. Olay adları ve parametreler `docs/ANALYTICS_DESIGN.md` içindeki allowlist ile sınırlıdır. Oda kodu, takma ad, token, el, taslak, iletişim metni ve e-posta gitmez. Tarayıcı kimliği kalıcı saklanmaz. GA4 olayları katılım ölçümüdür. Oda ve oyun toplamları veritabanında kalır.
+
+Görünüm anlık görüntüsü onaydan sonra bir kez, sayfa yenilenince yeniden gider. Sonraki değişiklikler `theme_changed` ve `appearance_setting_changed` olur. Bu sayılar kişi sayısı değildir. Standart GA4, kalıcı kullanıcı kimliği olmadan son tercihin dağılımını vermez. Bu kimlik eklenmedi.
+
+Cloudflare beacon’ı `/room`, `/admin`, `/dev`, bilinmeyen yol ve `code=` sorgusu taşıyan adreste yüklenmez. Diğer genel sayfalarda `spa: false` ile kum havuzlu `srcdoc` çerçevesindedir. Otomatik pano enjeksiyonu kapalı kalmalıdır. Beacon’ın yolu silen bir API’si belgelerde yoktur.
+
+Onay penceresinde Kabul et ve Reddet aynı düğme ağırlığındadır. Vazgeçmek Ayarlar’dan da yapılır. Vazgeçince yeni istek durur, çerçeve kalkar, `_ga` çerezleri silinmeye çalışılır. Yoldaki istek geri alınamaz. Üçüncü taraf betiği başladıysa sayfayı yenilemek durduğunu kesinleştirir. Gizlilik sayfası bunu anlatır ve hukuki uygunluk iddiası kurmaz. GA4 mülkünde gelişmiş ölçüm kapatılmalıdır.
+
+OBS-002 açıktır. Test kimliğiyle tarayıcının attığı GA4 adresleri görüldü: onaydan önce istek yoktu; `/a/play` ve `/a/join_room` oda kodunu taşımıyordu; adres çubuğu `/join?code=K7M2QX` iken giden istekte kod yoktu. Tema ve kar değişiminin giden parametreleri de görüldü. Bu, Google’ın veya Cloudflare’in kaydı değildir. Kum havuzlu çerçevenin kendi beacon gövdesi üst sayfanın kaynak listesinde görünmedi. Gerçek ölçüm kimliği depoda yok. Son üretim derlemesi test kimliğini içermez.
+
+`pnpm format:check`, `pnpm lint` ve `pnpm typecheck` temiz. `pnpm test`: 54 dosya, 296 test. Motor 51 (7), içerik 7 (1), ortak 10 (2), bot 8 (1), web 138 (26), sunucu 82 (17). PostgreSQL sunucu testleri geçti. `pnpm build` geçti. Web `index-BfkqEWmc.js` 600.14 kB (gzip 180.54 kB), `index-ClX5a8I8.css` 41.39 kB (gzip 9.19 kB). Parça boyutu uyarısı ve uzantısız Vite yapılandırma uyarısı duruyor. Sunucu `dist/index.js` 325.37 KB. `pnpm audit --prod` bilinen açık bildirmedi.
+
 ## Birinci taraf analitik temeli (11 Aralık 2026)
 
 OBS-001 ile OBS-003 ve OBS-004’ün veri toplama kısmı uygulandı. Oyun kuralı, kart etkisi, bot, süre, yeniden bağlanma, yetki, tema, animasyon, ses ve oyuncuya görünen arayüz değişmedi. GA4, Cloudflare Web Analytics ve yönetici ekranı yok. Yayın yok. Otomatik commit yok. Yeni bağımlılık yok.

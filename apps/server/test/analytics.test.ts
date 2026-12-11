@@ -439,6 +439,16 @@ describe('analytics persistence', () => {
     expect(report.multiplayerRoomSize.size1Rooms).toBe(2);
     expect(report.multiplayerRoomSize.distribution['2']).toBe(1);
     expect(report.multiplayerRoomSize.distribution['16']).toBe(0);
+    expect(report.startedMultiplayerRoomSize).toMatchObject({
+      rooms: 1,
+      average: 2,
+      median: 2,
+      mostCommon: 2,
+      maximum: 2,
+      size1Rooms: 0,
+    });
+    expect(report.startedMultiplayerRoomSize.distribution['2']).toBe(1);
+    expect(report.startedMultiplayerRoomSize.distribution['3']).toBe(0);
     expect(report.averageHumansAtGameStart).toBe(2);
     expect(report.lobbyWaitMs).toMatchObject({ rooms: 1 });
     expect(report.lobbyWaitMs.average).toBeCloseTo(60_000, 0);
@@ -466,6 +476,7 @@ describe('analytics persistence', () => {
     expect(games.completionRate).toBe(1);
     expect(games.abandonmentRate).toBe(0);
     expect(games.rematchCount).toBe(1);
+    expect(games.completedFollowedByRematch).toBe(1);
     expect(games.rematchRate).toBe(1);
     expect(games.durationMs.average).toBeCloseTo(120_000, 0);
     expect(games.abandonedDurationMs.average).toBeNull();
@@ -504,6 +515,8 @@ describe('analytics persistence', () => {
     expect(soloOnly.funnel.lobbyAbandonmentRate).toBeNull();
     expect(soloOnly.multiplayerRoomSize.rooms).toBe(0);
     expect(soloOnly.multiplayerRoomSize.average).toBeNull();
+    expect(soloOnly.startedMultiplayerRoomSize.rooms).toBe(0);
+    expect(soloOnly.startedMultiplayerRoomSize.average).toBeNull();
     expect(soloOnly.gamesPerRoom).toBe(1);
 
     const empty = await ctx.server.analytics.roomReport({
@@ -516,6 +529,9 @@ describe('analytics persistence', () => {
     expect(empty.funnel.createdToStarted).toBeNull();
     expect(empty.funnel.lobbyAbandonmentRate).toBeNull();
     expect(empty.multiplayerRoomSize.distribution['2']).toBe(0);
+    expect(empty.startedMultiplayerRoomSize.rooms).toBe(0);
+    expect(empty.startedMultiplayerRoomSize.mostCommon).toBeNull();
+    expect(empty.startedMultiplayerRoomSize.distribution['2']).toBe(0);
     const emptyGames = await ctx.server.analytics.gameReport({
       from: new Date('1990-01-01T00:00:00.000Z'),
       to: new Date('1990-02-01T00:00:00.000Z'),
@@ -523,6 +539,9 @@ describe('analytics persistence', () => {
     });
     expect(emptyGames.started).toBe(0);
     expect(emptyGames.completionRate).toBeNull();
+    expect(emptyGames.rematchCount).toBe(0);
+    expect(emptyGames.completedFollowedByRematch).toBe(0);
+    expect(emptyGames.rematchRate).toBeNull();
     expect(emptyGames.abandonmentRate).toBeNull();
     expect(emptyGames.durationMs.average).toBeNull();
     const emptyCards = await ctx.server.analytics.cardReport({
@@ -533,6 +552,68 @@ describe('analytics persistence', () => {
     expect(emptyCards.startedGames).toBe(0);
     expect(emptyCards.specials).toHaveLength(34);
     expect(emptyCards.specials.every((row) => row.rawPerStartedGame === null)).toBe(true);
+  });
+
+  it('keeps the game rematch rate inside the completed-game cohort', async () => {
+    const july = Date.parse('2099-07-15T00:00:00.000Z');
+    const august = Date.parse('2099-08-01T00:00:00.000Z');
+    const early = lobby(july);
+    const late = lobby(august);
+    expect(await store.insert(early)).toBe(true);
+    expect(await store.insert(late)).toBe(true);
+    const earlyStarted = await commit(
+      early,
+      { ...early, game: dealtGame([early.ownerId]) },
+      [{ type: 'gameStarted', playerIds: [early.ownerId] }],
+      july + 1_000,
+    );
+    const earlyFinished = await commit(
+      earlyStarted,
+      { ...earlyStarted, game: state({ ...earlyStarted.game, phase: 'FINISHED' }) },
+      [{ type: 'gameFinished', rankings: [early.ownerId] }],
+      july + 2_000,
+    );
+    await commit(
+      earlyFinished,
+      { ...earlyFinished, game: dealtGame([early.ownerId]) },
+      [{ type: 'gameStarted', playerIds: [early.ownerId] }],
+      august + 1_000,
+    );
+    const lateStarted = await commit(
+      late,
+      { ...late, game: dealtGame([late.ownerId]) },
+      [{ type: 'gameStarted', playerIds: [late.ownerId] }],
+      august + 3_000,
+    );
+    const lateFinished = await commit(
+      lateStarted,
+      { ...lateStarted, game: state({ ...lateStarted.game, phase: 'FINISHED' }) },
+      [{ type: 'gameFinished', rankings: [late.ownerId] }],
+      august + 4_000,
+    );
+    await commit(
+      lateFinished,
+      { ...lateFinished, game: dealtGame([late.ownerId]) },
+      [{ type: 'gameStarted', playerIds: [late.ownerId] }],
+      august + 5_000,
+    );
+    const games = await ctx.server.analytics.gameReport({
+      from: new Date(august),
+      to: new Date('2099-09-01T00:00:00.000Z'),
+      mode: 'all',
+    });
+    expect(games.completed).toBe(1);
+    expect(games.rematchCount).toBe(2);
+    expect(games.completedFollowedByRematch).toBe(1);
+    expect(games.rematchRate).toBe(1);
+    const rooms = await ctx.server.analytics.roomReport({
+      from: new Date(august),
+      to: new Date('2099-09-01T00:00:00.000Z'),
+      mode: 'all',
+    });
+    expect(rooms.funnel.completedToRematch).toBe(1);
+    expect(rooms.funnel.pendingLobbies).toBe(0);
+    expect(rooms.funnel.closedWithoutStarting).toBe(0);
   });
 
   it('does not invent history for a room that already existed, and purges only closed rooms', async () => {

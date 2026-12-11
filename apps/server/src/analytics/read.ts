@@ -6,6 +6,7 @@ import type {
   CardReport,
   GameReport,
   RoomReport,
+  RoomSizeStats,
   TimerPreference,
 } from './report.js';
 
@@ -72,31 +73,10 @@ export async function readRoomReport(pool: pg.Pool, filter: AnalyticsFilter): Pr
        AND ($1::text = 'all' OR g.mode = $1::text)`,
     [filter.mode],
   );
-  const size = await pool.query<SqlRow>(
-    `SELECT
-       AVG(peak_seated_humans)::float8 AS average,
-       percentile_cont(0.5) WITHIN GROUP (ORDER BY peak_seated_humans)::float8 AS median,
-       MAX(peak_seated_humans)::int AS maximum,
-       COUNT(*)::int AS rooms,
-       COUNT(*) FILTER (WHERE peak_seated_humans = 1)::int AS size1
-     FROM analytics_rooms
-     WHERE ${MULTI_ROOM_WHERE}`,
-    params,
-  );
-  const sizes = await pool.query<{ size: number; rooms: number }>(
-    `SELECT peak_seated_humans::int AS size, COUNT(*)::int AS rooms
-     FROM analytics_rooms
-     WHERE ${MULTI_ROOM_WHERE}
-     GROUP BY peak_seated_humans`,
-    params,
-  );
-  const common = await pool.query<{ size: number }>(
-    `SELECT peak_seated_humans::int AS size
-     FROM analytics_rooms
-     WHERE ${MULTI_ROOM_WHERE}
-     GROUP BY peak_seated_humans
-     ORDER BY COUNT(*) DESC, peak_seated_humans ASC
-     LIMIT 1`,
+  const createdSize = await loadRoomSize(pool, MULTI_ROOM_WHERE, params);
+  const startedSize = await loadRoomSize(
+    pool,
+    `${MULTI_ROOM_WHERE} AND first_game_started_at IS NOT NULL`,
     params,
   );
   const starts = await pool.query<SqlRow>(
@@ -132,7 +112,6 @@ export async function readRoomReport(pool: pg.Pool, filter: AnalyticsFilter): Pr
 
   const countRow = one(counts.rows);
   const currentRow = one(current.rows);
-  const sizeRow = one(size.rows);
   const lobbyRow = one(lobby.rows);
   const funnelRow = one(funnel.rows);
   const created = int(funnelRow.created);
@@ -152,15 +131,8 @@ export async function readRoomReport(pool: pg.Pool, filter: AnalyticsFilter): Pr
       ongoingGames: int(ongoing.rows[0]?.games),
       openFinishedRooms: int(currentRow.finished_open),
     },
-    multiplayerRoomSize: {
-      average: num(sizeRow.average),
-      median: num(sizeRow.median),
-      mostCommon: common.rows[0] === undefined ? null : int(common.rows[0].size),
-      maximum: num(sizeRow.maximum),
-      distribution: sizeDistribution(sizes.rows),
-      size1Rooms: int(sizeRow.size1),
-      rooms: int(sizeRow.rooms),
-    },
+    multiplayerRoomSize: createdSize,
+    startedMultiplayerRoomSize: startedSize,
     averageHumansAtGameStart: num(starts.rows[0]?.average),
     lobbyWaitMs: {
       average: num(lobbyRow.average),
@@ -201,7 +173,14 @@ export async function readGameReport(pool: pg.Pool, filter: AnalyticsFilter): Pr
        percentile_cont(0.5) WITHIN GROUP (ORDER BY starting_players)::float8 AS median_starting,
        AVG(peak_players)::float8 AS average_peak,
        percentile_cont(0.5) WITHIN GROUP (ORDER BY peak_players)::float8 AS median_peak,
-       COUNT(*) FILTER (WHERE ordinal > 1)::int AS rematches
+       COUNT(*) FILTER (WHERE ordinal > 1)::int AS rematches,
+       COUNT(*) FILTER (
+         WHERE outcome = 'completed'
+           AND EXISTS (
+             SELECT 1 FROM analytics_games later
+             WHERE later.room_id = g.room_id AND later.ordinal = g.ordinal + 1
+           )
+       )::int AS followed
      FROM analytics_games g
      WHERE ${GAME_WHERE}`,
     params,
@@ -311,7 +290,8 @@ export async function readGameReport(pool: pg.Pool, filter: AnalyticsFilter): Pr
     completionRate: rate(completed, completed + abandoned),
     abandonmentRate: rate(abandoned, completed + abandoned),
     rematchCount: int(row.rematches),
-    rematchRate: rate(int(row.rematches), completed),
+    completedFollowedByRematch: int(row.followed),
+    rematchRate: rate(int(row.followed), completed),
     soloPreferences: {
       rooms: int(soloRow.rooms),
       averageBots: num(soloRow.average_bots),
@@ -562,6 +542,50 @@ function sizeDistribution(
     distribution[String(row.size)] = row.rooms;
   }
   return distribution;
+}
+
+async function loadRoomSize(
+  pool: pg.Pool,
+  whereSql: string,
+  params: [Date | null, Date | null, string],
+): Promise<RoomSizeStats> {
+  const size = await pool.query<SqlRow>(
+    `SELECT
+       AVG(peak_seated_humans)::float8 AS average,
+       percentile_cont(0.5) WITHIN GROUP (ORDER BY peak_seated_humans)::float8 AS median,
+       MAX(peak_seated_humans)::int AS maximum,
+       COUNT(*)::int AS rooms,
+       COUNT(*) FILTER (WHERE peak_seated_humans = 1)::int AS size1
+     FROM analytics_rooms
+     WHERE ${whereSql}`,
+    params,
+  );
+  const sizes = await pool.query<{ size: number; rooms: number }>(
+    `SELECT peak_seated_humans::int AS size, COUNT(*)::int AS rooms
+     FROM analytics_rooms
+     WHERE ${whereSql}
+     GROUP BY peak_seated_humans`,
+    params,
+  );
+  const common = await pool.query<{ size: number }>(
+    `SELECT peak_seated_humans::int AS size
+     FROM analytics_rooms
+     WHERE ${whereSql}
+     GROUP BY peak_seated_humans
+     ORDER BY COUNT(*) DESC, peak_seated_humans ASC
+     LIMIT 1`,
+    params,
+  );
+  const sizeRow = one(size.rows);
+  return {
+    average: num(sizeRow.average),
+    median: num(sizeRow.median),
+    mostCommon: common.rows[0] === undefined ? null : int(common.rows[0].size),
+    maximum: num(sizeRow.maximum),
+    distribution: sizeDistribution(sizes.rows),
+    size1Rooms: int(sizeRow.size1),
+    rooms: int(sizeRow.rooms),
+  };
 }
 
 function one(rows: readonly SqlRow[]): SqlRow {

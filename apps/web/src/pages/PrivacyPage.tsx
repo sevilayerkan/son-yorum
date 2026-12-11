@@ -31,6 +31,23 @@ export function PrivacyPage() {
           </a>{' '}
           kullanılır.
         </p>
+        <p>
+          Kullanım ölçümü isteğe bağlıdır ve onayın olmadan istek atılmaz. Onay verirsen tarayıcı,
+          sabit sayfa adları ve görünüm tercihlerini (tema, kar, ışık, süs, ses, ses düzeyi aralığı,
+          animasyon ve sistemdeki azaltılmış hareket) Google Analytics 4 ile paylaşabilir.
+          Cloudflare Web Analytics ayrı bir çerçevede yalnız genel bir sayfa ölçümü için hazırlanır;
+          oda kodu bu isteklere konmaz. Reddetmek ve sonradan Ayarlar’dan vazgeçmek aynı düğmelerle
+          yapılır. Vazgeçince yeni ölçüm durur. Google çerezleri silinmeye çalışılır. Yolda olan bir
+          istek geri alınamaz; üçüncü taraf betiği kaldıktan sonra sayfayı yenilemek ölçümün
+          durduğunu kesinleştirir.
+        </p>
+        <p>
+          Bu ölçümler oyunun kendi veritabanındaki oda ve el istatistiklerinin yerine geçmez. Oda
+          kodu, takma ad, yeniden bağlanma anahtarı, el, yorum taslağı, iletişim metni ve e-posta
+          ölçüme konmaz. Onay anahtarı bir izleme kimliği değildir ve tarayıcıda kalır. Ölçüm
+          kimliği olmayan derlemede istek yoktur. Bu kontroller tek başına hukuki uygunluk iddiası
+          değildir.
+        </p>
         <p>Reklam çerezi, ödeme bilgisi ve konum toplanmaz.</p>
       </main>
     </SiteLayout>

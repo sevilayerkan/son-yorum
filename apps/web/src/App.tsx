@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, type ReactNode } from 'react';
+import { AnalyticsHost } from './analytics/AnalyticsConsent';
 import { ThemeSync } from './theme/ThemePicker';
 import { SeasonalLayer } from './theme/SeasonalLayer';
 import {
@@ -44,7 +45,12 @@ const GameFeelPage = import.meta.env.DEV
   : null;
 
 function ConnectedApp({ children }: { children: ReactNode }) {
-  return <GameProvider>{children}</GameProvider>;
+  return (
+    <GameProvider>
+      <AnalyticsHost />
+      {children}
+    </GameProvider>
+  );
 }
 
 function RoomGate({ children }: { children: ReactNode }) {
