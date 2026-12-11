@@ -1,5 +1,35 @@
 # Son Yorum! proje durum raporu
 
+## Birinci taraf analitik temeli (11 Aralık 2026)
+
+OBS-001 ile OBS-003 ve OBS-004’ün veri toplama kısmı uygulandı. Oyun kuralı, kart etkisi, bot, süre, yeniden bağlanma, yetki, tema, animasyon, ses ve oyuncuya görünen arayüz değişmedi. GA4, Cloudflare Web Analytics ve yönetici ekranı yok. Yayın yok. Otomatik commit yok. Yeni bağımlılık yok.
+
+Kalıcı kayıt `003_analytics` migration’ıdır. Geriye dönük satır üretilmez. Oda kimliği iç UUID’dir; oda kodu yazılmaz. Her oyun başlangıcı yeni bir oyun UUID’si alır. Rövanş aynı oda satırında kalır ve yeni bir oyun satırı ekler. Analitik tabloların `rooms` tablosuna yabancı anahtarı yoktur. Oda silinince sayılar durur. Alt satırlar yalnız analitik tablolardan silinir.
+
+Başarılı oda ekleme, başarılı komut ve oda silme analitiği aynı transaction’da yazar. Analitik yazımı hata verirse oda değişikliği de geri alınır. Reddedilen komut ve kayıtlı `commandId` tekrarı sayaç artırmaz. Analitik satırı olmayan eski oda atlanır. Kapanmış analitik odalar `ANALYTICS_RETENTION_DAYS` sonunda silinir. Varsayılan 180 gündür, alt sınır 1’dir ve süre `closed_at` ile başlar. Açık odalar tutulur.
+
+Oda ölçümleri: oluşturulan, çok oyunculu ve tek oyunculu sayıları; açık oda ve bekleyen lobi; oda başına oyun; çok oyunculu tepedeki oturan insan için ortalama, medyan, en sık boyut, en büyük boyut ve 2–16 dağılımı; oyun başındaki ortalama insan; lobi bekleme süresi; beş adımlı dönüşüm hunisi. Oda boyutu, aynı anda koltuğa oturmuş insanların tepesidir. Bot ve bekleyen katılma isteği sayılmaz. Yeniden bağlanma bu sayıyı artırmaz. Tek oyunculu odalar bu boyut hesabının ve huninin dışındadır. Hiç başlamamış lobi, terk edilmiş oyun değildir. Bekleyen lobiler huninin paydasındaki başarısız dönüşüme girmez.
+
+Oyun ölçümleri: başlayan, biten, terk ve süren; insan ve bot; başlangıç ve tepe oyuncu; duvar saati süresi; ilk bitiş; tur; başlangıç oyuncu sayısına göre süre; tamamlama ve terk oranları; rövanş; tek oyunculu bot sayısı, zorluk ve hız; normal tur, tepki ve değerlendirme süre tercihleri. Oyun süresi lobi bekleyişini içermez ve duraklatmayı içerir. Terk süresi, silme anına kadardır ve boş oda TTL bekleyişini içerir. Duraklatma çıkarılarak hesaplanan süre yoktur.
+
+Kart ölçümleri: özgün türe göre ham kullanım, Retweet dahil etkili kullanım, açılış ve çekilen kopyalar, katalog yorumu ve galibiyeti, değerlendirilen gönderime göre kazanma oranı, tweet sunumu, Gündem değişti değişimi ve oranı, saldırı zinciri uzunluğu ve ceza toplamı, Linç Savar, Son Yorum fırsatı, çağrısı, kaçırılması ve cezası, Klavye Delikanlısı sayısı. Özel yorum metni saklanmaz. Kazanan yorum, `chooseWinner` sonrası `lastRoundResult.commentInstanceId` ile önceki gönderimden bulunur. Flood’da seçilen kartın katalog kimliği yazılır. Kazanan oyuncu kimliğinden kart tahmin edilmez. Ham sayılar ile oranlar ayrıdır. Edinme, kart kopyasıdır; ayrı oyuncu sayısı değildir.
+
+Operasyon ölçümleri süreç belleğindedir: soket, bağlı oturan insan, aktif ve duraklatılmış oda, bekleyen lobi, yeniden bağlanma, beklenmeyen kopma, kabul ve red, iç hata, sabit gecikme histogramı, Node süreci CPU ve bellek, node-pg havuzu, süreç çalışma süresi. Hizmet kullanılabilirlik yüzdesi, ana makine CPU ve ana makine bellek yoktur. Süreç çalışma süresi, tarihsel uptime değildir. Sayaçlar süreç açılınca sıfırlanır. Gecikme için veritabanı satırı yazılmaz.
+
+Gizlilik: analitik satırlarında takma ad, oda kodu, token, el, klavye metni, e-posta, ham IP ve anlık görüntü yoktur. `roomReport`, `gameReport` ve `cardReport` HTTP veya Socket.IO üzerinden açılmaz. `GET /analytics` 404 döner. Tarayıcıya kalıcı izleme kimliği konmadı.
+
+Ek yük yük testiyle ölçülmedi. Kod yolunda her başarılı komut, zaten açılan transaction’a birkaç sayaç güncellemesi ekler. Oyun komutu değişen özel kart, galibiyet ve tweet satırlarını da yazar. Histogram 14 sabit kovadır.
+
+PostgreSQL testleri şunları doğruladı: oda kilometre taşları ve huni, bekleyen lobi, çok oyunculu boyut, bot ve bekleyen üyenin dışlanması, geç katılma, yeniden bağlanma, ikinci oda açmadan rövanş, yinelenen komut kimliği, eski sürüm, reddedilen komut, tamamlama, terk, lobinin oyun sayılmaması, kapanışta terk yazılmaması, oda silinince verinin kalması, yeniden başlatmada çift sayım olmaması, Flood’da seçilen kart, özel metnin yazılmaması, Retweet, Son Yorum, boş aralık, mod filtresi, sınırlı operasyon sayaçları ve transaction geri alınması. Mevcut oyun ve yetki testleri aynı turda geçti.
+
+Doğrulanmayanlar: tarayıcı geçişi, yük testi, gerçek vekil, SIGKILL, ana makine kaynağı. Duraklatma hariç süre ölçülemez. Birden fazla çekenin olduğu tek commit’te çekilip harcanan özel kart kaçabilir. Kopyalanacak kartı olmayan son kart Retweet’i sayılmaz. Odası kalmamış veya üyeliği bitmiş komut, komut toplamına girmez.
+
+OBS-002 açıktır. Yönetici belirteci ve pano güvenliği yapılmadı. Ayrıntı `docs/ANALYTICS_DESIGN.md` ve `PRODUCTION_READINESS_AUDIT.md` içindedir.
+
+Değişen yerler: `apps/server/src/analytics/`, `apps/server/test/analytics.test.ts`, `migrations.ts`, `store.ts`, `manager.ts`, `socket.ts`, `server.ts`, `config.ts`, `config.test.ts`, `.env.example`, `docs/ANALYTICS_DESIGN.md`.
+
+`pnpm format:check`, `pnpm lint` ve `pnpm typecheck` temiz. `pnpm test`: 53 dosya, 281 test. Motor 51 (7), içerik 7 (1), ortak 10 (2), bot 8 (1), web 124 (25), sunucu 81 (17). PostgreSQL sunucu testleri geçti. `pnpm build` geçti. Web `index-D6H4bwTS.js` 586.73 kB (gzip 176.45 kB), `index-jjBUHWhq.css` 41.21 kB (gzip 9.15 kB). Parça boyutu uyarısı ve uzantısız Vite yapılandırma uyarısı duruyor. Sunucu `dist/index.js` 324.78 KB. `pnpm audit --prod` bilinen açık bildirmedi.
+
 ## Beta öncesi güvenlik sertleştirmesi (11 Aralık 2026)
 
 REL-001, SEC-001, SEC-004 ve DEP-002 uygulandı. Oyun kuralı, katalog, arayüz, tema, animasyon ve ses değişmedi. Analitik ve yönetici ekranı yok. Bulut kaynağı açılmadı. Otomatik commit yok.

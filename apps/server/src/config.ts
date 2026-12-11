@@ -13,6 +13,8 @@ export interface ServerConfig {
   sweepIntervalMs: number;
   /** Create/join/resume requests per IP and minute; friends often share one IP. */
   entryRequestsPerMinute: number;
+  /** Closed analytics rooms older than this are deleted. Open rooms are kept. */
+  analyticsRetentionDays: number;
 }
 
 function trustedFromEnv(raw: string | undefined): string[] {
@@ -51,5 +53,14 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): ServerConfig {
     sweepIntervalMs: intFromEnv(env, 'SWEEP_INTERVAL_MS', 60_000),
     entryRequestsPerMinute: intFromEnv(env, 'ENTRY_REQUESTS_PER_MINUTE', 60),
     trustedProxies: trustedFromEnv(env.TRUSTED_PROXIES),
+    analyticsRetentionDays: retentionDays(env),
   };
+}
+
+function retentionDays(env: NodeJS.ProcessEnv): number {
+  const value = intFromEnv(env, 'ANALYTICS_RETENTION_DAYS', 180);
+  if (value < 1) {
+    throw new Error(`Invalid ANALYTICS_RETENTION_DAYS: ${env.ANALYTICS_RETENTION_DAYS ?? ''}`);
+  }
+  return value;
 }

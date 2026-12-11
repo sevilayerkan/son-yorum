@@ -17,9 +17,48 @@ REL-001, SEC-001, SEC-004, and DEP-002 were implemented after the audit below. T
 - SEC-004: `pnpm-workspace.yaml` pins `ws` to `8.23.1`. `engine.io-client` now uses that version. `pnpm audit --prod` reports no known vulnerabilities.
 - DEP-002: A production build with an empty `VITE_SERVER_URL` uses the page origin. `http://localhost:3001` is not in `apps/web/dist`. A configured local address fails the production build. The dev server still defaults to `http://localhost:3001`.
 
-SEC-002, DEP-001, DEP-004, and OBS-001 through OBS-004 are unchanged. A process supervisor is still outside the repo.
+SEC-002, DEP-001, and DEP-004 are unchanged. A process supervisor is still outside the repo. The analytics foundation below covers OBS-001 and the data-collection parts of OBS-003 and OBS-004. OBS-002 is open. Admin authentication and the dashboard are not built.
+
+## Analytics foundation (11 December 2026)
+
+First-party measurement now lives in the existing Node process and PostgreSQL database. No Redis, Prometheus, Grafana, Google Analytics 4, Cloudflare Web Analytics, admin UI, or new dependency was added. Gameplay, catalog, authorization, reconnect, bots, timers, themes, animation, audio, and the player-facing UI were not changed. Nothing was deployed or committed.
+
+Migration `003_analytics` is forward-only and is not a backfill. It adds `analytics_rooms`, `analytics_games`, `analytics_special_stats`, `analytics_comment_wins`, and `analytics_tweet_stats`. The room identity is the internal room UUID. The game identity is a new UUID per start, unique on `(room_id, ordinal)`. A rematch adds a game and keeps the room row. There is no foreign key to `rooms`, so room deletion does not remove the analytics. Child rows cascade only from the analytics tables.
+
+A room insert, a successful command, and a room deletion write analytics in the same transaction. A thrown analytics statement rolls the room change back. Rejected commands and stored `commandId` replays do not add counts. Rooms that have no analytics row are skipped. Closed analytics rooms are deleted after `ANALYTICS_RETENTION_DAYS` (default 180, minimum 1), counted from `closed_at`. Open rooms are kept.
+
+Durable reports, with formulas in `docs/ANALYTICS_DESIGN.md`:
+
+- Rooms: created, multiplayer, solo, open rooms, waiting lobbies, games per room, multiplayer peak seated-human size (average, median, mode, maximum, distribution 2–16), humans at game start, lobby wait, and the five-step multiplayer funnel. Pending lobbies stay out of the abandonment denominator. A lobby that never starts is not an abandoned game.
+- Games: started, completed, abandoned, ongoing, human and bot counts, starting and peak players, wall-clock duration including pause, abandoned duration including the empty-room TTL, time to first finish, rounds, duration by starting player count, completion and abandonment rates, rematch count and rate, solo preferences, and the three timer settings.
+- Cards: raw and effective special use, Retweet attribution, dealt and drawn copies, catalog submissions and wins, the exact winning catalog id or a custom marker, Flood's chosen instance, tweet presentations and trend replacements, attack chain length and penalty, Linç Savar cancellations, and Son Yorum opportunities, calls, misses, and penalties. Keyboard text is not stored.
+
+`OperationalMetrics` keeps sockets, connected seated humans, room gauges, reconnects, unexpected disconnects, accepted and rejected commands, internal errors, a fixed latency histogram, process CPU and memory, node-pg pool utilization, and process uptime. `serviceAvailabilityPercent`, `hostCpuPercent`, and `hostMemoryBytes` are null. Process uptime is not a historical availability percentage. Counters reset on restart. No database row is inserted to time a command.
+
+The report methods are `AnalyticsStore.roomReport`, `gameReport`, and `cardReport`, plus `OperationalMetrics.snapshot`. They are not exposed on HTTP or Socket.IO. `GET /analytics` returns 404.
+
+Overhead, from the code path, not from a load test: each committed command adds a few updates in the transaction it already opens. A game commit also upserts the specials, wins, and tweet rows that changed. The histogram is 14 fixed buckets.
+
+Verified by the server suite on PostgreSQL: room milestones and the funnel, pending lobbies, multiplayer size, bot and pending exclusion, late join, reconnect, rematch without a second room, duplicate command ids, stale versions, rejected commands, completion, abandonment, lobby close, shutdown without abandonment, deletion without losing analytics, restart without a second count, the Flood winning instance, custom-text privacy, Retweet attribution, Son Yorum, empty ranges, mode filters, bounded metrics, and a rolled-back transaction. The existing gameplay and authorization tests passed in the same run.
+
+Not verified: a browser pass, a load test, a real proxy, SIGKILL, host or container resources, and pause-excluded duration. The last is unavailable because pause time is not accumulated. Acquisition can miss a special drawn and spent in one commit with more than one drawer. A last-card Retweet with nothing to copy is not counted. A mutation for a missing room or a member who already left is not in the command totals.
+
+Changed files: `apps/server/src/analytics/` (`attack.ts`, `contract.ts`, `operational.ts`, `project.ts`, `rates.ts`, `read.ts`, `report.ts`, `store.ts`, and their unit tests), `apps/server/test/analytics.test.ts`, `apps/server/src/persistence/migrations.ts`, `apps/server/src/persistence/store.ts`, `apps/server/src/rooms/manager.ts`, `apps/server/src/transport/socket.ts`, `apps/server/src/server.ts`, `apps/server/src/config.ts`, `apps/server/src/config.test.ts`, `.env.example`, and `docs/ANALYTICS_DESIGN.md`.
+
+Quality gates on this Windows machine, from the repository root, with PostgreSQL available for the server tests:
+
+| Command | Result |
+| --- | --- |
+| `pnpm format:check` | Passed. |
+| `pnpm lint` | Passed. `eslint .` reported no findings. |
+| `pnpm typecheck` | Passed for engine, content, shared, bots, web, and server. |
+| `pnpm test` | Passed. 53 files, 281 tests. Engine 51 (7), content 7 (1), shared 10 (2), bots 8 (1), web 124 (25), server 81 (17). |
+| `pnpm build` | Passed. Web `index-D6H4bwTS.js` 586.73 kB, gzip 176.45 kB. CSS `index-jjBUHWhq.css` 41.21 kB, gzip 9.15 kB. The chunk-size warning and the extensionless Vite config warning remain. Server `dist/index.js` 324.78 KB. |
+| `pnpm audit --prod` | Passed. No known vulnerabilities. |
 
 ## 1. Executive summary
+
+The paragraphs in this section are the original audit. Later remediation, including REL-001 and the analytics foundation above, replaces them where they disagree.
 
 The game server is one Node process. Rooms are authoritative, commands for a room run one at a time, successful writes commit the snapshot, events, and command receipt together, and a hand is sent only to its owner. Reconnect tokens are random and stored as SHA-256 hashes. That core can carry a small private beta on a single low-resource VM.
 
@@ -267,6 +306,8 @@ What can be reused, and what it cannot answer:
 
 ### OBS-001 — Room deletion throws away the only game history
 
+**Status: analytics rows now survive deletion. `room_events` still cascade.** Migration `003_analytics` records room and game facts before the room row is removed. Tests sweep a started game and a lobby and still read the analytics. Rooms created before this migration are not backfilled. The original finding below describes `room_events`, which still disappear with the room.
+
 - Severity: High for the analytics goal. It does not affect play.
 - Blocks the private beta: Yes, if first-party game analytics is a launch requirement. No, if the beta can ship play first and add counts in the same release train before invitations.
 - Evidence: Verified. `room_events` and `command_receipts` reference `rooms(id) ON DELETE CASCADE`. Sweep and `deleteRoom` remove the parent. There is no summary table.
@@ -275,6 +316,8 @@ What can be reused, and what it cannot answer:
 - Verification: Finish a solo game, sweep the room, and still read one summary row. Abandon a multiplayer room, sweep it, and read `abandoned`.
 
 ### OBS-002 — Third-party analytics will collect room codes if paths are sent raw
+
+**Status: open.** GA4 and Cloudflare Web Analytics are not installed. The path is still `/room/:code`. This finding stays open until those tools, if enabled, send a fixed page name and do not record the join code.
 
 - Severity: High for privacy of the planned tags.
 - Blocks the private beta: Yes, before GA4 or Cloudflare Web Analytics is enabled on the play origin.
@@ -285,6 +328,8 @@ What can be reused, and what it cannot answer:
 
 ### OBS-003 — An admin view must not read snapshots or keyboard text
 
+**Status: collection is in place. Admin authorization and the dashboard are not.** The aggregate queries read analytics tables and catalog ids. They do not select snapshots, hands, nicknames, tokens, or keyboard text. There is still no admin route and no `ADMIN_TOKEN`. Dashboard security is not complete.
+
 - Severity: High for the planned dashboard.
 - Blocks the private beta: Yes, before any admin route exists. No admin route exists now.
 - Evidence: Verified. Snapshots contain hands, token hashes, and keyboard drafts. `commentsRevealed` stores `keyboardText` in `room_events`. The host feed strips that text when history is reloaded (`apps/server/src/persistence/store.ts` `hostedEvent`, lines 154–163). The live owner broadcast still receives the engine event, which is consistent with evaluation making the text public to the room. A search found no admin authentication.
@@ -293,6 +338,8 @@ What can be reused, and what it cannot answer:
 - Verification: The admin response for a finished game has mode, counts, effect ids, and a catalog id or `custom`. It has no `hand`, `tokenHash`, nickname list, or keyboard string. A request without the admin token is rejected.
 
 ### OBS-004 — Presence, reconnects, errors, and latency need new signals
+
+**Status: in-process signals exist. They are not a historical uptime record and they are not on a dashboard.** `OperationalMetrics` counts sockets, seated humans, rooms, reconnects, unexpected disconnects, commands, internal errors, and latency in a fixed histogram, and it reads process CPU, process memory, pool utilization, and process uptime. Host resources and service availability are explicit nulls. The counters reset when the process starts. No stdout gauge line was added.
 
 - Severity: Medium.
 - Blocks the private beta: No for play. Yes for those four dashboard numbers.
@@ -334,13 +381,13 @@ Still required before inviting the private beta:
 2. SEC-002. Security headers on that proxy.
 3. DEP-004. One tested `pg_dump` restore before the contact form stores mail on that volume.
 4. A process supervisor. REL-001 no longer dies on an idle client error. A fatal exit still needs something outside the repo to start Node again.
-5. OBS-002 and OBS-003, if the four analytics pieces ship with the beta. Redact paths. Write `game_summaries` before room deletion. Admin token on aggregate routes only.
+5. OBS-002 before GA4 or Cloudflare Web Analytics is enabled. Redact or replace the `/room/:code` path. OBS-003 before any admin route: call the aggregate readers, require a separate `ADMIN_TOKEN`, and do not query snapshots. The readers exist. The token and the dashboard do not.
 
 After the first real multiplayer sessions:
 
 - SEC-003 and SEC-005. CSP follow-through and tighter keyboard drafts.
 - REL-003 and REL-005. Lobby expiry and receipt tidying.
-- OBS-004. Stdout gauges for presence, errors, and latency.
+- A dashboard view of the in-process gauges. The counters already exist and reset on restart.
 - The Vite chunk warning. Split only if the download is actually slow for guests.
 - A second server process. Do not start this until the beta shows that one process is the limit.
 
@@ -349,7 +396,8 @@ After the first real multiplayer sessions:
 - DEP-001. No app image, Compose service, Nginx WebSocket proxy, certificate path, or GHCR publish. SEC-001’s proxy configuration is applied here and has not been exercised through a real proxy.
 - SEC-002. Security headers are part of the missing proxy.
 - DEP-004. Contact-form email has no backup.
-- OBS-002 and OBS-003. These block enabling GA4, Cloudflare Web Analytics, and an admin dashboard. They do not block a play-only beta that leaves those tools off.
+- OBS-002. This blocks enabling GA4 and Cloudflare Web Analytics. It does not block a play-only beta that leaves those tools off.
+- OBS-003. The aggregate data exists. This still blocks an admin dashboard until a separate admin token and a response that stays on those aggregates exist.
 
 REL-001, SEC-004, and DEP-002 are no longer blockers. SEC-001’s code is in place; trusting Cloudflare without the Nginx step would still be wrong, and that deployment was not tested.
 
@@ -365,7 +413,7 @@ REL-004 blocks a second replica. It does not block one process on one VM.
 - REL-003 occupied-lobby expiry and REL-005 failed-receipt placement.
 - DEP-003 a separate readiness URL and down migrations. Image tags plus a dump cover rollback.
 - DEP-005 bundle splitting and VM sizing beyond watching the first match.
-- OBS-001 and OBS-004 if the first beta is play-only. They become blockers the moment the dashboard is turned on.
+- Showing the new analytics in a dashboard. Collection for OBS-001 and OBS-004 is in the server. The admin route is not.
 - Horizontal scaling, accounts, and a unique cross-room player id. The current member id is the right grain for one room.
 
 ## Untested in this audit

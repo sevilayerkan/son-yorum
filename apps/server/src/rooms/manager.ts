@@ -33,6 +33,7 @@ import type {
   ServerToClientEvents,
   SessionInfo,
 } from '@son-yorum/shared';
+import type { OperationalMetrics, PresenceGauges } from '../analytics/operational.js';
 import type { ServerConfig } from '../config.js';
 import { VersionConflictError, type RoomStore } from '../persistence/store.js';
 import {
@@ -69,6 +70,7 @@ export interface ManagerDeps {
   channel: ClientChannel;
   config: ServerConfig;
   catalog: ContentCatalog;
+  metrics: OperationalMetrics;
   now?: () => number;
   seed?: () => number;
   /** Overrides bot pacing. Production uses the speed bands. */
@@ -292,6 +294,7 @@ export class RoomManager {
           : { ok: false, errorCode: receipt.errorCode as ErrorCode, version: receipt.version };
       }
       if (envelope.expectedVersion !== room.version) {
+        this.deps.metrics.recordCommand(false);
         return { ok: false, errorCode: 'STALE_VERSION', version: room.version };
       }
       const result = this.runMutation(runtime, session.memberId, event, envelope.payload);
@@ -301,9 +304,11 @@ export class RoomManager {
           version: room.version,
           errorCode: result.errorCode,
         });
+        this.deps.metrics.recordCommand(false);
         return { ok: false, errorCode: result.errorCode, version: room.version };
       }
       await this.commit(runtime, result, envelope.commandId);
+      this.deps.metrics.recordCommand(true);
       return { ok: true, version: runtime.room.version };
     });
   }
@@ -358,14 +363,16 @@ export class RoomManager {
     result: Extract<logic.LogicResult, { ok: true }>,
     commandId: string | null,
   ): Promise<void> {
-    const previousVersion = runtime.room.version;
-    const next: RoomSnapshot = { ...result.room, version: previousVersion + 1 };
+    const before = runtime.room;
+    const next: RoomSnapshot = { ...result.room, version: before.version + 1 };
     try {
       await this.deps.store.save(
+        before,
         next,
-        previousVersion,
+        before.version,
         result.events.map((event) => ({ type: event.type, payload: event })),
         commandId === null ? null : { commandId, result: { ok: true, version: next.version } },
+        new Date(this.now()),
       );
     } catch (error) {
       if (error instanceof VersionConflictError) await this.reload(runtime);
@@ -413,7 +420,7 @@ export class RoomManager {
     runtime.sockets.clear();
     this.rooms.delete(runtime.room.id);
     this.codeToId.delete(runtime.room.code);
-    await this.deps.store.deleteRoom(runtime.room.id);
+    await this.deps.store.deleteRoom(runtime.room, new Date(this.now()));
   }
 
   // ------------------------------------------------------------- broadcasting
@@ -719,6 +726,7 @@ export class RoomManager {
       });
     } catch (error) {
       console.error('Scheduled room action failed', error instanceof Error ? error.message : error);
+      this.deps.metrics.recordInternalError();
       this.reschedule(runtime);
     }
   }
@@ -862,8 +870,9 @@ export class RoomManager {
   }
 
   async sweep(): Promise<number> {
-    const cutoff = new Date(this.now() - this.deps.config.roomTtlMs);
-    const deleted = await this.deps.store.deleteEmptySince(cutoff);
+    const now = this.now();
+    const cutoff = new Date(now - this.deps.config.roomTtlMs);
+    const deleted = await this.deps.store.deleteEmptySince(cutoff, new Date(now));
     for (const id of deleted) {
       const runtime = this.rooms.get(id);
       if (runtime) {
@@ -889,6 +898,33 @@ export class RoomManager {
     }
     this.rooms.clear();
     this.codeToId.clear();
+  }
+
+  /** Live presence for the process. Seated humans and sockets are counted separately. */
+  presence(): PresenceGauges {
+    const gauges: PresenceGauges = {
+      connectedHumanPlayers: 0,
+      connectedPendingHumans: 0,
+      activeRooms: 0,
+      pausedRooms: 0,
+      waitingLobbies: 0,
+      finishedRooms: 0,
+    };
+    for (const runtime of this.rooms.values()) {
+      if (runtime.closed) continue;
+      for (const member of runtime.room.members) {
+        if (member.bot !== undefined) continue;
+        if ((runtime.sockets.get(member.id)?.size ?? 0) === 0) continue;
+        if (member.role === 'player') gauges.connectedHumanPlayers += 1;
+        else gauges.connectedPendingHumans += 1;
+      }
+      const status = roomStatus(runtime.room);
+      if (status === 'lobby') gauges.waitingLobbies += 1;
+      else if (status === 'finished') gauges.finishedRooms += 1;
+      else if (this.gamePaused(runtime, this.connectedIds(runtime))) gauges.pausedRooms += 1;
+      else gauges.activeRooms += 1;
+    }
+    return gauges;
   }
 
   /** Test hook: the stored snapshot for a room code. */

@@ -12,6 +12,7 @@ describe('loadConfig', () => {
       sweepIntervalMs: 60_000,
       entryRequestsPerMinute: 60,
       trustedProxies: [],
+      analyticsRetentionDays: 180,
     });
   });
 
@@ -36,6 +37,9 @@ describe('loadConfig', () => {
     expect(() => loadConfig({ TRUSTED_PROXIES: 'not-an-ip' })).toThrow('Invalid TRUSTED_PROXIES');
     expect(() => loadConfig({ TRUSTED_PROXIES: '127.0.0.1/99' })).toThrow(
       'Invalid TRUSTED_PROXIES',
+    );
+    expect(() => loadConfig({ ANALYTICS_RETENTION_DAYS: '0' })).toThrow(
+      'Invalid ANALYTICS_RETENTION_DAYS',
     );
   });
 

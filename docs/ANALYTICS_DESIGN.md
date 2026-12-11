@@ -1,0 +1,254 @@
+# First-party analytics
+
+This is the private-beta measurement foundation. It records room, game, and card facts in the existing PostgreSQL database, and it keeps process counters in memory. It does not add Redis, Prometheus, Grafana, Google Analytics 4, Cloudflare Web Analytics, or an admin UI.
+
+The gameplay rules, card effects, bots, timers, reconnect behavior, authorization, themes, animations, audio, and player-facing UI are unchanged. Analytics is written by the server from committed state. Clients do not send measurement events.
+
+## Architecture
+
+`RoomStore` writes a room insert, a successful command, or a room deletion in one transaction. The same transaction updates `analytics_rooms` and, when a game is involved, `analytics_games` and its child tables. A failure in that analytics write rolls the room change back with it. A rejected command writes a receipt outside that transaction and does not add analytics.
+
+Two identities are kept apart:
+
+- The room identity is the existing internal room UUID (`rooms.id`). It is stable across reconnect and rematch. It is not the six-character join code.
+- The game identity is a new UUID created when a game starts. A rematch inserts another game row with the next ordinal and the same room UUID.
+
+There is no foreign key from the analytics tables to `rooms`. Deleting a room therefore leaves the analytics rows in place. Child rows cascade only from `analytics_rooms` and `analytics_games`.
+
+`projectCommit` reads the before snapshot, the after snapshot, and the events of that commit. It returns counts and catalog ids. The store applies those counts. The projector does not write nicknames, codes, tokens, hands, or keyboard text.
+
+Reports are TypeScript functions over those tables: `AnalyticsStore.roomReport`, `gameReport`, and `cardReport`. They are not mounted on HTTP or Socket.IO. `OperationalMetrics` is a process-local histogram and a set of counters. `snapshot` reads them together with the Node.js process and the node-pg pool. Nothing in this phase inserts a database row to time a command.
+
+Rooms that already existed without an `analytics_rooms` row are left alone. The writer returns when the update matches zero rows. Historical games are not invented.
+
+## Schema and migration
+
+Forward-only migration `003_analytics` in `apps/server/src/persistence/migrations.ts` runs once under the existing advisory lock and is recorded in `schema_migrations`. It creates:
+
+| Table | Grain | Survives room deletion |
+| --- | --- | --- |
+| `analytics_rooms` | One row per created room | Yes. No foreign key to `rooms`. |
+| `analytics_games` | One row per started game, unique `(room_id, ordinal)` | Yes, until the analytics room is purged. |
+| `analytics_special_stats` | One row per game, effect, and actor kind | Cascades from the game. |
+| `analytics_comment_wins` | One row per game, catalog id or custom marker, flood flag, and actor kind | Cascades from the game. |
+| `analytics_tweet_stats` | One row per game and tweet content id | Cascades from the game. |
+
+`analytics_games` has a partial unique index on `room_id` where `outcome IS NULL`, so a room has at most one open game. Indexes on `(mode, created_at)`, `(mode, started_at)`, and closed rooms support the reports. The migration does not backfill.
+
+Timestamps are `timestamptz`. Report filters treat them as UTC. The report field `reportingTimezone` is the literal `UTC`. A date range is half-open: `created_at` or `started_at` is at least `from` and strictly before `to`. Null bounds mean unbounded. The server does not convert a range into a local timezone.
+
+## What is recorded, and when
+
+| Transition | Analytics effect |
+| --- | --- |
+| Room insert commits | Insert `analytics_rooms` with mode, seated humans, timer settings, and solo preferences. |
+| Successful command commits | Raise the seated-human peak, set `reached_two_humans_at` the first time two humans are seated, and refresh the latest timer values. |
+| `gameStarted` on a commit whose after-state has a game | Insert the next game. Set `first_game_started_at` and lobby wait on the first game. Set `first_rematch_started_at` when `games_completed` is already positive. |
+| Later events on an open game | Add the projected counts to that game. |
+| `gameFinished` | Set `outcome = 'completed'`, `ended_at`, and `duration_ms` once. Increment `games_completed`. |
+| Room delete or empty-room sweep, with an open game | Set that game to `abandoned` at the deletion time, then set `closed_at`. |
+| Room delete or sweep with no started game | Set `closed_at`. Leave `games_abandoned` unchanged. |
+| Disconnect, resume, or graceful shutdown | No outcome change. Shutdown marks the room empty and keeps the row. |
+| Rejected command, stale version, or stored receipt replay | No analytics write. A replay is not counted again. A stale version is rejected each time and is not stored as a receipt. |
+
+Lobby wait is `first_game_started_at - created_at`. Game duration starts at `started_at` and does not include that wait.
+
+A lobby that never starts is a closed room with `games_started = 0`. It is not an abandoned game. A temporary disconnect is not abandonment. Abandonment is the deletion of a room that still has a game with a null outcome. The abandoned duration therefore includes the empty-room TTL wait. That wait is not subtracted.
+
+Durations use the server clock passed into the transaction. They are wall-clock milliseconds and include time the game spent paused. Pause-excluded duration is unavailable: pause intervals are not accumulated into a total that survives restart. `empty_since` stores only the latest empty mark.
+
+## Idempotency
+
+A successful command is applied once. The room version and the command receipt live in the same transaction as the analytics update. Replaying a stored `commandId` returns the receipt and does not call `save`. A second insert of the same `(room_id, ordinal)` does nothing, and the delta for that insert is skipped. Restart loads the existing room and the existing analytics rows; resume does not create another room or another game. A rematch allocates a new game ordinal and keeps the room row.
+
+If the analytics statement throws, the transaction rolls back. The room version, events, receipt, and analytics counts stay where they were.
+
+## Room metrics
+
+Room size is the peak concurrent seated human membership. A seated human has role `player` and is not a bot. Pending join requests are excluded. Reconnect does not add a member, so it does not raise the peak. The human count stored on each game is the number of human seats when that game started. Seated humans and currently connected humans are different numbers. The connected count is an in-memory gauge.
+
+Solo rooms (`mode = 'single'`) are excluded from the multiplayer size statistics and from the conversion funnel. A multiplayer room whose peak is 1 remains in the average, median, mode, and maximum. The distribution object has keys `"2"` through `"16"`. Size 1 is `size1Rooms`.
+
+| Metric | Formula | Population |
+| --- | --- | --- |
+| Rooms created | Count of `analytics_rooms` | Creation cohort: `created_at` in range, mode filter |
+| Multiplayer rooms, solo rooms | Counts by `mode` | Same room cohort |
+| Games per room | `AVG(games_started)`, and an unstarted room contributes 0 | Same room cohort. Null when the cohort is empty |
+| Average / median room size | `AVG` and `percentile_cont(0.5)` of `peak_seated_humans` | Multiplayer rooms in the creation cohort |
+| Most common room size | Size with the highest count. A tie uses the smaller size | Same. Null when the cohort is empty |
+| Maximum room size | `MAX(peak_seated_humans)` | Same |
+| Distribution | Counts for sizes 2 through 16 | Same |
+| Average humans at game start | `AVG(human_count)` | Multiplayer games whose `started_at` is in range |
+| Average / median lobby wait | `AVG` and `percentile_cont(0.5)` of `lobby_wait_ms` | Multiplayer rooms in the creation cohort that started a game |
+
+`percentile_cont(0.5)` is the continuous median. An even count is interpolated.
+
+`current.openRooms`, `current.waitingLobbies`, `current.ongoingGames`, and `current.openFinishedRooms` are point-in-time counts. The date range does not apply. The mode filter does. Waiting lobbies are open multiplayer rooms that have not started. They are also inside the funnel's `created` count. They are not counted as failed conversions.
+
+### Conversion funnel
+
+Each multiplayer room in the creation cohort is counted once at the furthest milestones it has reached:
+
+1. Created.
+2. At least two seated humans (`reached_two_humans_at`).
+3. First game started.
+4. At least one game completed.
+5. A rematch started after a completed game.
+
+| Rate | Numerator / denominator |
+| --- | --- |
+| Created-to-started, also called room conversion rate | `started / created` |
+| Started-to-completed | `completed / started` |
+| Completed-to-rematch | `rematch / completed` |
+| Lobby abandonment | `closedWithoutStarting / (closedWithoutStarting + started)` |
+
+A zero denominator is null. A real zero numerator over a positive denominator is 0. Pending lobbies stay in `created` and in `pendingLobbies`. They are outside the abandonment denominator. `closedWithoutStarting` is a multiplayer room in the cohort that was closed with no game started.
+
+Room conversion and game completion are different rates. Room conversion uses rooms created in the range. Game completion uses games started in the range, which can include a rematch whose room was created earlier and can exclude a room that was created in range but started later.
+
+`mode: 'single'` makes this funnel empty, so its rates are null.
+
+## Game metrics
+
+The game cohort is `analytics_games.started_at` inside the range, with the mode filter. Completion and abandonment come from `outcome`.
+
+| Metric | Formula |
+| --- | --- |
+| Started, completed, abandoned, ongoing | Counts. Ongoing means `outcome IS NULL` |
+| Multiplayer vs solo | Counts by `mode` |
+| Average humans, average bots | `AVG(human_count)`, `AVG(bot_count)` at that game's start |
+| Starting and peak players | `AVG` and median of `starting_players` and `peak_players`. Bots are included in these player totals |
+| Duration | `AVG` and median of `duration_ms` for `outcome = 'completed'` |
+| Abandoned duration | The same, for `outcome = 'abandoned'`, reported separately so the TTL wait does not enter the match-length headline |
+| Time to first finish | `first_finish_at - started_at` for games that have a first finish. Wall clock, including pause |
+| Rounds | `AVG` and median of `round_count` for games with an outcome |
+| Duration by starting player count | Completed games grouped by `starting_players` |
+| Completion rate | `completed / (completed + abandoned)`. Ongoing games are excluded |
+| Abandonment rate | `abandoned / (completed + abandoned)` |
+| Rematch count | Games in the start cohort with `ordinal > 1` |
+| Rematch rate | `rematchCount / completed` |
+| Solo bot count, difficulty, and speed | One count per solo room created in the range. A rematch is not a second preference |
+| Turn, reaction, and evaluation timers | Histogram of the millisecond value copied at that game's start. Null is unlimited |
+
+## Card and balance metrics
+
+The card cohort is the same game start cohort. Raw counts and rates are separate. Every rate below uses `startedGames` unless the table says otherwise. `startedGames` is a count of games, not of distinct players. Acquisition is a count of card copies. It is not unique-player exposure.
+
+| Metric | Raw count | Rate |
+| --- | --- | --- |
+| Special use by original type | `raw_plays` for that effect and actor kind | `raw_plays / startedGames` |
+| Effective use, including Retweet | `effective_plays` | `effective_plays / startedGames` |
+| Dealt and drawn copies | `dealt + drawn` | `(dealt + drawn) / startedGames` |
+| Catalog comment submissions | Sum of comment cards on evaluated submissions | — |
+| Comment wins | Rows in `analytics_comment_wins` | `wins / evaluatedSubmissions` |
+| Tweet presentations | `tweets_presented` | — |
+| Tweet replacements | `tweets_replaced` | `replacements / presentations` |
+| Attack chain length | Sum of resolved chain lengths | `lengthSum / resolvedChains` |
+| Attack penalty | Sum of accepted attack totals | `penaltySum / accepted` |
+| Linç Savar | `attack_shielded` | Uses and successful cancellations are the same number: one committed `attackShielded` |
+| Son Yorum | Opportunities, calls, misses, penalties, split by human and bot | `calls / opportunities`, `missed / opportunities`, `penalties / missed` |
+| Klavye Delikanlısı | `keyboard_human` and `keyboard_bot` | No text is stored |
+| Flood | Submissions and wins | `flood wins / flood submissions` |
+
+Actor kind is human when the member has no `bot` field. A member who already left is still classified from the before snapshot.
+
+Retweet attribution: `specialPlayed` with `viaRetweet` adds one raw play of `retweet` and one effective play of `effectId`. A direct play adds both the raw and the effective count to `effectId`. Keyboard, flood, and pin do not emit `specialPlayed`. They are counted when a new submission appears. A support is a Retweet copy when the support ids contain `retweet` and do not contain the original effect.
+
+Tweet presentation is a `tweetChanged` event whose content id matches the catalog id shape. Tweet replacement is a `specialPlayed` of `trend`, including a Retweet of trend. A comment redraw is not a tweet replacement. `commentReplaced` is not emitted by the engine and is not counted.
+
+Attack length: each `attackChanged` extends the open chain by one card. `attackAccepted` closes it and adds `total` to the penalty. `attackShielded` closes it with penalty 0. A chain that disappears because the target left, without accept or shield, is dropped: the open length resets and the chain is omitted from the averages. The open length is stored on the game because a chain can span commits.
+
+The winning comment is the `commentInstanceId` on `lastRoundResult` after `chooseWinner`, matched to the submission that existed before that commit. The stored value is that card's catalog content id, or a custom marker when the winning instance is the keyboard support card. Flood stores the chosen instance's catalog id and `flood = true`. A `winnerChosen` event without `lastRoundResult`, or a winner id that does not own that instance, writes no win row. The winner player id is not used as a guess.
+
+Evaluated submissions are counted on `commentsRevealed` from the submissions still on the table. A flood submission is one submission even though it contains two comments. The comment win rate divides wins by those evaluated submissions.
+
+Dealt copies are specials still in hands at the end of the game-start commit. Drawn copies are specials that enter a hand from the draw pile or discard, or are minted, on a commit that contains `cardsDrawn` or `cardsMinted`. A swap that only moves cards already in play is not an acquisition. A special that is drawn and spent in the same commit is counted when it can be attributed to the single drawer and lands in the discard. A last-card Retweet that copies nothing emits no `specialPlayed` and is not counted.
+
+The card report fills all 17 effects for both actor kinds. A missing row is zero. Rates are null when `startedGames` is 0.
+
+## Operational metrics
+
+`OperationalMetrics` lives in the Node process. Counters and the histogram reset on startup. They are not a historical uptime record.
+
+| Signal | Source |
+| --- | --- |
+| Active WebSocket connections | Every socket, including a socket that has not resumed a session |
+| Connected human players | Seated humans with a live socket. `bind` replaces the previous socket, so one member is one connection. Pending humans are a separate gauge. Bots are excluded |
+| Active rooms | A game in progress that is not paused |
+| Paused rooms | A game in progress whose connected active count is below two. Solo bots count as connected only while the human is online, matching the engine |
+| Waiting lobbies | Rooms with no game, including an empty lobby |
+| Finished rooms | Rooms whose status is finished |
+| Reconnect attempts, successes, failures | `room:resume`, including an invalid payload. Resume is not a command acceptance |
+| Unexpected disconnects | Socket.IO reason `transport close` or `ping timeout` while a session is still set. `client namespace disconnect` and a server detach are expected |
+| Accepted and rejected commands | Create, solo, join, and mutations that pass the rate limiter. A stored receipt replay is not counted. A stale version and a newly rejected command are rejections. Rate-limited refusals are neither counted nor timed |
+| Internal errors | A thrown socket handler, a thrown scheduled room action, and a failed retention sweep |
+| Command latency P50, P95, P99 | `performance.now()` around handlers that pass the rate limiter, including rejections. Fixed buckets at 1, 2, 5, 10, 20, 50, 100, 250, 500, 1000, 2500, 5000, and 10000 ms, plus an overflow bucket. A percentile is the ceiling of the bucket that contains it. A percentile that lands in the overflow bucket is null |
+| Process CPU | Node `process.cpuUsage()` user plus system since the previous snapshot, as a percent of one core. The first snapshot is null |
+| Process memory | `process.memoryUsage()`: rss, heap used, heap total, external |
+| Pool utilization | node-pg `totalCount / max`. This is the application pool, not `max_connections` |
+| Process uptime | `process.uptime()` in seconds since this process started |
+
+`serviceAvailabilityPercent`, `hostCpuPercent`, and `hostMemoryBytes` are null. The process does not measure host or container CPU and memory, and it does not store probe history, so it does not report a service-availability percentage. Process uptime is not that percentage.
+
+A mutation for an unknown room, and a mutation from a member who is no longer in the room, returns before the command counter. Those two refusals are absent from the accepted and rejected totals.
+
+## Privacy
+
+Analytics rows contain internal UUIDs, modes, counts, timer milliseconds, bot difficulty and speed, catalog content ids, and the custom-comment marker. They do not contain nicknames, room codes, reconnect tokens or token hashes, private hands, keyboard drafts, custom comment text, email addresses, raw IP addresses, or game snapshots.
+
+The custom win marker stores `content_id = ''`, `custom = true`, and `flood = false`. Catalog ids must match `^[A-Za-z0-9_-]{1,64}$`. A keyboard sentence cannot pass that check, so a bug that tried to store the sentence would roll back the game command.
+
+No public HTTP route and no Socket.IO event returns these rows. `GET /health` and `POST /feedback` remain the only HTTP routes. No persistent browser identifier is created.
+
+## Retention
+
+`ANALYTICS_RETENTION_DAYS` defaults to 180 and must be an integer of at least 1. The existing sweep deletes `analytics_rooms` whose `closed_at` is older than that many days. Games, specials, wins, and tweet rows cascade with them. Open rooms, including a room that never becomes empty, are kept. Retention starts at close, not at creation. The same sweep still deletes expired feedback.
+
+This bounds closed-room storage. It does not delete an occupied lobby that never closes. That interaction is the existing occupied-lobby lifetime, not a new expiry rule.
+
+## Internal aggregation interfaces
+
+These are in-process only, for a future authenticated admin process and for tests:
+
+- `AnalyticsStore.roomReport(filter)`
+- `AnalyticsStore.gameReport(filter)`
+- `AnalyticsStore.cardReport(filter)`
+- `OperationalMetrics.snapshot(pool, presence)`
+
+`AnalyticsFilter` is `{ from: Date | null, to: Date | null, mode: 'all' | 'multiplayer' | 'single' }`. `RoomManager.presence()` supplies the live gauges. The readers select counts and catalog ids. They do not join `rooms` and they do not read snapshots.
+
+## Known limitations
+
+- Pause-excluded duration is unavailable.
+- Host CPU, host memory, and container resource usage are unavailable.
+- Service availability over time is unavailable. Process uptime resets on restart and is not an availability percentage.
+- Operational counters reset on restart and are local to one process. A second server process remains unsupported.
+- No historical rows are created for games played before migration `003_analytics`.
+- Abandoned duration includes the time from the last disconnect until the empty-room sweep.
+- The opening tweet is a presentation. It becomes a replacement only when trend is played.
+- A last-card Retweet with nothing to copy is not counted.
+- Acquisition can miss a special that is drawn and spent in a commit with more than one drawer.
+- A command that finds no room, or a member who has already left, is not in the command totals.
+- Rate-limited socket calls are not in the latency histogram.
+- Latency percentiles are bucket ceilings, not interpolated values.
+- Comment-replacement draws are not tweet replacements.
+
+## Later phases
+
+These are not part of this foundation.
+
+### Google Analytics 4
+
+Send a fixed page name such as `play` or `lobby`. Do not send the `/room/:code` path, the join code, a reconnect token, a nickname, a hand, or keyboard text as a page path or an event parameter. Do not add a first-party browser id until that identifier is an approved product decision. OBS-002 stays open until those controls exist and a debug view shows the fixed page name.
+
+### Cloudflare Web Analytics
+
+Enable it on the play origin only if the beacon can omit or redact the path. If the product records `/room/:code` and cannot redact it, leave it disabled. The same privacy list as GA4 applies. OBS-002 stays open until that is true.
+
+### Admin dashboard
+
+The dashboard should call the three report methods and the operational snapshot. It should show aggregates, catalog ids, and the custom marker. It should not query `rooms.snapshot`, `room_events`, hands, nicknames, token hashes, or keyboard text.
+
+The route needs its own long random `ADMIN_TOKEN`, checked on the server. A room code and a game session are not admin credentials. The route should stay off the public name or require that header at the proxy. None of that authentication or UI exists in this phase, so admin authorization and dashboard security are not complete.
+
+Date ranges stay half-open UTC. The UI can label the zone as UTC. Mode filters should use the same `all`, `multiplayer`, and `single` values, and should keep pending lobbies visible beside the confirmed conversion counts.

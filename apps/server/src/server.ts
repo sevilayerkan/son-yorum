@@ -2,6 +2,8 @@ import { loadCatalog } from '@son-yorum/content';
 import type { ContentCatalog } from '@son-yorum/engine';
 import type { BotSpeed } from '@son-yorum/shared';
 import type pg from 'pg';
+import { AnalyticsStore } from './analytics/store.js';
+import { OperationalMetrics } from './analytics/operational.js';
 import { createAppServer } from './app.js';
 import type { ServerConfig } from './config.js';
 import { migrate } from './persistence/db.js';
@@ -15,6 +17,8 @@ export interface RunningServer {
   port: number;
   io: GameServer;
   manager: RoomManager;
+  analytics: AnalyticsStore;
+  metrics: OperationalMetrics;
   close: () => Promise<void>;
 }
 
@@ -29,7 +33,9 @@ export interface StartOptions {
 export async function startServer(options: StartOptions): Promise<RunningServer> {
   const { config, pool } = options;
   await migrate(pool);
-  const store = new RoomStore(pool);
+  const analytics = new AnalyticsStore(pool);
+  const metrics = new OperationalMetrics();
+  const store = new RoomStore(pool, analytics);
   const feedbackLimiter = new KeyedRateLimiter(5, 5 / 60, options.now ?? Date.now);
   const httpServer = createAppServer({
     checkDatabase: async () => {
@@ -44,12 +50,14 @@ export async function startServer(options: StartOptions): Promise<RunningServer>
     corsOrigins: config.corsOrigins,
     entryRequestsPerMinute: config.entryRequestsPerMinute,
     trustedProxies: config.trustedProxies,
+    metrics,
     ...(options.now ? { now: options.now } : {}),
   });
   const manager = new RoomManager({
     store,
     channel,
     config,
+    metrics,
     catalog: options.catalog ?? loadCatalog(),
     ...(options.now ? { now: options.now } : {}),
     ...(options.paceBot ? { paceBot: options.paceBot } : {}),
@@ -59,8 +67,13 @@ export async function startServer(options: StartOptions): Promise<RunningServer>
 
   const sweepTimer = setInterval(() => {
     const now = new Date(options.now?.() ?? Date.now());
-    Promise.all([manager.sweep(), deleteExpiredFeedback(pool, now)]).catch((error: unknown) => {
-      console.error('Sweep failed', error instanceof Error ? error.message : error);
+    Promise.all([
+      manager.sweep(),
+      deleteExpiredFeedback(pool, now),
+      analytics.purgeExpired(now, config.analyticsRetentionDays),
+    ]).catch((error: unknown) => {
+      metrics.recordInternalError();
+      console.error('Retention sweep failed', error instanceof Error ? error.message : error);
     });
   }, config.sweepIntervalMs);
   sweepTimer.unref();
@@ -73,6 +86,8 @@ export async function startServer(options: StartOptions): Promise<RunningServer>
     port,
     io,
     manager,
+    analytics,
+    metrics,
     close: async () => {
       clearInterval(sweepTimer);
       await manager.shutdown();
