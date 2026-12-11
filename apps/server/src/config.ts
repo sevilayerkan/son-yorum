@@ -15,6 +15,13 @@ export interface ServerConfig {
   entryRequestsPerMinute: number;
   /** Closed analytics rooms older than this are deleted. Open rooms are kept. */
   analyticsRetentionDays: number;
+  /**
+   * Raw admin credential. Null disables every admin route.
+   * The value is never returned to a client.
+   */
+  adminToken: string | null;
+  /** HttpOnly admin cookies add Secure when the process is in production. */
+  adminCookieSecure: boolean;
 }
 
 function trustedFromEnv(raw: string | undefined): string[] {
@@ -54,7 +61,18 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): ServerConfig {
     entryRequestsPerMinute: intFromEnv(env, 'ENTRY_REQUESTS_PER_MINUTE', 60),
     trustedProxies: trustedFromEnv(env.TRUSTED_PROXIES),
     analyticsRetentionDays: retentionDays(env),
+    adminToken: adminToken(env),
+    adminCookieSecure: env.NODE_ENV === 'production',
   };
+}
+
+function adminToken(env: NodeJS.ProcessEnv): string | null {
+  const raw = env.ADMIN_TOKEN;
+  if (raw === undefined) return null;
+  const token = raw.trim();
+  if (token === '') return null;
+  if (token.length < 32) throw new Error('Invalid ADMIN_TOKEN');
+  return token;
 }
 
 function retentionDays(env: NodeJS.ProcessEnv): number {

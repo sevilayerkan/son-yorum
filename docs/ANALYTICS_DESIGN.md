@@ -1,6 +1,6 @@
 # Analytics
 
-The private-beta measurement foundation records room, game, and card facts in the existing PostgreSQL database, and it keeps process counters in memory. Optional browser measurement can send engagement events to Google Analytics 4 and a path-isolated Cloudflare beacon. It does not add Redis, Prometheus, Grafana, an admin UI, or a new dependency.
+The private-beta measurement foundation records room, game, and card facts in the existing PostgreSQL database, and it keeps process counters in memory. Optional browser measurement can send engagement events to Google Analytics 4 and a path-isolated Cloudflare beacon. It does not add Redis, Prometheus, Grafana, or a new dependency. The admin dashboard is a route in the existing web app and reads these tables through the existing Node process.
 
 The gameplay rules, card effects, bots, timers, reconnect behavior, and authorization are unchanged. Themes, animations, and audio keep their existing settings. Server analytics is written from committed state. Browser events are engagement counts and are not the source of room or game totals.
 
@@ -202,7 +202,7 @@ Analytics rows contain internal UUIDs, modes, counts, timer milliseconds, bot di
 
 The custom win marker stores `content_id = ''`, `custom = true`, and `flood = false`. Catalog ids must match `^[A-Za-z0-9_-]{1,64}$`. A keyboard sentence cannot pass that check, so a bug that tried to store the sentence would roll back the game command.
 
-No public HTTP route and no Socket.IO event returns these rows. `GET /health` and `POST /feedback` remain the only HTTP routes. No persistent browser identifier is created. Optional browser measurement is separate and is described under Browser measurement.
+No public HTTP route and no Socket.IO event returns these rows. `GET /health` and `POST /feedback` remain the public HTTP routes. The `/admin/api` routes below are a separate authenticated surface and return allowlisted aggregates. No persistent browser identifier is created. Optional browser measurement is separate and is described under Browser measurement.
 
 ## Retention
 
@@ -212,11 +212,13 @@ This bounds closed-room storage. It does not delete an occupied lobby that never
 
 ## Internal aggregation interfaces
 
-These are in-process only, for a future authenticated admin process and for tests:
+These methods feed the admin API and the tests. They are not imported by the public client:
 
 - `AnalyticsStore.roomReport(filter)`
 - `AnalyticsStore.gameReport(filter)`
+- `AnalyticsStore.gameActivity(filter)`
 - `AnalyticsStore.cardReport(filter)`
+- `AnalyticsStore.presentedTweets(filter)`
 - `OperationalMetrics.snapshot(pool, presence)`
 
 `AnalyticsFilter` is `{ from: Date | null, to: Date | null, mode: 'all' | 'multiplayer' | 'single' }`. `RoomManager.presence()` supplies the live gauges. The readers select counts and catalog ids. They do not join `rooms` and they do not read snapshots.
@@ -289,12 +291,71 @@ connect-src 'self' https://www.google-analytics.com https://*.google-analytics.c
 
 ### Admin dashboard
 
-The dashboard should use `startedMultiplayerRoomSize` as the primary room-size KPI and keep `multiplayerRoomSize` as the all-created figure. It should show `funnel.pendingLobbies` apart from `funnel.closedWithoutStarting`. It should show `rematchCount` as a raw count and `rematchRate` as the bounded game-level percentage, with `funnel.completedToRematch` as the room-level rate.
+`/admin` is a lazy route outside `GameProvider`, so opening it does not open a game socket. There is no link to it from the public site. The screen is Turkish. Date filters are today, the last 7 days, the last 30 days, a custom inclusive UTC range, and all retained data. The API window is half-open UTC and at most 400 days. Mode is `all`, `multiplayer`, or `single`. Live operational numbers are labeled as current and do not follow the date filter. Empty, loading, unavailable, unauthorized, and error states are separate. The UI does not invent a number when the report field is null.
 
-Browser events stay out of these totals. The dashboard should label GA4 and Cloudflare as engagement, with the database as the source of room and game counts.
+`startedMultiplayerRoomSize` is the primary room-size KPI (`primaryRoomSize`). `multiplayerRoomSize` is the all-created multiplayer figure (`allCreatedRoomSize`) and is labeled as every created multiplayer room, including rooms that never started. Solo rooms stay in `roomsCreated` and out of both size figures and out of the five-stage funnel. `funnel.pendingLobbies` stays apart from `funnel.closedWithoutStarting`. `rematchCount` is the raw `ordinal > 1` count. `rematchRate` is the bounded game-level percentage. `funnel.completedToRematch` is the room-level rate. Completed duration is wall-clock time and includes pause. Pause-excluded duration is not shown.
 
-The dashboard should call the three report methods and the operational snapshot. It should show aggregates, catalog ids, and the custom marker. It should not query `rooms.snapshot`, `room_events`, hands, nicknames, token hashes, or keyboard text.
+Browser events stay out of these totals. Google Analytics and Cloudflare are two links, `https://analytics.google.com/` and `https://dash.cloudflare.com/`. `combinedVisitorTotal` is null. Appearance percentages are not calculated from toggle events. That section says the preference events live in GA4 and links to the GA4 property. It does not call the GA4 Data API, and this phase adds no Data API credential.
 
-The route needs its own long random `ADMIN_TOKEN`, checked on the server. A room code and a game session are not admin credentials. The route should stay off the public name or require that header at the proxy. None of that authentication or UI exists in this phase, so admin authorization and dashboard security are not complete.
+Card rows cover all 17 special types for humans and bots, with raw plays, effective plays including Retweet, and acquisition. Catalog comment wins resolve to catalog text. Custom wins keep `text: null` and `contentId: null`. Per-comment submission rank and per-tweet replacement rank are not stored, so `commentSubmissionRanking` and `tweetReplacementRanking` are null. Presented tweets are the top 10 catalog ids. Feedback is a paginated read of the existing `feedback` table. The message is rendered as text. Email is only in this authenticated response. There is no edit or delete.
 
-Date ranges stay half-open UTC. The UI can label the zone as UTC. Mode filters should use the same `all`, `multiplayer`, and `single` values, and should keep pending lobbies visible beside the confirmed conversion counts.
+The readers do not join `rooms` and do not read snapshots. Responses are an explicit field list. A local smoke compared one recorded solo game with the SQL counts for 5–12 December 2026 UTC: 1 room, 1 started solo game, 2 bots, normal difficulty, normal speed, unlimited timers. The admin JSON did not contain the nickname or the room code. `/admin` issued no request to `google-analytics.com` or `cloudflareinsights.com`.
+
+#### Authentication
+
+`ADMIN_TOKEN` is read only on the server. Unset or blank disables every `/admin` path with `404` and `{ "error": "not_found" }`. A value shorter than 32 characters refuses to boot. Comparison hashes both sides with SHA-256 and uses `timingSafeEqual`. The raw token is not in the web bundle, the URL, analytics, or an error log.
+
+Login is `POST /admin/api/login` with `{ "token" }` and header `x-csrf-token`. The header must match the `sy_csrf` cookie and a server-side CSRF record. A mismatch is `403` before the password compare. A wrong token is `401` and sets no session cookie. Five login attempts per client IP are allowed per minute; the sixth is `429`. A success consumes the CSRF record and sets `sy_admin`.
+
+`sy_admin` is the session id. It is HttpOnly, `SameSite=Strict`, `Path=/admin`, and `Max-Age` 7200 seconds. `Secure` is set only when `NODE_ENV=production`. The session lives in process memory for 2 hours, at most 32 sessions. Logout is `POST /admin/api/logout` with the session CSRF header. Expiry and logout both make the next report `401` with `{ "error": "unauthorized" }`. A room reconnect token, sent as the password or as `sy_admin`, does not authenticate.
+
+Every report route checks the session itself. Room ownership does not. Responses send `Cache-Control: no-store`. Handler failures are `500` `{ "error": "unavailable" }` and the body is not logged. Vite proxies `/admin/api` to `VITE_SERVER_URL` or `http://localhost:3001` so the cookie stays first-party in development.
+
+#### Endpoints
+
+All of these require the session except `GET /admin/api/csrf` and `POST /admin/api/login`.
+
+| Method and path | Body |
+| --- | --- |
+| `GET /admin/api/csrf` | Issues `sy_csrf` and returns `csrfToken`. |
+| `POST /admin/api/login` | Opens `sy_admin` and returns `expiresAt` plus the session `csrfToken`. |
+| `POST /admin/api/logout` | Clears `sy_admin`. |
+| `GET /admin/api/session` | Returns the session CSRF so a reload can log out. |
+| `GET /admin/api/overview` | Live presence plus dated game counts, daily activity, and the two external links. |
+| `GET /admin/api/rooms` | Room report, with the two size figures and the funnel. |
+| `GET /admin/api/games` | Game report, including `durationIncludesPausedTime: true`. |
+| `GET /admin/api/cards` | Card report, catalog text, and the two null rankings. |
+| `GET /admin/api/system` | Process snapshot. `followsDateFilter` is false. `processCpuIsHostCpu` is false. `serviceAvailabilityPercent` stays null. |
+| `GET /admin/api/feedback` | `category`, `from`, `to`, `limit` 1–50, `offset` 0–10000. |
+
+An invalid date, mode, or page is `400` `{ "error": "invalid_filter" }`.
+
+#### Nginx
+
+The API location has to win over the SPA fallback. Node already sends `Cache-Control: no-store`. The proxy should send it as well. This repository still has no running Nginx.
+
+```nginx
+location /admin/api/ {
+    proxy_pass http://127.0.0.1:3001;
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-For $remote_addr;
+    add_header Cache-Control "no-store" always;
+}
+
+location /admin {
+    try_files $uri /index.html;
+}
+```
+
+The CSP notes above still apply. The dashboard adds no new script or connect origin. `index.html` still has an inline theme script, and the settings popover still sets an inline style, so a strict CSP is not sent by the app.
+
+#### Unavailable on purpose
+
+- Appearance preference percentages and change frequency as a count of people.
+- Per-comment submission ranking and per-tweet replacement ranking.
+- Pause-excluded duration.
+- Host CPU, host memory, and a historical service-availability percentage.
+- A combined visitor total from GA4 and Cloudflare.
+- GA4 Data API results. No credential was added.
+
+OBS-002 stays open. A local admin session does not prove what Google or Cloudflare store.

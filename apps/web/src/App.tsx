@@ -32,6 +32,10 @@ import { RulesPage } from './pages/RulesPage';
 import { SoloPage } from './pages/SoloPage';
 import { TermsPage } from './pages/TermsPage';
 
+const AdminApp = lazy(() =>
+  import('./admin/AdminApp').then((module) => ({ default: module.AdminApp })),
+);
+
 const SoundLabPage = import.meta.env.DEV
   ? lazy(() =>
       import('./pages/dev/SoundLabPage').then((module) => ({ default: module.SoundLabPage })),
@@ -140,6 +144,14 @@ export function App() {
             }
           />
         ) : null}
+        <Route
+          path="/admin"
+          element={
+            <Suspense fallback={<main className="p-8 text-muted">Rapor hazırlanıyor…</main>}>
+              <AdminApp />
+            </Suspense>
+          }
+        />
         <Route
           element={
             <ConnectedApp>

@@ -13,7 +13,15 @@ import {
   type WinDelta,
 } from './project.js';
 import type { AnalyticsFilter } from './report.js';
-import { readCardReport, readGameReport, readRoomReport } from './read.js';
+import {
+  readCardReport,
+  readGameActivity,
+  readGameReport,
+  readPresentedTweets,
+  readRoomReport,
+  type GameActivityDay,
+  type PresentedTweet,
+} from './read.js';
 import type { CardReport, GameReport, RoomReport } from './report.js';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -135,6 +143,14 @@ export class AnalyticsStore implements AnalyticsPersistence {
 
   cardReport(filter: AnalyticsFilter): Promise<CardReport> {
     return readCardReport(this.pool, filter);
+  }
+
+  gameActivity(filter: AnalyticsFilter): Promise<GameActivityDay[]> {
+    return readGameActivity(this.pool, filter);
+  }
+
+  presentedTweets(filter: AnalyticsFilter): Promise<PresentedTweet[]> {
+    return readPresentedTweets(this.pool, filter);
   }
 
   private async insertGame(

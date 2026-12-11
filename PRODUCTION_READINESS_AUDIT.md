@@ -17,7 +17,7 @@ REL-001, SEC-001, SEC-004, and DEP-002 were implemented after the audit below. T
 - SEC-004: `pnpm-workspace.yaml` pins `ws` to `8.23.1`. `engine.io-client` now uses that version. `pnpm audit --prod` reports no known vulnerabilities.
 - DEP-002: A production build with an empty `VITE_SERVER_URL` uses the page origin. `http://localhost:3001` is not in `apps/web/dist`. A configured local address fails the production build. The dev server still defaults to `http://localhost:3001`.
 
-SEC-002, DEP-001, and DEP-004 are unchanged. A process supervisor is still outside the repo. The analytics foundation below covers OBS-001 and the data-collection parts of OBS-003 and OBS-004. The external-analytics section after it prepares optional GA4 and Cloudflare measurement. OBS-002 stays open. Admin authentication and the dashboard are not built.
+SEC-002, DEP-001, and DEP-004 are unchanged. A process supervisor is still outside the repo. The analytics foundation below covers OBS-001 and the data-collection parts of OBS-003 and OBS-004. The external-analytics section after it prepares optional GA4 and Cloudflare measurement. OBS-002 stays open. The admin dashboard section after that is the authenticated read-only UI. Production Nginx, the Secure cookie behind TLS, and provisioning `ADMIN_TOKEN` on a host are still part of DEP-001.
 
 ## Analytics foundation (11 December 2026)
 
@@ -93,6 +93,22 @@ Quality gates on this Windows machine, from the repository root, after the type 
 | `pnpm test` | Passed. 54 files, 296 tests. Engine 51 (7), content 7 (1), shared 10 (2), bots 8 (1), web 138 (26), server 82 (17). |
 | `pnpm build` | Passed. Web `index-BfkqEWmc.js` 600.14 kB, gzip 180.54 kB. CSS `index-ClX5a8I8.css` 41.39 kB, gzip 9.19 kB. The chunk-size warning and the extensionless Vite config warning remain. Server `dist/index.js` 325.37 KB. |
 | `pnpm audit --prod` | Passed. No known vulnerabilities. |
+
+## Admin dashboard (12 December 2026)
+
+The dashboard is `/admin` in the existing React app and `/admin/api` on the existing Node process. No analytics server, database, or dependency was added. Player-facing screens and gameplay were not changed. Nothing was deployed or committed.
+
+`ADMIN_TOKEN` is server-only. Blank disables the route with the same 404 shape as an unknown URL. A shorter token refuses startup. Login compares SHA-256 digests with `timingSafeEqual`. The session cookie `sy_admin` is HttpOnly, `SameSite=Strict`, `Path=/admin`, two hours, and `Secure` only when `NODE_ENV=production`. Login CSRF uses `sy_csrf` plus a server-side record. Logout and state-changing login require the matching header. Login is five attempts per IP per minute. Every report checks the session. A room reconnect token does not. Responses are `Cache-Control: no-store` and an allowlisted JSON body. Readers still do not join `rooms` or read snapshots.
+
+The UI has Genel, Odalar, Oyunlar, Kartlar, Görünüm, Sistem, and Geri bildirim. Primary room size is `startedMultiplayerRoomSize`. All-created multiplayer size is separate. Game `rematchRate` stays bounded. Appearance percentages are an unavailable state plus a link to Google Analytics. System gauges poll every 15 seconds only while that section is mounted, and the timer is cleared on leave. Process CPU is labeled as process CPU. Host CPU and service availability stay null. Feedback is paginated and read-only. Custom comment text is not stored and is not rendered.
+
+Unavailable on purpose: per-comment submission rank, per-tweet replacement rank, pause-excluded duration, a combined visitor total, and GA4 Data API figures. No Data API credential was added.
+
+Local browser smoke, after one solo game recorded by the running server: the last-7-days UTC window showed 1 created room, 1 started solo game, 0 completed, 1 ongoing, average 2 bots, normal difficulty, normal speed, and unlimited timers. Those counts matched `analytics_rooms` and `analytics_games`. The multiplayer filter showed 0 started games. The admin JSON did not contain the nickname or the room code. Logout returned the login form, and the next overview request was 401 with only `{ "error": "unauthorized" }`. At 360 CSS pixels the report grid was one column. Leaving Sistem left the `/admin/api/system` request count unchanged for 16 seconds. The admin document sent no request to `google-analytics.com` or `cloudflareinsights.com`.
+
+OBS-002 stays open. This smoke did not observe a provider payload.
+
+Quality gates for this pass are in `PROJECT_STATUS.md`. They were run after the dashboard code, including the timer-receiver fix.
 
 ## 1. Executive summary
 
@@ -366,18 +382,18 @@ What can be reused, and what it cannot answer:
 
 ### OBS-003 — An admin view must not read snapshots or keyboard text
 
-**Status: collection is in place. Admin authorization and the dashboard are not.** The aggregate queries read analytics tables and catalog ids. They do not select snapshots, hands, nicknames, tokens, or keyboard text. There is still no admin route and no `ADMIN_TOKEN`. Dashboard security is not complete.
+**Status: the application route is authenticated and read-only.** The aggregate queries read analytics tables and catalog ids. They do not select snapshots, hands, nicknames, tokens, or keyboard text. `/admin/api` requires `ADMIN_TOKEN` and a server session. A missing token disables the route. Production still needs the Nginx locations in `docs/ANALYTICS_DESIGN.md`, a TLS `Secure` cookie, and a host token that is not in git. Those remain with DEP-001. OBS-002 is separate and stays open.
 
-- Severity: High for the planned dashboard.
-- Blocks the private beta: Yes, before any admin route exists. No admin route exists now.
-- Evidence: Verified. Snapshots contain hands, token hashes, and keyboard drafts. `commentsRevealed` stores `keyboardText` in `room_events`. The host feed strips that text when history is reloaded (`apps/server/src/persistence/store.ts` `hostedEvent`, lines 154–163). The live owner broadcast still receives the engine event, which is consistent with evaluation making the text public to the room. A search found no admin authentication.
+- Severity: High for a dashboard that queried snapshots. The shipped route does not.
+- Blocks the private beta: No for play, and no for the local admin route when `ADMIN_TOKEN` is unset. Yes for publishing `/admin` on the public origin before the proxy and the production token exist.
+- Evidence: Verified. Snapshots contain hands, token hashes, and keyboard drafts. `commentsRevealed` stores `keyboardText` in `room_events`. The host feed strips that text when history is reloaded (`apps/server/src/persistence/store.ts` `hostedEvent`, lines 154–163). The live owner broadcast still receives the engine event, which is consistent with evaluation making the text public to the room. The later admin API does not read those tables. Its tests reject a missing session and a room reconnect token.
 - Risk: A dashboard that selects `snapshot` or raw `room_events` shows private hands and custom comments to whoever can open it. Room codes would become a back door if the dashboard trusted them as credentials.
 - Remediation: Serve aggregates from `game_summaries` and from counts of `specialPlayed.effectId` copied at finish time. For a winning comment, store the catalog `contentId`, or `custom` without the text. Protect the route with a separate long random `ADMIN_TOKEN` in the environment, not with a room code and not with the game session. Keep the route off the public Nginx server name, or require the header there. One table in the existing database is enough. Cap the summary rows with the same sweep, or keep them: they are one row per game, not one row per command.
 - Verification: The admin response for a finished game has mode, counts, effect ids, and a catalog id or `custom`. It has no `hand`, `tokenHash`, nickname list, or keyboard string. A request without the admin token is rejected.
 
 ### OBS-004 — Presence, reconnects, errors, and latency need new signals
 
-**Status: in-process signals exist. They are not a historical uptime record and they are not on a dashboard.** `OperationalMetrics` counts sockets, seated humans, rooms, reconnects, unexpected disconnects, commands, internal errors, and latency in a fixed histogram, and it reads process CPU, process memory, pool utilization, and process uptime. Host resources and service availability are explicit nulls. The counters reset when the process starts. No stdout gauge line was added.
+**Status: in-process signals are on the Sistem section.** They are not a historical uptime record. `OperationalMetrics` counts sockets, seated humans, rooms, reconnects, unexpected disconnects, commands, internal errors, and latency in a fixed histogram, and it reads process CPU, process memory, pool utilization, and process uptime. Host resources and service availability are explicit nulls. The counters reset when the process starts. No stdout gauge line was added.
 
 - Severity: Medium.
 - Blocks the private beta: No for play. Yes for those four dashboard numbers.
@@ -419,7 +435,7 @@ Still required before inviting the private beta:
 2. SEC-002. Security headers on that proxy.
 3. DEP-004. One tested `pg_dump` restore before the contact form stores mail on that volume.
 4. A process supervisor. REL-001 no longer dies on an idle client error. A fatal exit still needs something outside the repo to start Node again.
-5. OBS-002 before a real GA4 or Cloudflare property is enabled. The client path is fixed and Cloudflare stays off private routes, but provider delivery is unverified. Turn off GA4 enhanced measurement and leave Cloudflare's automatic injection off. OBS-003 before any admin route: call the aggregate readers, require a separate `ADMIN_TOKEN`, and do not query snapshots. The readers exist. The token and the dashboard do not. The dashboard should use `startedMultiplayerRoomSize` as the primary room-size KPI and `rematchRate` as the bounded game-level percentage.
+5. OBS-002 before a real GA4 or Cloudflare property is enabled. The client path is fixed and Cloudflare stays off private routes, but provider delivery is unverified. Turn off GA4 enhanced measurement and leave Cloudflare's automatic injection off. OBS-003's application half is in place: the dashboard calls the aggregate readers, requires `ADMIN_TOKEN`, uses `startedMultiplayerRoomSize` as the primary room-size KPI, and uses `rematchRate` as the bounded game-level percentage. Publishing that route still needs the Nginx proxy and a production token under DEP-001.
 
 After the first real multiplayer sessions:
 
@@ -435,7 +451,7 @@ After the first real multiplayer sessions:
 - SEC-002. Security headers are part of the missing proxy.
 - DEP-004. Contact-form email has no backup.
 - OBS-002. The client controls exist. This still blocks turning on a real GA4 property or Cloudflare beacon until a real provider payload is verified and enhanced measurement stays off. It does not block a play-only beta that leaves `VITE_GA_MEASUREMENT_ID` and `VITE_CF_WEB_ANALYTICS_TOKEN` empty.
-- OBS-003. The aggregate data exists. This still blocks an admin dashboard until a separate admin token and a response that stays on those aggregates exist.
+- OBS-003. The authenticated dashboard exists and stays on the aggregate readers. Publishing `/admin` on the public origin still needs the Nginx proxy, the production `Secure` cookie, and a host `ADMIN_TOKEN`. Those sit with DEP-001. An unset token keeps the route disabled.
 
 REL-001, SEC-004, and DEP-002 are no longer blockers. SEC-001’s code is in place; trusting Cloudflare without the Nginx step would still be wrong, and that deployment was not tested.
 
@@ -451,7 +467,7 @@ REL-004 blocks a second replica. It does not block one process on one VM.
 - REL-003 occupied-lobby expiry and REL-005 failed-receipt placement.
 - DEP-003 a separate readiness URL and down migrations. Image tags plus a dump cover rollback.
 - DEP-005 bundle splitting and VM sizing beyond watching the first match.
-- Showing the new analytics in a dashboard. Collection for OBS-001 and OBS-004 is in the server. The admin route is not.
+- Historical service availability and host resource charts. The admin Sistem section shows the in-process gauges and labels them as process counters.
 - Horizontal scaling, accounts, and a unique cross-room player id. The current member id is the right grain for one room.
 
 ## Untested in this audit

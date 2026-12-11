@@ -1,5 +1,21 @@
 # Son Yorum! proje durum raporu
 
+## Yönetici panosu (12 Aralık 2026)
+
+`/admin` mevcut React uygulamasında, `/admin/api` mevcut Node sürecindedir. Ayrı analitik sunucusu, veritabanı veya bağımlılık eklenmedi. Oyun kuralı, kart etkisi, bot, süre, yeniden bağlanma, yetki ve oyuncuya görünen arayüz değişmedi. Yayın yok. Otomatik commit yok. `ANALYTICS_RETENTION_DAYS` 180 olarak duruyor.
+
+`ADMIN_TOKEN` yalnız sunucu ortamındadır. En az 32 karakterdir. Boşsa `/admin` 404 döner. Karşılaştırma SHA-256 ve `timingSafeEqual` kullanır. Belirteç paket, adres, günlük ve analitik içinde yoktur. `sy_admin` çerezi HttpOnly, `SameSite=Strict`, `Path=/admin` ve iki saattir. `Secure` yalnız üretimde yazılır. Giriş CSRF ister ve IP başına dakikada beş denemeyle sınırlıdır. Çıkış ve süre dolması oturumu kapatır. Her rapor ucu oturumu kendi denetler. Oda sahibi olmak veya yeniden bağlanma belirteci yönetici oturumu açmaz. Yanıtlar `Cache-Control: no-store` ve allowlist alanlardır. Okuyucular `rooms` tablosuna katılmaz ve anlık görüntü okumaz.
+
+Bölümler: Genel, Odalar, Oyunlar, Kartlar, Görünüm, Sistem, Geri bildirim. Tarih süzgeçleri bugün, son 7 gün, son 30 gün, özel aralık ve tutulan verinin tümüdür. Aralık yarı açık UTC’dir ve ekranda UTC yazar. Mod tümü, çok oyunculu ve tek oyunculudur. Canlı sayılar tarih süzgecine uymaz. Birincil oda boyutu başlamış çok oyunculu odadır. Oluşturulan bütün çok oyunculu odalar ayrı yazılır. Oyun rövanş oranı sınırlıdır. Tamamlanan süre duraklatmayı içerir. Görünüm yüzdeleri yoktur; bölüm GA4 bağlantısı gösterir. GA4 Data API kimliği eklenmedi. Sistem sayaçları süreç açılınca sıfırlanır, süreç CPU’su ana makine CPU’su diye yazılmaz, hizmet kullanılabilirlik yüzdesi yoktur. Sayaçlar yalnız Sistem görünürken 15 saniyede bir istenir ve ayrılınca zamanlayıcı temizlenir. Geri bildirim sayfalıdır, düz metindir, düzenlenmez ve silinmez.
+
+Tutulmayanlar: yorum metni bazında gönderim sırası, tweet bazında değişim sırası, duraklatma çıkarılmış süre, birleşik ziyaretçi toplamı, ana makine kaynağı.
+
+Yerel duman: bir tek oyunculu oyun kaydedildi. Son 7 gün UTC penceresinde pano ve `analytics_rooms` / `analytics_games` aynı sayıyı verdi: 1 oda, 1 başlayan tek oyunculu oyun, 0 tamamlanan, 1 süren, ortalama 2 bot, normal zorluk, normal hız, sınırsız süreler. Çok oyunculu süzgeç 0 başlayan oyun gösterdi. Yönetici JSON’unda takma ad ve oda kodu yoktu. Çıkıştan sonra genel bakış 401 ve yalnız `{ "error": "unauthorized" }` döndü. 360 pikselde ızgara tek sütundu. Sistem’den çıkınca 16 saniye boyunca yeni `/admin/api/system` isteği olmadı. `/admin` Google Analytics veya Cloudflare adresine istek atmadı.
+
+OBS-002 açıktır. Bu duman bir sağlayıcı kaydı göstermez. Üretim Nginx vekili, TLS arkasında `Secure` çerez ve sunucudaki `ADMIN_TOKEN` hâlâ DEP-001 ile açıktır. Belirteç ayarlı değilse rota kapalıdır.
+
+`pnpm format:check`, `pnpm lint` ve `pnpm typecheck` temiz. `pnpm test`: 58 dosya, 317 test. Motor 51 (7), içerik 7 (1), ortak 10 (2), bot 8 (1), web 143 (27), sunucu 98 (20). PostgreSQL sunucu testleri geçti. `pnpm build` geçti. Web `index-_2NRNZsl.js` 602.18 kB (gzip 181.40 kB), yönetici parçası `AdminApp-DVd5G6ER.js` 25.17 kB (gzip 7.39 kB), `index-h9MA_CCC.css` 41.87 kB (gzip 9.28 kB). Parça boyutu uyarısı ve uzantısız Vite yapılandırma uyarısı duruyor. Sunucu `dist/index.js` 345.38 KB. `pnpm audit --prod` bilinen açık bildirmedi.
+
 ## Dış ölçüm hazırlığı (11 Aralık 2026)
 
 Birinci taraf oda boyutu ve rövanş formülleri düzeltildi. İsteğe bağlı GA4 ve Cloudflare Web Analytics hazırlığı, Türkçe onay ve görünüm tercihi ölçümü eklendi. Oyun kuralı, kart etkisi, bot, süre, yeniden bağlanma ve yetki değişmedi. Tema, animasyon, ses ve masa yerleşimi duruyor. Yönetici panosu yok. Yayın yok. Bulut kaynağı açılmadı. Otomatik commit yok. Yeni bağımlılık yok. `ANALYTICS_RETENTION_DAYS` 180 olarak duruyor.

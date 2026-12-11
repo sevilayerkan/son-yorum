@@ -592,6 +592,62 @@ function one(rows: readonly SqlRow[]): SqlRow {
   return rows[0] ?? {};
 }
 
+export interface GameActivityDay {
+  day: string;
+  started: number;
+  completed: number;
+  abandoned: number;
+}
+
+export interface PresentedTweet {
+  contentId: string;
+  presentations: number;
+}
+
+export async function readGameActivity(
+  pool: pg.Pool,
+  filter: AnalyticsFilter,
+): Promise<GameActivityDay[]> {
+  const result = await pool.query<SqlRow>(
+    `SELECT
+       to_char(g.started_at AT TIME ZONE 'UTC', 'YYYY-MM-DD') AS day,
+       COUNT(*)::int AS started,
+       COUNT(*) FILTER (WHERE g.outcome = 'completed')::int AS completed,
+       COUNT(*) FILTER (WHERE g.outcome = 'abandoned')::int AS abandoned
+     FROM analytics_games g
+     WHERE ${GAME_WHERE}
+     GROUP BY 1
+     ORDER BY 1`,
+    filterParams(filter),
+  );
+  return result.rows.map((row) => ({
+    day: String(row.day),
+    started: int(row.started),
+    completed: int(row.completed),
+    abandoned: int(row.abandoned),
+  }));
+}
+
+export async function readPresentedTweets(
+  pool: pg.Pool,
+  filter: AnalyticsFilter,
+): Promise<PresentedTweet[]> {
+  const result = await pool.query<SqlRow>(
+    `SELECT t.content_id, COALESCE(SUM(t.presentations), 0)::int AS presentations
+     FROM analytics_tweet_stats t
+     JOIN analytics_games g ON g.game_id = t.game_id
+     WHERE ${GAME_WHERE}
+     GROUP BY t.content_id
+     ORDER BY presentations DESC, t.content_id ASC
+     LIMIT 10`,
+    filterParams(filter),
+  );
+  return result.rows.map((row) => ({
+    contentId: String(row.content_id),
+    presentations: int(row.presentations),
+  }));
+}
+
 function filterParams(filter: AnalyticsFilter): [Date | null, Date | null, string] {
   return [filter.from, filter.to, filter.mode];
 }
