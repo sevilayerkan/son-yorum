@@ -1,6 +1,6 @@
 import { DEVELOPER_EMAIL, DEVELOPER_SITE, FEEDBACK_RETENTION_DAYS } from '@son-yorum/shared';
 import { useState, type SubmitEvent } from 'react';
-import { SERVER_URL } from '../game/serverUrl';
+import { SERVER_URL, feedbackEndpoint } from '../game/serverEndpoint';
 import { PageTitle, SiteLayout } from '../site/SiteLayout';
 
 const CATEGORIES = [
@@ -22,7 +22,7 @@ export function ContactPage() {
     event.preventDefault();
     setPending(true);
     setResult(null);
-    void fetch(`${SERVER_URL}/feedback`, {
+    void fetch(feedbackEndpoint(SERVER_URL), {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ category, email, message }),

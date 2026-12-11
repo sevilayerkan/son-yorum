@@ -32,7 +32,7 @@ pnpm dev:server
 pnpm dev:web
 ```
 
-Tarayıcıda `http://localhost:5173` aç. İstemci, `VITE_SERVER_URL` yoksa `http://localhost:3001` adresine bağlanır. Sunucu ayakta ve veritabanı cevap veriyorsa `http://localhost:3001/health` şu gövdeyi döner: `{ "status": "ok" }`.
+Tarayıcıda `http://localhost:5173` aç. Geliştirmede istemci, `VITE_SERVER_URL` yoksa `http://localhost:3001` adresine bağlanır. Sunucu ayakta ve veritabanı cevap veriyorsa `http://localhost:3001/health` şu gövdeyi döner: `{ "status": "ok" }`.
 
 Durdurmak için her iki terminalde Ctrl+C. PostgreSQL’i de kapatmak için:
 
@@ -62,6 +62,19 @@ pnpm --filter @son-yorum/server build
 node --env-file=.env apps/server/dist/index.js
 ```
 
-`apps/web/dist` statik dosyadır. `VITE_SERVER_URL` derleme anında gömülür; verilmezse istemci `http://localhost:3001` adresine bağlanır. `CORS_ORIGINS` web'in tam origin'ini içermelidir. `DATABASE_URL` erişilebilir bir PostgreSQL olmalıdır. `GET /health` veritabanı cevap verirse `{ "status": "ok" }` döner. Socket.IO aynı porttadır. TLS uygulamanın önündeki sunucunun işidir.
+`apps/web/dist` statik dosyadır. Üretim derlemesi `VITE_SERVER_URL` boşsa sayfanın kendi origin’ine bağlanır; Nginx aynı HTTPS origin’inden hem dosyaları hem `/socket.io/` ve `/feedback` yollarını sunar. `http://localhost`, `127.0.0.1` veya `::1` üretim derlemesini durdurur. Ayrı bir API origin’i gerekiyorsa `VITE_SERVER_URL` derleme anında tam bir `http` veya `https` adresi olmalıdır. `CORS_ORIGINS` tarayıcının origin’ini içermelidir. `DATABASE_URL` erişilebilir bir PostgreSQL olmalıdır. `GET /health` veritabanı cevap verirse `{ "status": "ok" }` döner. Socket.IO aynı porttadır. TLS vekilin işidir.
+
+Node sürecini yalnız Nginx’in göreceği arayüze bağla. `TRUSTED_PROXIES` boşsa `X-Forwarded-For` yok sayılır. Yerel Nginx için `TRUSTED_PROXIES=127.0.0.1,::1`. Nginx, Cloudflare aralıklarında `real_ip_header CF-Connecting-IP` kullanıp istemci adresini kendisi çözmeli ve Node’a yalnız kendi gördüğü adresi yazmalıdır:
+
+```nginx
+proxy_set_header Host $host;
+proxy_set_header X-Forwarded-For $remote_addr;
+proxy_set_header X-Forwarded-Proto $scheme;
+proxy_http_version 1.1;
+proxy_set_header Upgrade $http_upgrade;
+proxy_set_header Connection "upgrade";
+```
+
+`/socket.io/` bu başlıklarla vekil edilir ve önbelleğe alınmaz. Cloudflare IP aralıkları değişir; liste Nginx’te durur, uygulamaya gömülmez. Bu depoda çalışan bir Nginx veya Cloudflare kurulumu yoktur.
 
 İletişim adresi notdepressedeveloper@gmail.com, geliştirici sitesi https://notdepressedeveloper.github.io/tr/ . Form mesajı veritabanına yazar, e-posta göndermez ve 365 gün sonra silinir. Gizlilik ve kullanım metni hâlâ taslaktır. Kart metinleri kullanıcı incelemesi bekler.

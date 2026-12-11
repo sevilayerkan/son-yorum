@@ -12,6 +12,7 @@ import {
 } from '@son-yorum/shared';
 import { Server, type Socket } from 'socket.io';
 import type { ClientChannel, RoomManager, Session } from '../rooms/manager.js';
+import { resolveClientIp } from '../security/clientIp.js';
 import { KeyedRateLimiter, TokenBucket } from '../security/rateLimit.js';
 
 interface SocketData {
@@ -25,6 +26,7 @@ export type GameServer = Server<ClientToServerEvents, ServerToClientEvents, obje
 export interface SocketOptions {
   corsOrigins: string[];
   entryRequestsPerMinute: number;
+  trustedProxies: readonly string[];
   now?: () => number;
 }
 
@@ -63,7 +65,11 @@ export function createSocketServer(
     io.on('connection', (socket: GameSocket) => {
       socket.data.session = null;
       socket.data.bucket = new TokenBucket(40, 20, now);
-      const address = socket.handshake.address;
+      const address = resolveClientIp(
+        socket.handshake.address,
+        socket.handshake.headers['x-forwarded-for'],
+        options.trustedProxies,
+      );
 
       /** Validates, rate-limits and serializes one handler; failures never leak details. */
       const handle = (

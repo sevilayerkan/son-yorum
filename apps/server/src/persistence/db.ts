@@ -1,9 +1,15 @@
 import pg from 'pg';
+import { sanitizeDbError } from './dbError.js';
 import { MIGRATIONS } from './migrations.js';
 
-export function createPool(databaseUrl: string): pg.Pool {
+export function createPool(databaseUrl: string, options?: { max?: number }): pg.Pool {
   if (databaseUrl === '') throw new Error('DATABASE_URL is not set');
-  return new pg.Pool({ connectionString: databaseUrl, max: 10 });
+  const pool = new pg.Pool({ connectionString: databaseUrl, max: options?.max ?? 10 });
+  // An idle client error is emitted on the pool. Without a listener Node exits.
+  pool.on('error', (error: unknown) => {
+    console.error(`Idle database client failed: ${sanitizeDbError(error)}`);
+  });
+  return pool;
 }
 
 const MIGRATION_LOCK = 4_242_001;

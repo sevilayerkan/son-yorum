@@ -38,10 +38,12 @@ export async function startServer(options: StartOptions): Promise<RunningServer>
     corsOrigins: config.corsOrigins,
     saveFeedback: (input) => insertFeedback(pool, input),
     allowFeedback: (ip) => feedbackLimiter.take(ip),
+    trustedProxies: config.trustedProxies,
   });
   const { io, attach, channel } = createSocketServer(httpServer, {
     corsOrigins: config.corsOrigins,
     entryRequestsPerMinute: config.entryRequestsPerMinute,
+    trustedProxies: config.trustedProxies,
     ...(options.now ? { now: options.now } : {}),
   });
   const manager = new RoomManager({
