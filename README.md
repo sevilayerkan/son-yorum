@@ -75,6 +75,10 @@ proxy_set_header Upgrade $http_upgrade;
 proxy_set_header Connection "upgrade";
 ```
 
-`/socket.io/` bu başlıklarla vekil edilir ve önbelleğe alınmaz. Cloudflare IP aralıkları değişir; liste Nginx’te durur, uygulamaya gömülmez. Bu depoda çalışan bir Nginx veya Cloudflare kurulumu yoktur.
+`/socket.io/` bu başlıklarla vekil edilir ve önbelleğe alınmaz. `/admin/api/` aynı Node sürecine gider ve `Cache-Control: no-store` alır. `/admin` SPA dosyasıdır. API location’ı `try_files` kuralından önce gelmelidir. Ayrıntı `docs/ANALYTICS_DESIGN.md` içindedir. Cloudflare IP aralıkları değişir; liste Nginx’te durur, uygulamaya gömülmez. Bu depoda çalışan bir Nginx veya Cloudflare kurulumu yoktur.
+
+İsteğe bağlı kullanım ölçümü derleme anındaki `VITE_GA_MEASUREMENT_ID` ve `VITE_CF_WEB_ANALYTICS_TOKEN` değişkenlerine bağlıdır. İkisi de boşsa istek yoktur. Geliştirme ve test derlemeleri `VITE_ANALYTICS_FORCE=true` olmadan ölçüm yapmaz. Onay penceresi kabul ve reddi aynı ağırlıkta sunar; Ayarlar’dan geri alınabilir. Oda ve oyun sayıları veritabanında kalır. Tarayıcı olayları katılım ölçümüdür. GA4 mülkünde gelişmiş ölçüm kapatılmalıdır. Cloudflare panosundaki otomatik enjeksiyon kapalı kalmalıdır; beacon `/room` yollarında yüklenmez. Gelecekteki Nginx CSP’si mevcut satır içi tema betiğini ve Ayarlar’daki satır içi `style` özniteliğini bozmadan şunları da kapsamalıdır: `script-src 'self' https://static.cloudflareinsights.com` ve `connect-src 'self' https://www.google-analytics.com https://*.google-analytics.com https://cloudflareinsights.com`. Ayrıntı `docs/ANALYTICS_DESIGN.md` içindedir.
+
+Yönetici panosu `/admin` adresindedir ve oyuncu menüsünde yoktur. `ADMIN_TOKEN` en az 32 karakter olmalıdır. Boşsa veya yoksa `/admin` 404 döner. Belirteç tarayıcı paketine, adrese ve analitiğe konmaz. Oturum `sy_admin` çerezidir: HttpOnly, `SameSite=Strict`, `Path=/admin`, iki saat. `Secure` yalnız `NODE_ENV=production` iken yazılır. Giriş dakikada beş denemeyle sınırlıdır. Oda sahibi olmak veya oyuncu oturumu yönetici oturumu açmaz. Geliştirmede Vite `/admin/api` yolunu sunucuya vekil eder.
 
 İletişim adresi notdepressedeveloper@gmail.com, geliştirici sitesi https://notdepressedeveloper.github.io/tr/ . Form mesajı veritabanına yazar, e-posta göndermez ve 365 gün sonra silinir. Gizlilik ve kullanım metni hâlâ taslaktır. Kart metinleri kullanıcı incelemesi bekler.

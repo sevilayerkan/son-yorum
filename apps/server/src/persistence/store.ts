@@ -1,10 +1,11 @@
 import type { GameEvent } from '@son-yorum/engine';
 import type pg from 'pg';
+import type { AnalyticsPersistence } from '../analytics/contract.js';
 import type { CommandReceipt, RoomSnapshot } from '../rooms/types.js';
 
 export interface StoredEvent {
   type: string;
-  payload: unknown;
+  payload: GameEvent;
 }
 
 export interface LoadedRoom {
@@ -19,16 +20,23 @@ export class VersionConflictError extends Error {
 }
 
 export class RoomStore {
-  constructor(private readonly pool: pg.Pool) {}
+  constructor(
+    private readonly pool: pg.Pool,
+    private readonly analytics: AnalyticsPersistence,
+  ) {}
 
   /** Returns false when the code is already taken. */
   async insert(room: RoomSnapshot): Promise<boolean> {
-    const result = await this.pool.query(
-      `INSERT INTO rooms (id, code, version, snapshot) VALUES ($1, $2, $3, $4)
-       ON CONFLICT (code) DO NOTHING`,
-      [room.id, room.code, room.version, JSON.stringify(room)],
-    );
-    return result.rowCount === 1;
+    return this.transaction(async (client) => {
+      const result = await client.query(
+        `INSERT INTO rooms (id, code, version, snapshot) VALUES ($1, $2, $3, $4)
+         ON CONFLICT (code) DO NOTHING`,
+        [room.id, room.code, room.version, JSON.stringify(room)],
+      );
+      if (result.rowCount !== 1) return false;
+      await this.analytics.insertRoom(client, room, new Date(room.createdAt));
+      return true;
+    });
   }
 
   async findByCode(code: string): Promise<RoomSnapshot | null> {
@@ -55,14 +63,14 @@ export class RoomStore {
    * VersionConflictError when another writer got there first.
    */
   async save(
+    before: RoomSnapshot,
     room: RoomSnapshot,
     previousVersion: number,
     events: StoredEvent[],
     receipt: { commandId: string; result: CommandReceipt } | null,
+    at: Date,
   ): Promise<void> {
-    const client = await this.pool.connect();
-    try {
-      await client.query('BEGIN');
+    await this.transaction(async (client) => {
       const updated = await client.query(
         `UPDATE rooms SET snapshot = $1, version = $2, updated_at = now()
          WHERE id = $3 AND version = $4`,
@@ -81,13 +89,14 @@ export class RoomStore {
           [room.id, receipt.commandId, JSON.stringify(receipt.result)],
         );
       }
-      await client.query('COMMIT');
-    } catch (error) {
-      await client.query('ROLLBACK');
-      throw error;
-    } finally {
-      client.release();
-    }
+      await this.analytics.applyCommit(
+        client,
+        before,
+        room,
+        events.map((event) => event.payload),
+        at,
+      );
+    });
   }
 
   async findReceipt(roomId: string, commandId: string): Promise<CommandReceipt | null> {
@@ -115,17 +124,46 @@ export class RoomStore {
     await this.pool.query('UPDATE rooms SET empty_since = $1 WHERE empty_since IS NULL', [at]);
   }
 
-  async deleteRoom(roomId: string): Promise<void> {
-    await this.pool.query('DELETE FROM rooms WHERE id = $1', [roomId]);
+  async deleteRoom(room: RoomSnapshot, at: Date): Promise<void> {
+    await this.transaction(async (client) => {
+      await this.analytics.closeRoom(client, room, at);
+      await client.query('DELETE FROM rooms WHERE id = $1', [room.id]);
+    });
   }
 
   /** Deletes rooms nobody has been connected to since before `cutoff`; returns their ids. */
-  async deleteEmptySince(cutoff: Date): Promise<string[]> {
-    const result = await this.pool.query<{ id: string }>(
-      'DELETE FROM rooms WHERE empty_since IS NOT NULL AND empty_since < $1 RETURNING id',
-      [cutoff],
-    );
-    return result.rows.map((row) => row.id);
+  async deleteEmptySince(cutoff: Date, at: Date): Promise<string[]> {
+    return this.transaction(async (client) => {
+      const selected = await client.query<{ id: string; snapshot: RoomSnapshot }>(
+        `SELECT id, snapshot FROM rooms
+         WHERE empty_since IS NOT NULL AND empty_since < $1
+         FOR UPDATE`,
+        [cutoff],
+      );
+      for (const row of selected.rows) {
+        await this.analytics.closeRoom(client, row.snapshot, at);
+      }
+      if (selected.rows.length === 0) return [];
+      await client.query('DELETE FROM rooms WHERE id = ANY($1::uuid[])', [
+        selected.rows.map((row) => row.id),
+      ]);
+      return selected.rows.map((row) => row.id);
+    });
+  }
+
+  private async transaction<T>(run: (client: pg.PoolClient) => Promise<T>): Promise<T> {
+    const client = await this.pool.connect();
+    try {
+      await client.query('BEGIN');
+      const value = await run(client);
+      await client.query('COMMIT');
+      return value;
+    } catch (error) {
+      await client.query('ROLLBACK');
+      throw error;
+    } finally {
+      client.release();
+    }
   }
 
   async countEvents(roomId: string): Promise<number> {

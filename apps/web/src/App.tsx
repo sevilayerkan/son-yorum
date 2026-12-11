@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, type ReactNode } from 'react';
+import { AnalyticsHost } from './analytics/AnalyticsConsent';
 import { ThemeSync } from './theme/ThemePicker';
 import { SeasonalLayer } from './theme/SeasonalLayer';
 import {
@@ -31,6 +32,10 @@ import { RulesPage } from './pages/RulesPage';
 import { SoloPage } from './pages/SoloPage';
 import { TermsPage } from './pages/TermsPage';
 
+const AdminApp = lazy(() =>
+  import('./admin/AdminApp').then((module) => ({ default: module.AdminApp })),
+);
+
 const SoundLabPage = import.meta.env.DEV
   ? lazy(() =>
       import('./pages/dev/SoundLabPage').then((module) => ({ default: module.SoundLabPage })),
@@ -44,7 +49,12 @@ const GameFeelPage = import.meta.env.DEV
   : null;
 
 function ConnectedApp({ children }: { children: ReactNode }) {
-  return <GameProvider>{children}</GameProvider>;
+  return (
+    <GameProvider>
+      <AnalyticsHost />
+      {children}
+    </GameProvider>
+  );
 }
 
 function RoomGate({ children }: { children: ReactNode }) {
@@ -134,6 +144,14 @@ export function App() {
             }
           />
         ) : null}
+        <Route
+          path="/admin"
+          element={
+            <Suspense fallback={<main className="p-8 text-muted">Rapor hazırlanıyor…</main>}>
+              <AdminApp />
+            </Suspense>
+          }
+        />
         <Route
           element={
             <ConnectedApp>

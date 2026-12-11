@@ -15,6 +15,7 @@ import {
   volumePercentLabel,
   volumeSliderDisabled,
 } from '../game/table/toolbarLayout';
+import { AnalyticsConsentControl } from '../analytics/AnalyticsConsent';
 import type { TooltipBox } from '../game/table/cardTooltip';
 import { SeasonalToggles } from './SeasonalToggles';
 import { ThemePicker } from './ThemePicker';
@@ -179,6 +180,7 @@ export function SettingsButton() {
                   }}
                 />
               </label>
+              <AnalyticsConsentControl />
             </div>
           </div>,
           document.body,

@@ -12,6 +12,9 @@ describe('loadConfig', () => {
       sweepIntervalMs: 60_000,
       entryRequestsPerMinute: 60,
       trustedProxies: [],
+      analyticsRetentionDays: 180,
+      adminToken: null,
+      adminCookieSecure: false,
     });
   });
 
@@ -37,6 +40,19 @@ describe('loadConfig', () => {
     expect(() => loadConfig({ TRUSTED_PROXIES: '127.0.0.1/99' })).toThrow(
       'Invalid TRUSTED_PROXIES',
     );
+    expect(() => loadConfig({ ANALYTICS_RETENTION_DAYS: '0' })).toThrow(
+      'Invalid ANALYTICS_RETENTION_DAYS',
+    );
+    expect(() => loadConfig({ ADMIN_TOKEN: 'too-short' })).toThrow('Invalid ADMIN_TOKEN');
+  });
+
+  it('keeps admin disabled until a long token is configured', () => {
+    expect(loadConfig({ ADMIN_TOKEN: '   ' }).adminToken).toBeNull();
+    const token = 'a'.repeat(32);
+    expect(loadConfig({ ADMIN_TOKEN: token, NODE_ENV: 'production' })).toMatchObject({
+      adminToken: token,
+      adminCookieSecure: true,
+    });
   });
 
   it('parses trusted proxy addresses and prefixes', () => {

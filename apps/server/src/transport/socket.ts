@@ -11,6 +11,7 @@ import {
   type ServerToClientEvents,
 } from '@son-yorum/shared';
 import { Server, type Socket } from 'socket.io';
+import { isUnexpectedDisconnect, type OperationalMetrics } from '../analytics/operational.js';
 import type { ClientChannel, RoomManager, Session } from '../rooms/manager.js';
 import { resolveClientIp } from '../security/clientIp.js';
 import { KeyedRateLimiter, TokenBucket } from '../security/rateLimit.js';
@@ -27,6 +28,7 @@ export interface SocketOptions {
   corsOrigins: string[];
   entryRequestsPerMinute: number;
   trustedProxies: readonly string[];
+  metrics: OperationalMetrics;
   now?: () => number;
 }
 
@@ -41,6 +43,7 @@ export function createSocketServer(
   options: SocketOptions,
 ): { io: GameServer; attach: (manager: RoomManager) => void; channel: ClientChannel } {
   const now = options.now ?? Date.now;
+  const metrics = options.metrics;
   const io: GameServer = new Server(httpServer, {
     cors: { origin: options.corsOrigins.length > 0 ? options.corsOrigins : false },
     maxHttpBufferSize: 16 * 1024,
@@ -63,6 +66,7 @@ export function createSocketServer(
 
   const attach = (manager: RoomManager): void => {
     io.on('connection', (socket: GameSocket) => {
+      metrics.addSocket();
       socket.data.session = null;
       socket.data.bucket = new TokenBucket(40, 20, now);
       const address = resolveClientIp(
@@ -81,11 +85,15 @@ export function createSocketServer(
           respond(ack, { ok: false, errorCode: 'RATE_LIMITED' });
           return;
         }
+        const started = performance.now();
         run().then(
           (result) => {
+            metrics.recordLatency(performance.now() - started);
             respond(ack, result);
           },
           (error: unknown) => {
+            metrics.recordLatency(performance.now() - started);
+            metrics.recordInternalError();
             console.error('Socket handler failed', error instanceof Error ? error.message : error);
             respond(ack, { ok: false, errorCode: 'INTERNAL_ERROR' });
           },
@@ -103,8 +111,12 @@ export function createSocketServer(
       socket.on('room:create', (payload, ack) => {
         handle(ack, { entry: true }, async () => {
           const parsed = createRoomSchema.safeParse(payload);
-          if (!parsed.success) return { ok: false, errorCode: 'INVALID_PAYLOAD' };
+          if (!parsed.success) {
+            metrics.recordCommand(false);
+            return { ok: false, errorCode: 'INVALID_PAYLOAD' };
+          }
           const { ack: result, session } = await manager.create(socket.id, parsed.data.nickname);
+          metrics.recordCommand(result.ok);
           await bindSession(session);
           return result;
         });
@@ -113,8 +125,12 @@ export function createSocketServer(
       socket.on('room:createSolo', (payload, ack) => {
         handle(ack, { entry: true }, async () => {
           const parsed = createSoloSchema.safeParse(payload);
-          if (!parsed.success) return { ok: false, errorCode: 'INVALID_PAYLOAD' };
+          if (!parsed.success) {
+            metrics.recordCommand(false);
+            return { ok: false, errorCode: 'INVALID_PAYLOAD' };
+          }
           const { ack: result, session } = await manager.createSolo(socket.id, parsed.data);
+          metrics.recordCommand(result.ok);
           await bindSession(session);
           return result;
         });
@@ -123,12 +139,16 @@ export function createSocketServer(
       socket.on('room:join', (payload, ack) => {
         handle(ack, { entry: true }, async () => {
           const parsed = joinRoomSchema.safeParse(payload);
-          if (!parsed.success) return { ok: false, errorCode: 'INVALID_PAYLOAD' };
+          if (!parsed.success) {
+            metrics.recordCommand(false);
+            return { ok: false, errorCode: 'INVALID_PAYLOAD' };
+          }
           const { ack: result, session } = await manager.join(
             socket.id,
             parsed.data.code,
             parsed.data.nickname,
           );
+          metrics.recordCommand(result.ok);
           await bindSession(session);
           return result;
         });
@@ -136,13 +156,19 @@ export function createSocketServer(
 
       socket.on('room:resume', (payload, ack) => {
         handle(ack, { entry: true }, async () => {
+          metrics.recordReconnectAttempt();
           const parsed = resumeRoomSchema.safeParse(payload);
-          if (!parsed.success) return { ok: false, errorCode: 'INVALID_PAYLOAD' };
+          if (!parsed.success) {
+            metrics.recordReconnectFailure();
+            return { ok: false, errorCode: 'INVALID_PAYLOAD' };
+          }
           const { ack: result, session } = await manager.resume(
             socket.id,
             parsed.data.code,
             parsed.data.token,
           );
+          if (result.ok) metrics.recordReconnectSuccess();
+          else metrics.recordReconnectFailure();
           await bindSession(session);
           return result;
         });
@@ -153,16 +179,24 @@ export function createSocketServer(
         socket.on(event as 'game:draw', (envelope: unknown, ack: unknown) => {
           handle(ack, {}, async () => {
             const session = socket.data.session;
-            if (session === null) return { ok: false, errorCode: 'NOT_AUTHENTICATED' };
+            if (session === null) {
+              metrics.recordCommand(false);
+              return { ok: false, errorCode: 'NOT_AUTHENTICATED' };
+            }
             const parsed = schema.safeParse(envelope);
-            if (!parsed.success) return { ok: false, errorCode: 'INVALID_PAYLOAD' };
+            if (!parsed.success) {
+              metrics.recordCommand(false);
+              return { ok: false, errorCode: 'INVALID_PAYLOAD' };
+            }
             return manager.mutate(session, event, parsed.data);
           });
         });
       }
 
-      socket.on('disconnect', () => {
+      socket.on('disconnect', (reason) => {
+        metrics.removeSocket();
         const session = socket.data.session;
+        if (session && isUnexpectedDisconnect(reason)) metrics.recordUnexpectedDisconnect();
         if (session) void manager.disconnect(socket.id, session);
       });
     });

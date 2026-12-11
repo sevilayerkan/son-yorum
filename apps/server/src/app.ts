@@ -1,5 +1,6 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { feedbackSchema } from '@son-yorum/shared';
+import { handleAdmin, type AdminRuntime } from './admin/http.js';
 import type { FeedbackInput } from './persistence/feedback.js';
 import { resolveClientIp } from './security/clientIp.js';
 
@@ -12,6 +13,7 @@ export interface AppOptions {
   saveFeedback?: (input: FeedbackInput) => Promise<void>;
   allowFeedback?: (ip: string) => boolean;
   trustedProxies?: readonly string[];
+  admin?: AdminRuntime;
 }
 
 function sendJson(res: ServerResponse, status: number, body: unknown): void {
@@ -54,6 +56,10 @@ export function createAppServer(options: AppOptions = {}): Server {
   const origins = options.corsOrigins ?? [];
   return createServer((req, res) => {
     const url = req.url?.split('?')[0];
+    if (url?.startsWith('/admin')) {
+      void handleAdmin(req, res, options.admin);
+      return;
+    }
     if (req.method === 'GET' && url === '/health') {
       const check = options.checkDatabase ? options.checkDatabase() : Promise.resolve();
       check.then(

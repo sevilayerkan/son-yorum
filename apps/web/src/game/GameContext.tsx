@@ -16,6 +16,7 @@ import { io, type Socket } from 'socket.io-client';
 import { errorText } from './labels';
 import { SERVER_URL, socketEndpoint } from './serverEndpoint';
 import { clearSession, saveSession } from './session';
+import { trackBrowserAction } from '../analytics/browser';
 
 type GameSocket = Socket<ServerToClientEvents, ClientToServerEvents>;
 
@@ -105,6 +106,20 @@ function ensureSocket(): GameSocket {
   return next;
 }
 
+let latestMode: 'multiplayer' | 'single' = 'multiplayer';
+
+function noteConfirmed(
+  event: 'room_created' | 'room_joined' | 'game_started' | 'rematch_started',
+  mode: 'multiplayer' | 'single',
+  dedupeKey: string,
+): void {
+  try {
+    trackBrowserAction(event, { mode }, dedupeKey);
+  } catch {
+    // A measurement failure leaves the room action in place.
+  }
+}
+
 function remember(next: SessionInfo): void {
   session = next;
   saveSession(next);
@@ -119,6 +134,7 @@ async function createRoom(nickname: string): Promise<SessionInfo | null> {
     return null;
   }
   remember(ack);
+  noteConfirmed('room_created', 'multiplayer', `created:${String(Date.now())}`);
   return ack;
 }
 
@@ -135,6 +151,9 @@ async function startSolo(input: {
     return null;
   }
   remember(ack);
+  const stamp = String(Date.now());
+  noteConfirmed('room_created', 'single', `created:${stamp}`);
+  noteConfirmed('game_started', 'single', `started:${stamp}`);
   return ack;
 }
 
@@ -145,6 +164,7 @@ async function joinRoom(code: string, nickname: string): Promise<SessionInfo | n
     return null;
   }
   remember(ack);
+  noteConfirmed('room_joined', 'multiplayer', `joined:${String(Date.now())}`);
   return ack;
 }
 
@@ -180,6 +200,11 @@ async function send<E extends MutationEvent>(
     return false;
   }
   version = ack.version;
+  if (event === 'game:start') {
+    noteConfirmed('game_started', latestMode, `started:${String(ack.version)}`);
+  } else if (event === 'game:rematch') {
+    noteConfirmed('rematch_started', latestMode, `rematch:${String(ack.version)}`);
+  }
   return true;
 }
 
@@ -190,7 +215,7 @@ function clearNotice(): void {
 const GameContext = createContext<GameApi | null>(null);
 
 export function GameProvider({ children }: { children: ReactNode }) {
-  const [room, setRoom] = useState<RoomView | null>(null);
+  const [room, setRoomState] = useState<RoomView | null>(null);
   const [table, setTable] = useState<PublicGameMessage | null>(null);
   const [hand, setHand] = useState<PrivateGameView | null>(null);
   const [events, setEvents] = useState<GameEvent[]>([]);
@@ -200,7 +225,10 @@ export function GameProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     bridge = {
-      setRoom,
+      setRoom(view) {
+        latestMode = view.mode;
+        setRoomState(view);
+      },
       setTable,
       setHand,
       pushEvents(incoming, replace = false) {
