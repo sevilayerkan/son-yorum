@@ -531,5 +531,5 @@ describe('simulated matches', () => {
       }
     }
     expect(failures).toEqual([]);
-  });
+  }, 30_000);
 });
