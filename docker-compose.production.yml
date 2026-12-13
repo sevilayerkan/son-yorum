@@ -1,0 +1,82 @@
+# One application process and one PostgreSQL 17 instance.
+# The development file remains docker-compose.yml. This file does not replace it.
+name: son-yorum-production
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+      POSTGRES_DB: ${POSTGRES_DB:?}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks:
+      - internal
+    logging:
+      driver: json-file
+      options:
+        max-size: '10m'
+        max-file: '3'
+    stop_grace_period: 30s
+
+  app:
+    image: ${SON_YORUM_IMAGE:?Set SON_YORUM_IMAGE to a commit SHA tag or an image digest}
+    pull_policy: missing
+    user: node
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      PORT: '3001'
+      DATABASE_URL: ${DATABASE_URL:?}
+      CORS_ORIGINS: ${CORS_ORIGINS:?}
+      TRUSTED_PROXIES: ${TRUSTED_PROXIES:?}
+      ADMIN_TOKEN: ${ADMIN_TOKEN:-}
+      ANALYTICS_RETENTION_DAYS: ${ANALYTICS_RETENTION_DAYS:-365}
+      DISCONNECT_GRACE_MS: ${DISCONNECT_GRACE_MS:-30000}
+      ROOM_TTL_MS: ${ROOM_TTL_MS:-7200000}
+      SWEEP_INTERVAL_MS: ${SWEEP_INTERVAL_MS:-60000}
+      ENTRY_REQUESTS_PER_MINUTE: ${ENTRY_REQUESTS_PER_MINUTE:-60}
+    ports:
+      - '127.0.0.1:${APP_PORT:-3001}:3001'
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://127.0.0.1:3001/health').then((response)=>process.exit(response.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    networks:
+      - internal
+    logging:
+      driver: json-file
+      options:
+        max-size: '10m'
+        max-file: '5'
+    stop_grace_period: 30s
+    stop_signal: SIGTERM
+
+networks:
+  internal:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.30.120.0/24
+          gateway: 172.30.120.1
+
+volumes:
+  postgres-data:

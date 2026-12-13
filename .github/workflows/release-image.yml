@@ -1,0 +1,101 @@
+# Publishes an image to GHCR. It does not deploy and it does not run for pull requests.
+name: Release image
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Optional version tag such as v1.2.3. The commit SHA tag is always published.
+        required: false
+        type: string
+  push:
+    tags:
+      - 'v*.*.*'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-image-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  quality:
+    permissions:
+      contents: read
+    uses: ./.github/workflows/ci.yml
+
+  publish:
+    needs: quality
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v'))
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Reject untrusted refs and floating tags
+        id: tags
+        env:
+          VERSION_INPUT: ${{ github.event.inputs.version }}
+        run: |
+          set -euo pipefail
+          case "$GITHUB_REF" in
+            refs/pull/*)
+              echo "Refusing a pull request."
+              exit 1
+              ;;
+          esac
+          if [ -n "${GITHUB_HEAD_REF:-}" ]; then
+            echo "Refusing a pull request."
+            exit 1
+          fi
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ] && [ -n "$VERSION_INPUT" ]; then
+            if ! printf '%s' "$VERSION_INPUT" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$'; then
+              echo "Version tags must look like v1.2.3."
+              exit 1
+            fi
+          fi
+          image="ghcr.io/$(printf '%s' "$GITHUB_REPOSITORY" | tr '[:upper:]' '[:lower:]')"
+          {
+            printf '%s:sha-%s\n' "$image" "$GITHUB_SHA"
+            if [ "$GITHUB_EVENT_NAME" = "push" ]; then
+              printf '%s:%s\n' "$image" "${GITHUB_REF_NAME}"
+            fi
+            if [ -n "$VERSION_INPUT" ]; then
+              printf '%s:%s\n' "$image" "$VERSION_INPUT"
+            fi
+          } > "$RUNNER_TEMP/image-tags"
+          if grep -Eq '(^|:)latest$' "$RUNNER_TEMP/image-tags"; then
+            echo "Refusing a floating tag."
+            exit 1
+          fi
+          {
+            echo "list<<EOF"
+            cat "$RUNNER_TEMP/image-tags"
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          provenance: false
+          sbom: false
+          tags: ${{ steps.tags.outputs.list }}
+          build-args: |
+            RELEASE_ID=${{ github.sha }}
+            IMAGE_SOURCE=${{ github.server_url }}/${{ github.repository }}
+            VITE_GA_MEASUREMENT_ID=${{ vars.VITE_GA_MEASUREMENT_ID }}
+            VITE_CF_BEACON=${{ vars.VITE_CF_WEB_ANALYTICS_TOKEN }}

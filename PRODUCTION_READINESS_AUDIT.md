@@ -8,6 +8,24 @@ Evidence labels:
 - **Tested by the suite:** covered by an existing automated test that passed in this run. This audit did not add a new live attack.
 - **Untested risk:** follows from the code, but this pass did not reproduce it on a running server.
 
+## Repository preparation (13 December 2026)
+
+The deployment files are now in the repository. Nothing was deployed to Google Compute Engine, GHCR, Certbot, or Cloudflare, and nothing was committed.
+
+- DEP-001, repository half: `Dockerfile`, `docker-compose.production.yml`, `deploy/nginx/`, `deploy/deploy.sh`, and `.github/workflows/release-image.yml` exist. The image built locally, runs as `node` under `tini`, and carries the static client. Compose publishes the app on `127.0.0.1` only and does not publish PostgreSQL. The release workflow calls the existing quality gates and pushes immutable SHA and version tags. It does not deploy. The cloud half is not done.
+- DEP-004: `deploy/backup.sh` writes a custom-format dump. A dump of the lab database restored into `son_yorum_restore_drill` with the same room, analytics, and feedback counts. Restore into `son_yorum` was refused. The drill database was then dropped.
+- SEC-001, proxy half on this Docker network: the measured host-published peer was `172.30.120.1`. Two clients through Nginx kept separate feedback buckets despite a shared spoofed `X-Forwarded-For` and `CF-Connecting-IP`. A direct container peer did not get its spoof accepted. The published-port peer did, which is the trusted proxy path. The HTTPS vhost returned 403 for a non-Cloudflare peer, including a spoofed `CF-Connecting-IP`. No packet from a real Cloudflare address was sent.
+- SEC-002: the local Nginx container sent CSP, `nosniff`, `Referrer-Policy`, `X-Frame-Options`, and `Permissions-Policy` on HTML, `/health`, `/admin/api/`, `/socket.io/`, and hashed assets. Nested locations include the header file. HSTS was present in the lab because that Compose file mounts it. The file shipped for the VM stays empty until HTTPS on the real name is confirmed.
+- Admin cookie: a lab HTTPS login set `Secure` and `HttpOnly` on `sy_admin`. Logout and an unauthenticated overview returned 401.
+- OBS-002 stays open. Empty analytics build arguments stay disabled. No GA4 or Cloudflare dashboard was checked.
+- Analytics retention defaults to 365 days from `closed_at`. `ANALYTICS_RETENTION_DAYS` overrides it. Open rooms and rows inside the window stay. Feedback retention, room TTL, session lifetime, and backup retention are unchanged.
+
+The sections below are the 11–12 December audit and its earlier remediations. Where they say the image, Nginx, backup, or security headers are absent, this section replaces that status. It does not replace the unverified cloud steps.
+
+Idle samples on Docker Desktop, not a capacity test: app 42.52 MiB, PostgreSQL 76.21 MiB, Nginx 12.55 MiB. An `e2-micro` is not sized by this.
+
+Quality gates on the application tree: format, lint, and typecheck passed. Tests: 59 files, 323 tests (engine 51, content 7, shared 10, bots 8, web 143, server 104). Build passed. Web `index-DgkLiOUY.js` 602.19 kB (gzip 181.41 kB), `AdminApp-MHMmTwa9.js` 25.17 kB (gzip 7.39 kB), CSS `index-h9MA_CCC.css` 41.87 kB (gzip 9.28 kB). Server `dist/index.js` 345.38 KB. `pnpm audit --prod` reported no known vulnerabilities. That run was before the Dockerfile stopped exporting empty analytics arguments into the Vite build. The image was rebuilt after that edit. `/app/RELEASE` and `release.json` both read `local`, the bundle is `index-sOP7w9QJ.js` with `measurementId:void 0`, and `/health` returned 200. Image CSS is `index-BovvM4GC.css` at 41.71 kB. The host `pnpm build` CSS is 41.87 kB because Tailwind also reads `bg-purple-600` inside `themes.test.ts`. The image does not copy test files. After the retention default moved to 365 days, the same gates passed again: 59 files, 323 tests, with the same web and server bundle sizes.
+
 ## Remediation status (11 December 2026)
 
 REL-001, SEC-001, SEC-004, and DEP-002 were implemented after the audit below. The original finding text is kept. These four status lines replace it where they disagree.
@@ -25,7 +43,7 @@ First-party measurement now lives in the existing Node process and PostgreSQL da
 
 Migration `003_analytics` is forward-only and is not a backfill. It adds `analytics_rooms`, `analytics_games`, `analytics_special_stats`, `analytics_comment_wins`, and `analytics_tweet_stats`. The room identity is the internal room UUID. The game identity is a new UUID per start, unique on `(room_id, ordinal)`. A rematch adds a game and keeps the room row. There is no foreign key to `rooms`, so room deletion does not remove the analytics. Child rows cascade only from the analytics tables.
 
-A room insert, a successful command, and a room deletion write analytics in the same transaction. A thrown analytics statement rolls the room change back. Rejected commands and stored `commandId` replays do not add counts. Rooms that have no analytics row are skipped. Closed analytics rooms are deleted after `ANALYTICS_RETENTION_DAYS` (default 180, minimum 1), counted from `closed_at`. Open rooms are kept.
+A room insert, a successful command, and a room deletion write analytics in the same transaction. A thrown analytics statement rolls the room change back. Rejected commands and stored `commandId` replays do not add counts. Rooms that have no analytics row are skipped. Closed analytics rooms are deleted after `ANALYTICS_RETENTION_DAYS` (default 365, minimum 1), counted from `closed_at`. Open rooms are kept.
 
 Durable reports, with formulas in `docs/ANALYTICS_DESIGN.md`:
 
@@ -58,7 +76,7 @@ Quality gates on this Windows machine, from the repository root, with PostgreSQL
 
 ## External analytics preparation (11 December 2026)
 
-Optional browser measurement was added after the foundation above. `ANALYTICS_RETENTION_DAYS` is still 180. No admin dashboard, deploy, cloud resource, commit, or new dependency.
+Optional browser measurement was added after the foundation above. `ANALYTICS_RETENTION_DAYS` now defaults to 365. No admin dashboard, deploy, cloud resource, commit, or new dependency.
 
 First-party corrections, in `apps/server/src/analytics/read.ts` and `report.ts`:
 

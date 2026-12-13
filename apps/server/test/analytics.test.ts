@@ -616,7 +616,7 @@ describe('analytics persistence', () => {
     expect(rooms.funnel.closedWithoutStarting).toBe(0);
   });
 
-  it('does not invent history for a room that already existed, and purges only closed rooms', async () => {
+  it('does not invent history for a room that already existed, and purges closed rooms older than 365 days', async () => {
     const legacy = lobby(Date.parse('2099-07-01T00:00:00.000Z'));
     await ctx.pool.query(
       'INSERT INTO rooms (id, code, version, snapshot) VALUES ($1, $2, $3, $4)',
@@ -636,28 +636,59 @@ describe('analytics persistence', () => {
     );
     expect(missing.rows[0]?.count).toBe(0);
 
+    const dayMs = 24 * 60 * 60 * 1000;
+    const now = new Date('2021-07-01T00:00:00.000Z');
     const old = lobby(Date.parse('2020-01-01T00:00:00.000Z'));
+    const boundary = lobby(Date.parse('2020-06-01T00:00:00.000Z'));
+    const younger = lobby(Date.parse('2020-07-01T00:00:00.000Z'));
     const fresh = lobby(Date.parse('2099-07-02T00:00:00.000Z'));
-    expect(await store.insert(old)).toBe(true);
-    expect(await store.insert(fresh)).toBe(true);
+    for (const room of [old, boundary, younger, fresh]) {
+      expect(await store.insert(room)).toBe(true);
+    }
+    const oldPlayed = await commit(
+      old,
+      { ...old, game: dealtGame([old.ownerId]) },
+      [{ type: 'gameStarted', playerIds: [old.ownerId] }],
+      old.createdAt + 1_000,
+    );
+    const youngerPlayed = await commit(
+      younger,
+      { ...younger, game: dealtGame([younger.ownerId]) },
+      [{ type: 'gameStarted', playerIds: [younger.ownerId] }],
+      younger.createdAt + 1_000,
+    );
     const client = await ctx.pool.connect();
     try {
       await client.query('BEGIN');
-      await ctx.server.analytics.closeRoom(client, old, new Date('2020-01-02T00:00:00.000Z'));
+      await ctx.server.analytics.closeRoom(
+        client,
+        oldPlayed,
+        new Date(now.getTime() - 365 * dayMs - 1),
+      );
+      await ctx.server.analytics.closeRoom(client, boundary, new Date(now.getTime() - 365 * dayMs));
+      await ctx.server.analytics.closeRoom(
+        client,
+        youngerPlayed,
+        new Date(now.getTime() - 364 * dayMs),
+      );
       await client.query('COMMIT');
     } finally {
       client.release();
     }
-    const removed = await ctx.server.analytics.purgeExpired(
-      new Date('2020-08-01T00:00:00.000Z'),
-      180,
-    );
+    const removed = await ctx.server.analytics.purgeExpired(now, 365);
     expect(removed).toBeGreaterThanOrEqual(1);
-    const surviving = await ctx.pool.query(
+    const surviving = await ctx.pool.query<{ room_id: string }>(
       'SELECT room_id FROM analytics_rooms WHERE room_id = ANY($1::uuid[])',
-      [[old.id, fresh.id]],
+      [[old.id, boundary.id, younger.id, fresh.id]],
     );
-    expect(surviving.rows.map((row: { room_id: string }) => row.room_id)).toEqual([fresh.id]);
+    expect(surviving.rows.map((row) => row.room_id).sort()).toEqual(
+      [boundary.id, younger.id, fresh.id].sort(),
+    );
+    const games = await ctx.pool.query<{ room_id: string }>(
+      'SELECT room_id FROM analytics_games WHERE room_id = ANY($1::uuid[])',
+      [[old.id, younger.id]],
+    );
+    expect(games.rows.map((row) => row.room_id)).toEqual([younger.id]);
   });
 
   it('keeps analytics when the room row is deleted and does not abandon a lobby', async () => {

@@ -53,31 +53,15 @@ pnpm build
 Sunucu testleri gerçek PostgreSQL ister. `DATABASE_URL` (veya kökteki `.env`) üzerinden bağlanır ve her çalıştırmada `son_yorum_test` veritabanını sıfırdan oluşturur. Testten önce `docker compose up -d` çalışmış olmalıdır.
 
 ## Yayın
-V1 tek sunucu sürecidir. Web ve API ayrı yayınlanır. Bu depodan bir üretim ortamına deploy edilmedi.
+V1 tek sunucu sürecidir. Üretim düzeni `docs/DEPLOYMENT_GUIDE.md` içindedir: bir imaj, bir PostgreSQL, konağın Nginx’i ve elle çalıştırılan `deploy/deploy.sh`. Bu depodan bir bulut makinesine deploy edilmedi. GitHub Actions imajı GHCR’ye yayınlayabilir; sanal makineye kendiliğinden kurmaz.
 
-```
-pnpm install --frozen-lockfile
-pnpm --filter @son-yorum/web build
-pnpm --filter @son-yorum/server build
-node --env-file=.env apps/server/dist/index.js
-```
+Üretim derlemesi `VITE_SERVER_URL` boşsa sayfanın kendi origin’ine bağlanır. `localhost`, `127.0.0.1` ve `::1` üretim derlemesini durdurur. `CORS_ORIGINS` tarayıcının origin’ini içermelidir. `GET /health` veritabanı cevap verirse `{ "status": "ok" }` döner.
 
-`apps/web/dist` statik dosyadır. Üretim derlemesi `VITE_SERVER_URL` boşsa sayfanın kendi origin’ine bağlanır; Nginx aynı HTTPS origin’inden hem dosyaları hem `/socket.io/` ve `/feedback` yollarını sunar. `http://localhost`, `127.0.0.1` veya `::1` üretim derlemesini durdurur. Ayrı bir API origin’i gerekiyorsa `VITE_SERVER_URL` derleme anında tam bir `http` veya `https` adresi olmalıdır. `CORS_ORIGINS` tarayıcının origin’ini içermelidir. `DATABASE_URL` erişilebilir bir PostgreSQL olmalıdır. `GET /health` veritabanı cevap verirse `{ "status": "ok" }` döner. Socket.IO aynı porttadır. TLS vekilin işidir.
+`TRUSTED_PROXIES` boşsa `X-Forwarded-For` yok sayılır. Node, Docker köprüsünün arkasında çalışırken konağın Nginx’ini `127.0.0.1` sanma. Adresi `deploy/measure-proxy-peer.sh` basar. Nginx, Cloudflare aralıklarından gelen `CF-Connecting-IP` değerini kendi istemci adresi yapar ve Node’a yalnız o adresi `X-Forwarded-For` olarak yazar. Aralıklar 12 Aralık 2026 listesidir; `deploy/nginx/refresh-cloudflare-ips.sh` yeniler.
 
-Node sürecini yalnız Nginx’in göreceği arayüze bağla. `TRUSTED_PROXIES` boşsa `X-Forwarded-For` yok sayılır. Yerel Nginx için `TRUSTED_PROXIES=127.0.0.1,::1`. Nginx, Cloudflare aralıklarında `real_ip_header CF-Connecting-IP` kullanıp istemci adresini kendisi çözmeli ve Node’a yalnız kendi gördüğü adresi yazmalıdır:
+İstemci önce WebSocket dener, yükseltme engellenirse HTTP uzun yoklamasına döner. `/socket.io/` önbelleğe alınmaz. `/admin/api/` SPA yedeğinden önce gelir. Ayrıntı `docs/ANALYTICS_DESIGN.md` içindedir.
 
-```nginx
-proxy_set_header Host $host;
-proxy_set_header X-Forwarded-For $remote_addr;
-proxy_set_header X-Forwarded-Proto $scheme;
-proxy_http_version 1.1;
-proxy_set_header Upgrade $http_upgrade;
-proxy_set_header Connection "upgrade";
-```
-
-`/socket.io/` bu başlıklarla vekil edilir ve önbelleğe alınmaz. `/admin/api/` aynı Node sürecine gider ve `Cache-Control: no-store` alır. `/admin` SPA dosyasıdır. API location’ı `try_files` kuralından önce gelmelidir. Ayrıntı `docs/ANALYTICS_DESIGN.md` içindedir. Cloudflare IP aralıkları değişir; liste Nginx’te durur, uygulamaya gömülmez. Bu depoda çalışan bir Nginx veya Cloudflare kurulumu yoktur.
-
-İsteğe bağlı kullanım ölçümü derleme anındaki `VITE_GA_MEASUREMENT_ID` ve `VITE_CF_WEB_ANALYTICS_TOKEN` değişkenlerine bağlıdır. İkisi de boşsa istek yoktur. Geliştirme ve test derlemeleri `VITE_ANALYTICS_FORCE=true` olmadan ölçüm yapmaz. Onay penceresi kabul ve reddi aynı ağırlıkta sunar; Ayarlar’dan geri alınabilir. Oda ve oyun sayıları veritabanında kalır. Tarayıcı olayları katılım ölçümüdür. GA4 mülkünde gelişmiş ölçüm kapatılmalıdır. Cloudflare panosundaki otomatik enjeksiyon kapalı kalmalıdır; beacon `/room` yollarında yüklenmez. Gelecekteki Nginx CSP’si mevcut satır içi tema betiğini ve Ayarlar’daki satır içi `style` özniteliğini bozmadan şunları da kapsamalıdır: `script-src 'self' https://static.cloudflareinsights.com` ve `connect-src 'self' https://www.google-analytics.com https://*.google-analytics.com https://cloudflareinsights.com`. Ayrıntı `docs/ANALYTICS_DESIGN.md` içindedir.
+İsteğe bağlı kullanım ölçümü derleme anındaki `VITE_GA_MEASUREMENT_ID` ve `VITE_CF_WEB_ANALYTICS_TOKEN` değişkenlerine bağlıdır. İkisi de boşsa istek yoktur. Geliştirme ve test derlemeleri `VITE_ANALYTICS_FORCE=true` olmadan ölçüm yapmaz. Onay penceresi kabul ve reddi aynı ağırlıkta sunar; Ayarlar’dan geri alınabilir. Oda ve oyun sayıları veritabanında kalır. Kapanmış odanın analitiği `closed_at` üzerinden varsayılan 365 gün sonra silinir. `ANALYTICS_RETENTION_DAYS` bu süreyi değiştirir. Açık odalar tutulur. Tarayıcı olayları katılım ölçümüdür. GA4 mülkünde gelişmiş ölçüm kapatılmalıdır. Cloudflare panosundaki otomatik enjeksiyon kapalı kalmalıdır. Doğrudan `/g/collect` isteği Google’ın belgelenmiş Measurement Protocol’ü değildir; OBS-002 bu yüzden açıktır. CSP, tema betiğinin özeti ve `style-src-attr` ile Ayarlar’daki satır içi `style` özniteliğini kapsar. Ayrıntı `docs/ANALYTICS_DESIGN.md` içindedir.
 
 Yönetici panosu `/admin` adresindedir ve oyuncu menüsünde yoktur. `ADMIN_TOKEN` en az 32 karakter olmalıdır. Boşsa veya yoksa `/admin` 404 döner. Belirteç tarayıcı paketine, adrese ve analitiğe konmaz. Oturum `sy_admin` çerezidir: HttpOnly, `SameSite=Strict`, `Path=/admin`, iki saat. `Secure` yalnız `NODE_ENV=production` iken yazılır. Giriş dakikada beş denemeyle sınırlıdır. Oda sahibi olmak veya oyuncu oturumu yönetici oturumu açmaz. Geliştirmede Vite `/admin/api` yolunu sunucuya vekil eder.
 
