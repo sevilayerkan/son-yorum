@@ -65,7 +65,7 @@ function ensureSocket(): GameSocket {
   if (socket) return socket;
   const next: GameSocket = io(socketEndpoint(SERVER_URL), {
     autoConnect: true,
-    transports: ['websocket'],
+    transports: ['websocket', 'polling'],
   });
   next.on('connect', () => {
     bridge?.setConnected(true);

@@ -12,7 +12,7 @@ describe('loadConfig', () => {
       sweepIntervalMs: 60_000,
       entryRequestsPerMinute: 60,
       trustedProxies: [],
-      analyticsRetentionDays: 180,
+      analyticsRetentionDays: 365,
       adminToken: null,
       adminCookieSecure: false,
     });
@@ -43,6 +43,7 @@ describe('loadConfig', () => {
     expect(() => loadConfig({ ANALYTICS_RETENTION_DAYS: '0' })).toThrow(
       'Invalid ANALYTICS_RETENTION_DAYS',
     );
+    expect(loadConfig({ ANALYTICS_RETENTION_DAYS: '90' }).analyticsRetentionDays).toBe(90);
     expect(() => loadConfig({ ADMIN_TOKEN: 'too-short' })).toThrow('Invalid ADMIN_TOKEN');
   });
 

@@ -206,7 +206,7 @@ No public HTTP route and no Socket.IO event returns these rows. `GET /health` an
 
 ## Retention
 
-`ANALYTICS_RETENTION_DAYS` defaults to 180 and must be an integer of at least 1. The existing sweep deletes `analytics_rooms` whose `closed_at` is older than that many days. Games, specials, wins, and tweet rows cascade with them. Open rooms, including a room that never becomes empty, are kept. Retention starts at close, not at creation. The same sweep still deletes expired feedback.
+`ANALYTICS_RETENTION_DAYS` defaults to 365 and must be an integer of at least 1. An environment value replaces the default. The existing sweep deletes `analytics_rooms` whose `closed_at` is older than that many days. Games, specials, wins, and tweet rows cascade with them. A row closed more recently than the window stays, including one closed exactly on the cutoff. Open rooms, including a room that never becomes empty, are kept. Retention starts at close, not at creation. Existing rows are not rewritten when the default changes. The same sweep still deletes expired feedback on its own schedule.
 
 This bounds closed-room storage. It does not delete an occupied lobby that never closes. That interaction is the existing occupied-lobby lifetime, not a new expiry rule.
 
@@ -270,6 +270,14 @@ Confirmed actions fire after a successful ack: creating a room, starting solo (a
 
 In the GA4 property, turn off enhanced measurement (page changes, scrolls, outbound clicks, site search, file downloads, and form interactions). Those automatic hits can read the real URL. This client cannot disable them from code. Google's retention is the property's own setting; this repository does not set it and does not state a number for it.
 
+#### Supported collection methods
+
+Checked against Google's Measurement Protocol documentation on 12 December 2026. The supported browser methods are the Google tag (`gtag.js`), Google Tag Manager, and Google Analytics for Firebase. The supported server method is the Measurement Protocol, an HTTP POST to `https://www.google-analytics.com/mp/collect` with a measurement id and an API secret. Google describes that protocol as a supplement to tagging. Used on its own, it can produce only partial reports. The API secret must stay on the server.
+
+This client does not use those methods. It sends `GET https://www.google-analytics.com/g/collect` with query parameters shaped like the Google tag's internal hit. That URL is not the documented Measurement Protocol, and `gtag.js` is not loaded. Google can change or ignore that query without notice. DebugView and standard reports may never show the hits. This repository has not observed Google storing one. OBS-002 stays open for that reason.
+
+The recommended way to turn a real property on is to replace this client with the Google tag, keep consent in front of it, set the page location to `{origin}/a/{page_name}`, and turn enhanced measurement off before the measurement id is used. That change also needs `https://www.googletagmanager.com` in `script-src`. An API secret must not be a Docker build argument, an image environment variable, or part of the browser bundle. This pass does not switch the client. Analytics stays off unless the public build variables are set, and setting them still does not prove that Google stored the hit.
+
 `appearance_preferences` is one snapshot after consent, then again on a later page load. `theme_changed` and `appearance_setting_changed` count later changes. Event totals mix snapshots and repeats, so they are not a count of people and they are not a latest-preference distribution. Standard GA4 reports do not provide that distribution without a persistent user id, and this app does not add one. A practical reading is the share of `appearance_preferences` hits, knowing one browser can contribute more than one hit. Do not publish that share as a unique-person percentage.
 
 ### Cloudflare Web Analytics
@@ -280,14 +288,9 @@ This app therefore does not load the beacon on `/room`, `/admin`, `/dev`, an unk
 
 ### Content security policy
 
-The app does not send a CSP today. `index.html` has an inline theme boot script, and the settings popover sets an inline `style` attribute. A future Nginx policy has to allow those existing pieces. The analytics additions are:
+Nginx sends the CSP. The policy is `deploy/nginx/snippets/son-yorum-security-headers.conf`. The theme boot script in `apps/web/index.html` is allowed by its SHA-256 hash. Dynamic `style` attributes, including card motion and the settings popover, are allowed only by `style-src-attr 'unsafe-inline'`. Style elements stay on `'self'`. `script-src` does not use `'unsafe-inline'`. `script-src-attr` is `'none'`.
 
-```text
-script-src 'self' https://static.cloudflareinsights.com
-connect-src 'self' https://www.google-analytics.com https://*.google-analytics.com https://cloudflareinsights.com
-```
-
-`www.googletagmanager.com` is not required, because `gtag.js` is not loaded. A proxied Cloudflare zone also needs `connect-src` to allow the same host's `/cdn-cgi/rum`.
+`connect-src` allows `'self'`, `https://www.google-analytics.com`, and `https://cloudflareinsights.com`. A proxied zone posts the beacon to the same host's `/cdn-cgi/rum`, which `'self'` already allows. `https://www.googletagmanager.com` is not allowed, because `gtag.js` is not loaded. Adding the Google tag later requires that host. Web Audio uses the platform `AudioContext` and does not need a media or blob source.
 
 ### Admin dashboard
 
@@ -332,22 +335,7 @@ An invalid date, mode, or page is `400` `{ "error": "invalid_filter" }`.
 
 #### Nginx
 
-The API location has to win over the SPA fallback. Node already sends `Cache-Control: no-store`. The proxy should send it as well. This repository still has no running Nginx.
-
-```nginx
-location /admin/api/ {
-    proxy_pass http://127.0.0.1:3001;
-    proxy_set_header Host $host;
-    proxy_set_header X-Forwarded-For $remote_addr;
-    add_header Cache-Control "no-store" always;
-}
-
-location /admin {
-    try_files $uri /index.html;
-}
-```
-
-The CSP notes above still apply. The dashboard adds no new script or connect origin. `index.html` still has an inline theme script, and the settings popover still sets an inline style, so a strict CSP is not sent by the app.
+The API location has to win over the SPA fallback. Node already sends `Cache-Control: no-store`. The proxy sends it as well. The virtual host is `deploy/nginx/sonyorum.https.conf`, and the locations are `deploy/nginx/snippets/son-yorum-locations.conf`. `/admin/api/` is a `^~` prefix, so it is not swallowed by the `/admin` SPA fallback. Every location that sets `Cache-Control` includes the security-header snippet again, because Nginx does not inherit `add_header` into those locations. Setup, the bootstrap certificate step, and HSTS are in `docs/DEPLOYMENT_GUIDE.md`.
 
 #### Unavailable on purpose
 

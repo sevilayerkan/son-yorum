@@ -5,8 +5,9 @@ import { productionServerUrl } from './src/game/serverUrl';
 
 export default defineConfig(({ command, mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
-  if (command === 'build') productionServerUrl(env.VITE_SERVER_URL);
-  const apiTarget = env.VITE_SERVER_URL || 'http://localhost:3001';
+  const serverUrl = process.env.VITE_SERVER_URL ?? env.VITE_SERVER_URL;
+  if (command === 'build') productionServerUrl(serverUrl);
+  const apiTarget = serverUrl || 'http://localhost:3001';
   return {
     plugins: [react(), tailwindcss()],
     server: {

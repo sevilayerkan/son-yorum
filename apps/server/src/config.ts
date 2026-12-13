@@ -76,7 +76,7 @@ function adminToken(env: NodeJS.ProcessEnv): string | null {
 }
 
 function retentionDays(env: NodeJS.ProcessEnv): number {
-  const value = intFromEnv(env, 'ANALYTICS_RETENTION_DAYS', 180);
+  const value = intFromEnv(env, 'ANALYTICS_RETENTION_DAYS', 365);
   if (value < 1) {
     throw new Error(`Invalid ANALYTICS_RETENTION_DAYS: ${env.ANALYTICS_RETENTION_DAYS ?? ''}`);
   }

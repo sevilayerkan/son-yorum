@@ -1,8 +1,20 @@
 # Son Yorum! proje durum raporu
 
+## Üretim deposu hazırlığı (13 Aralık 2026)
+
+Depoda üretim imajı, üretim Compose dosyası, Nginx şablonları, yedek betikleri ve elle çalışan `deploy/deploy.sh` var. GHCR iş akışı kalite kapılarından sonra imaj basar; sanal makineye kurmaz. Bulut kaynağı açılmadı, sertifika alınmadı, Cloudflare değişmedi ve commit atılmadı. Ayrıntı `docs/DEPLOYMENT_GUIDE.md` içindedir.
+
+Kapanmış oda analitiğinin varsayılan saklama süresi 365 gündür. Süre `closed_at` ile başlar. `ANALYTICS_RETENTION_DAYS` bu varsayılanı değiştirir. Açık odalar ve 365 günden genç kapanmış kayıtlar durur. Geri bildirim, oda, oturum ve yedek saklama süreleri aynıdır.
+
+Oyun kuralı, katalog, oyuncu metinleri, temalar, animasyon ve ses duruyor. İstemci önce WebSocket dener, olmazsa HTTP uzun yoklamasına döner. Boş analitik derleme değişkenleri imaja yazılmaz; ölçüm kapalı kalır. OBS-002 açıktır.
+
+Yerel Docker Desktop doğrulaması Ubuntu kurulumu değildir. Ölçülen vekil eşi `172.30.120.1`. PostgreSQL portu yayımlanmıyor. Uygulama `127.0.0.1:3001`. Bu makinede geliştirme süreci ayrıca `0.0.0.0:3001` dinliyordu; LAN’daki 3001 bağlantısı ona gitti. Nginx konteyneri ön yüzü, soketi, sağlık ucunu ve yönetici ucunu sundu. İki konteyner aynı sahte `X-Forwarded-For` ile ayrı hız kovası aldı. Uygulamaya doğrudan giden sahte başlık yok sayıldı. İki tarayıcı sekmesi `6CVJKG` odasını kurdu, onayladı, bir yorum oynadı ve `SIGTERM` sonrası aynı tura döndü. Yönetici çerezi laboratuvar HTTPS’inde `Secure` ve `HttpOnly` idi; çıkıştan sonra uç 401 döndü. Yedek 33203 bayt ve `PGDMP` idi. `son_yorum` üzerine geri yükleme reddedildi. `son_yorum_restore_drill` aynı oda, analitik ve geri bildirim sayılarını verdi, sonra silindi. Boşta örnek: uygulama 42.52 MiB, PostgreSQL 76.21 MiB, Nginx 12.55 MiB. Bu örnek `e2-micro` yeterliliği değildir. Windows’ta `ln -s` sembolik bağ kurmadı; betik artık bağ olmayan `current` ile durur. Ubuntu’da bu bağ ve Certbot denenmedi.
+
+`pnpm format:check`, `pnpm lint` ve `pnpm typecheck` temiz. `pnpm test`: 59 dosya, 323 test. Motor 51 (7), içerik 7 (1), ortak 10 (2), bot 8 (1), web 143 (27), sunucu 104 (21). PostgreSQL sunucu testleri geçti. `pnpm build` geçti. Web `index-DgkLiOUY.js` 602.19 kB (gzip 181.41 kB), yönetici parçası `AdminApp-MHMmTwa9.js` 25.17 kB (gzip 7.39 kB), `index-h9MA_CCC.css` 41.87 kB (gzip 9.28 kB). Parça boyutu uyarısı duruyor. Sunucu `dist/index.js` 345.38 KB. `pnpm audit --prod` bilinen açık bildirmedi. Bu kapı, boş analitik değişkenlerini Vite görmeden kaldıran son Dockerfile satırlarından öncedir. O satırlardan sonra imaj yeniden kuruldu. `/app/RELEASE` ve `release.json` ikisi de `local`. Paketteki betik `index-sOP7w9QJ.js` ve `measurementId:void 0`. Sağlık ucu yeniden oluşturmadan sonra 200 döndü. `contentSecurity.test.ts` bu Dockerfile ile yeniden geçti: 6 test. Son ağaçta `prettier --check` temiz. Saklama varsayılanı 365 güne çekildikten sonra aynı kapılar yeniden geçti: 59 dosya, 323 test. Web `index-DgkLiOUY.js` 602.19 kB ve sunucu `dist/index.js` 345.38 KB aynı kaldı. İmaj CSS’i `index-BovvM4GC.css`, 41.71 kB. Ana makine `pnpm build` CSS’i 41.87 kB; fark, Tailwind’in `themes.test.ts` içindeki `bg-purple-600` sözünü de taramasından. İmaj test dosyalarını kopyalamaz.
+
 ## Yönetici panosu (12 Aralık 2026)
 
-`/admin` mevcut React uygulamasında, `/admin/api` mevcut Node sürecindedir. Ayrı analitik sunucusu, veritabanı veya bağımlılık eklenmedi. Oyun kuralı, kart etkisi, bot, süre, yeniden bağlanma, yetki ve oyuncuya görünen arayüz değişmedi. Yayın yok. Otomatik commit yok. `ANALYTICS_RETENTION_DAYS` 180 olarak duruyor.
+`/admin` mevcut React uygulamasında, `/admin/api` mevcut Node sürecindedir. Ayrı analitik sunucusu, veritabanı veya bağımlılık eklenmedi. Oyun kuralı, kart etkisi, bot, süre, yeniden bağlanma, yetki ve oyuncuya görünen arayüz değişmedi. Yayın yok. Otomatik commit yok. `ANALYTICS_RETENTION_DAYS` varsayılanı 365 gündür.
 
 `ADMIN_TOKEN` yalnız sunucu ortamındadır. En az 32 karakterdir. Boşsa `/admin` 404 döner. Karşılaştırma SHA-256 ve `timingSafeEqual` kullanır. Belirteç paket, adres, günlük ve analitik içinde yoktur. `sy_admin` çerezi HttpOnly, `SameSite=Strict`, `Path=/admin` ve iki saattir. `Secure` yalnız üretimde yazılır. Giriş CSRF ister ve IP başına dakikada beş denemeyle sınırlıdır. Çıkış ve süre dolması oturumu kapatır. Her rapor ucu oturumu kendi denetler. Oda sahibi olmak veya yeniden bağlanma belirteci yönetici oturumu açmaz. Yanıtlar `Cache-Control: no-store` ve allowlist alanlardır. Okuyucular `rooms` tablosuna katılmaz ve anlık görüntü okumaz.
 
@@ -18,7 +30,7 @@ OBS-002 açıktır. Bu duman bir sağlayıcı kaydı göstermez. Üretim Nginx v
 
 ## Dış ölçüm hazırlığı (11 Aralık 2026)
 
-Birinci taraf oda boyutu ve rövanş formülleri düzeltildi. İsteğe bağlı GA4 ve Cloudflare Web Analytics hazırlığı, Türkçe onay ve görünüm tercihi ölçümü eklendi. Oyun kuralı, kart etkisi, bot, süre, yeniden bağlanma ve yetki değişmedi. Tema, animasyon, ses ve masa yerleşimi duruyor. Yönetici panosu yok. Yayın yok. Bulut kaynağı açılmadı. Otomatik commit yok. Yeni bağımlılık yok. `ANALYTICS_RETENTION_DAYS` 180 olarak duruyor.
+Birinci taraf oda boyutu ve rövanş formülleri düzeltildi. İsteğe bağlı GA4 ve Cloudflare Web Analytics hazırlığı, Türkçe onay ve görünüm tercihi ölçümü eklendi. Oyun kuralı, kart etkisi, bot, süre, yeniden bağlanma ve yetki değişmedi. Tema, animasyon, ses ve masa yerleşimi duruyor. Yönetici panosu yok. Yayın yok. Bulut kaynağı açılmadı. Otomatik commit yok. Yeni bağımlılık yok. `ANALYTICS_RETENTION_DAYS` varsayılanı 365 gündür.
 
 Oda boyutu: `multiplayerRoomSize` bütün oluşturulan çok oyunculu odaları tutar. `startedMultiplayerRoomSize` aynı kohorttan oyunu başlamış odalardır ve gelecekteki panonun birincil oda boyutu göstergesidir. Ortalama, medyan, en sık boyut, en büyük boyut ve 2–16 dağılımı ikisinde de vardır. Huni duruyor. Bekleyen lobiler ile başlamadan kapanan odalar ayrı sayılır.
 
@@ -42,7 +54,7 @@ OBS-001 ile OBS-003 ve OBS-004’ün veri toplama kısmı uygulandı. Oyun kural
 
 Kalıcı kayıt `003_analytics` migration’ıdır. Geriye dönük satır üretilmez. Oda kimliği iç UUID’dir; oda kodu yazılmaz. Her oyun başlangıcı yeni bir oyun UUID’si alır. Rövanş aynı oda satırında kalır ve yeni bir oyun satırı ekler. Analitik tabloların `rooms` tablosuna yabancı anahtarı yoktur. Oda silinince sayılar durur. Alt satırlar yalnız analitik tablolardan silinir.
 
-Başarılı oda ekleme, başarılı komut ve oda silme analitiği aynı transaction’da yazar. Analitik yazımı hata verirse oda değişikliği de geri alınır. Reddedilen komut ve kayıtlı `commandId` tekrarı sayaç artırmaz. Analitik satırı olmayan eski oda atlanır. Kapanmış analitik odalar `ANALYTICS_RETENTION_DAYS` sonunda silinir. Varsayılan 180 gündür, alt sınır 1’dir ve süre `closed_at` ile başlar. Açık odalar tutulur.
+Başarılı oda ekleme, başarılı komut ve oda silme analitiği aynı transaction’da yazar. Analitik yazımı hata verirse oda değişikliği de geri alınır. Reddedilen komut ve kayıtlı `commandId` tekrarı sayaç artırmaz. Analitik satırı olmayan eski oda atlanır. Kapanmış analitik odalar `ANALYTICS_RETENTION_DAYS` sonunda silinir. Varsayılan 365 gündür, alt sınır 1’dir ve süre `closed_at` ile başlar. Açık odalar tutulur.
 
 Oda ölçümleri: oluşturulan, çok oyunculu ve tek oyunculu sayıları; açık oda ve bekleyen lobi; oda başına oyun; çok oyunculu tepedeki oturan insan için ortalama, medyan, en sık boyut, en büyük boyut ve 2–16 dağılımı; oyun başındaki ortalama insan; lobi bekleme süresi; beş adımlı dönüşüm hunisi. Oda boyutu, aynı anda koltuğa oturmuş insanların tepesidir. Bot ve bekleyen katılma isteği sayılmaz. Yeniden bağlanma bu sayıyı artırmaz. Tek oyunculu odalar bu boyut hesabının ve huninin dışındadır. Hiç başlamamış lobi, terk edilmiş oyun değildir. Bekleyen lobiler huninin paydasındaki başarısız dönüşüme girmez.
 
