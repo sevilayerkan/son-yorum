@@ -51,6 +51,7 @@ run_fail() {
 new_work() {
   WORK="$(mktemp -d)"
   mkdir -p "$WORK/staging" "$WORK/state" "$WORK/intake" "$WORK/bin"
+  chmod 700 "$WORK/staging" "$WORK/state" "$WORK/intake"
   printf 'installed\n' >"$WORK/deploy-authorization"
   chmod 600 "$WORK/deploy-authorization"
   : >"$WORK/docker.log"
@@ -64,6 +65,13 @@ new_work() {
   mkdir -p "$FAKE_DIR"
   export PATH="/usr/bin:/bin"
   unset SON_YORUM_DEPLOY_LOCK_HELD || true
+  unset SON_YORUM_TEST_PROBES || true
+  unset FAKE_LOAD_FAIL FAKE_LOAD_LINE FAKE_PRELOAD_ID FAKE_MOVE_POSTGRES || true
+  unset FAKE_POSTGRES_ID FAKE_POSTGRES_MOVED_ID FAKE_ARCH FAKE_OS FAKE_RELEASE || true
+  unset FAKE_DEPLOY_TRANSPORT FAKE_PROBE_TRANSPORT FAKE_SCP_FAIL FAKE_LOCAL_HEALTH || true
+  unset FAKE_DEPLOY_RESULT FAKE_DEPLOY_STATUS FAKE_PUBLIC FAKE_UNRELATED || true
+  unset SON_YORUM_DEPLOY_AUTHORIZATION COMMIT_SHA ARCHIVE_DIR || true
+  unset GCP_PROJECT GCP_ZONE GCP_INSTANCE PUBLIC_BASE UNRELATED_URL || true
 }
 
 install_entry_docker() {
@@ -73,9 +81,13 @@ set -euo pipefail
 printf '%s\n' "$*" >> "${DOCKER_LOG:?}"
 cmd="${1:-}"
 sub="${2:-}"
+target="${*: -1}"
 case "$cmd" in
   load)
     cat >/dev/null
+    if [[ "${FAKE_MOVE_POSTGRES:-}" == "1" ]]; then
+      : >"${FAKE_DIR:?}/postgres-moved"
+    fi
     if [[ "${FAKE_LOAD_FAIL:-}" == "1" ]]; then
       echo "load failed" >&2
       exit 1
@@ -88,8 +100,31 @@ case "$cmd" in
     : >"${FAKE_DIR:?}/loaded"
     ;;
   image)
+    if [[ "$sub" == "rm" ]]; then
+      : >"${FAKE_DIR:?}/removed-tag"
+      exit 0
+    fi
     if [[ "$sub" == "inspect" ]]; then
+      if [[ "$target" == "postgres:17-alpine" ]]; then
+        if [[ -f "${FAKE_DIR}/postgres-moved" ]]; then
+          printf '%s\n' "${FAKE_POSTGRES_MOVED_ID:?}"
+          exit 0
+        fi
+        if [[ -n "${FAKE_POSTGRES_ID:-}" ]]; then
+          printf '%s\n' "$FAKE_POSTGRES_ID"
+          exit 0
+        fi
+        exit 1
+      fi
+      if [[ "$target" == sha256:* ]]; then
+        printf '%s\n' "$target"
+        exit 0
+      fi
       if [[ ! -f "${FAKE_DIR}/loaded" ]]; then
+        if [[ -n "${FAKE_PRELOAD_ID:-}" && "$target" == "son-yorum:sha-${EXPECTED_SHA:?}" ]]; then
+          printf '%s\n' "$FAKE_PRELOAD_ID"
+          exit 0
+        fi
         exit 1
       fi
       if [[ "$*" == *".Id}}"* ]]; then
@@ -135,6 +170,10 @@ EOF
   cat >"$WORK/deploy.sh" <<EOF
 #!/usr/bin/env bash
 set -euo pipefail
+if [[ ! -s "$WORK/state/image-ids/${SHA_A}" ]]; then
+  echo "image identity was not persisted before production mutation" >&2
+  exit 1
+fi
 printf '%s\n' "\$*" > "$WORK/receipt"
 printf '%s\n' "\${DEPLOY_MODE:-}" >> "$WORK/receipt"
 if [[ "\${DEPLOY_MODE:-}" != "offline" ]]; then
@@ -147,18 +186,40 @@ if [[ "\${1:-}" != "son-yorum:sha-${SHA_A}" ]]; then
 fi
 exit 0
 EOF
-  chmod 755 "$WORK/bin/docker" "$WORK/deploy.sh"
+  cat >"$WORK/rollback.sh" <<EOF
+#!/usr/bin/env bash
+set -euo pipefail
+# acquire_deploy_lock reuses fd 9 when SON_YORUM_DEPLOY_LOCK_HELD=1. Do not use
+# flock -n on the path: the same process can obtain another Linux flock.
+if [[ "\${SON_YORUM_DEPLOY_LOCK_HELD:-}" != "1" || ! -e /proc/self/fd/9 ]]; then
+  echo "rollback ran without the deployment lock" >&2
+  exit 1
+fi
+printf '%s\n' "rollback" > "$WORK/rollback-receipt"
+exit 0
+EOF
+  chmod 755 "$WORK/bin/docker" "$WORK/deploy.sh" "$WORK/rollback.sh"
 }
 
 write_archive() {
-  printf 'image-bytes\n' | gzip -c >"$WORK/staging/son-yorum-${SHA_A}.tar.gz"
+  local arch="${1:-amd64}"
+  local layout="${2:-legacy}"
+  local salt="${3:-fixture}"
+  local mutate="${4:-none}"
+  ARCHIVE_IMAGE_ID="$(python3 "$ROOT/deploy/test/build-fixture-archive.py" \
+    --output "$WORK/staging/son-yorum-${SHA_A}.tar.gz" \
+    --sha "$SHA_A" \
+    --arch "$arch" \
+    --layout "$layout" \
+    --salt "$salt" \
+    --mutate "$mutate")"
   ARCHIVE_SUM="$(sha256sum "$WORK/staging/son-yorum-${SHA_A}.tar.gz" | awk '{ print $1 }')"
-  export ARCHIVE_SUM
+  export ARCHIVE_SUM ARCHIVE_IMAGE_ID
 }
 
 entry_env() {
   export EXPECTED_SHA="$SHA_A"
-  export FAKE_IMAGE_ID="$IMAGE_A"
+  export FAKE_IMAGE_ID="${ARCHIVE_IMAGE_ID:-$IMAGE_A}"
   export FAKE_ARCH="${FAKE_ARCH:-amd64}"
   export FAKE_OS="${FAKE_OS:-linux}"
   export FAKE_RELEASE="${FAKE_RELEASE:-$SHA_A}"
@@ -195,12 +256,13 @@ test_entry_success() {
 rm -f -- "$WORK/marker"
 EOF
   chmod 755 "$WORK/staging/evil.sh"
-  run_entry "$SHA_A" "$ARCHIVE_SUM" "$IMAGE_A"
+  run_entry "$SHA_A" "$ARCHIVE_SUM" "$ARCHIVE_IMAGE_ID"
   assert_no_pull
   grep -q '^load$' "$DOCKER_LOG" || grep -q '^load ' "$DOCKER_LOG"
   [[ "$(sed -n '1p' "$WORK/receipt")" == "son-yorum:sha-${SHA_A}" ]]
   [[ "$(sed -n '2p' "$WORK/receipt")" == "offline" ]]
-  [[ "$(tr -d '\n' <"$WORK/state/image-ids/${SHA_A}")" == "$IMAGE_A" ]]
+  [[ "$(tr -d '\n' <"$WORK/state/image-ids/${SHA_A}")" == "$ARCHIVE_IMAGE_ID" ]]
+  [[ ! -e "$WORK/rollback-receipt" ]]
   [[ "$(cat "$WORK/marker")" == "marker" ]]
   grep -q "Loaded son-yorum:sha-${SHA_A}" "$WORK/err"
 }
@@ -240,7 +302,10 @@ test_image_id_mismatch() {
   export EXPECTED_SHA="$SHA_A"
   export FAKE_IMAGE_ID="$IMAGE_B"
   run_fail "$ROOT/deploy/production-entry.sh" "$SHA_A" "$ARCHIVE_SUM" "$IMAGE_A" >/dev/null
-  grep -q "Image id does not match the loaded image." "$WORK/err"
+  grep -q "Image id does not match" "$WORK/err"
+  if [[ -f "$FAKE_DIR/loaded" ]]; then
+    die "docker load ran before the archive image id matched"
+  fi
   assert_no_receipt
 }
 
@@ -249,9 +314,10 @@ test_existing_sha_conflict() {
   install_entry_docker
   write_archive
   mkdir -p "$WORK/state/image-ids"
+  chmod 700 "$WORK/state/image-ids"
   printf '%s\n' "$IMAGE_B" >"$WORK/state/image-ids/${SHA_A}"
   chmod 600 "$WORK/state/image-ids/${SHA_A}"
-  run_fail "$ROOT/deploy/production-entry.sh" "$SHA_A" "$ARCHIVE_SUM" "$IMAGE_A" >/dev/null
+  run_fail "$ROOT/deploy/production-entry.sh" "$SHA_A" "$ARCHIVE_SUM" "$ARCHIVE_IMAGE_ID" >/dev/null
   grep -q "existing image id" "$WORK/err"
   if [[ -f "$FAKE_DIR/loaded" ]]; then
     die "docker load ran for a conflicting image id"
@@ -319,6 +385,9 @@ test_rollback_rejects_arguments() {
   run_fail "$ROOT/deploy/production-rollback.sh" "$SHA_A" >/dev/null
   grep -q "does not accept arguments" "$WORK/err"
   rm -f "$WORK/deploy-authorization"
+  # Provide a fixture rollback script so trust checks reach authorization.
+  printf '%s\n' '#!/usr/bin/env bash' 'exit 0' >"$WORK/rollback.sh"
+  chmod 755 "$WORK/rollback.sh"
   run_fail "$ROOT/deploy/production-rollback.sh" >/dev/null
   grep -q "Deploy authorization is not installed." "$WORK/err"
 }
@@ -328,8 +397,9 @@ test_release_inside_image_mismatch() {
   install_entry_docker
   write_archive
   export EXPECTED_SHA="$SHA_A"
+  export FAKE_IMAGE_ID="$ARCHIVE_IMAGE_ID"
   export FAKE_RELEASE="$SHA_B"
-  run_fail "$ROOT/deploy/production-entry.sh" "$SHA_A" "$ARCHIVE_SUM" "$IMAGE_A" >/dev/null
+  run_fail "$ROOT/deploy/production-entry.sh" "$SHA_A" "$ARCHIVE_SUM" "$ARCHIVE_IMAGE_ID" >/dev/null
   grep -q "/app/RELEASE does not match" "$WORK/err"
   assert_no_receipt
   assert_no_pull
@@ -338,11 +408,13 @@ test_release_inside_image_mismatch() {
 test_arch_rejected() {
   new_work
   install_entry_docker
-  write_archive
+  write_archive arm64
   export EXPECTED_SHA="$SHA_A"
-  export FAKE_ARCH=arm64
-  run_fail "$ROOT/deploy/production-entry.sh" "$SHA_A" "$ARCHIVE_SUM" "$IMAGE_A" >/dev/null
+  run_fail "$ROOT/deploy/production-entry.sh" "$SHA_A" "$ARCHIVE_SUM" "$ARCHIVE_IMAGE_ID" >/dev/null
   grep -q "linux/amd64" "$WORK/err"
+  if [[ -f "$FAKE_DIR/loaded" ]]; then
+    die "docker load ran for a non-amd64 archive"
+  fi
   assert_no_receipt
 }
 
@@ -610,11 +682,27 @@ install_gcloud() {
 #!/usr/bin/env bash
 set -euo pipefail
 printf '%s\n' "$*" >> "${GCLOUD_LOG:?}"
-if [[ "$*" == *son-yorum-rollback* ]]; then
-  if [[ "${FAKE_ROLLBACK_FAIL:-}" == "1" ]]; then
-    exit 1
+prev=""
+for arg in "$@"; do
+  if [[ "$prev" == "--command" ]]; then
+    printf '%s\n' "$arg" >> "${GCLOUD_COMMANDS:?}"
   fi
-  exit 0
+  prev="$arg"
+done
+if [[ "$*" == *"compute scp"* && "${FAKE_SCP_FAIL:-}" == "1" ]]; then
+  exit 1
+fi
+if [[ "$*" == *son-yorum-deploy* ]]; then
+  if [[ "${FAKE_DEPLOY_TRANSPORT:-}" == "1" ]]; then
+    exit 255
+  fi
+  printf '%s\n' "DEPLOY_RESULT=${FAKE_DEPLOY_RESULT:-ok}"
+  exit "${FAKE_DEPLOY_STATUS:-0}"
+fi
+if [[ "${FAKE_PROBE_TRANSPORT:-}" == "1" ]]; then
+  if [[ "$*" == *"/health"* || "$*" == *release.json* || "$*" == *socket.io* ]]; then
+    exit 255
+  fi
 fi
 if [[ "$*" == *"/health"* ]]; then
   printf '%s' "${FAKE_LOCAL_HEALTH:-{\"status\":\"ok\"}}"
@@ -632,7 +720,9 @@ exit 0
 EOF
   chmod 755 "$WORK/bin/gcloud"
   export GCLOUD_LOG="$WORK/gcloud.log"
+  export GCLOUD_COMMANDS="$WORK/gcloud-commands"
   : >"$GCLOUD_LOG"
+  : >"$GCLOUD_COMMANDS"
 }
 
 write_remote_artifact() {
@@ -688,8 +778,9 @@ test_remote_success_and_failures() {
   "$ROOT/deploy/ci/remote-deploy.sh" >"$WORK/out" 2>"$WORK/err"
   grep -q "personal-host-01:/opt/staging/son-yorum/" "$GCLOUD_LOG"
   grep -q "sudo -- /usr/local/sbin/son-yorum-deploy ${SHA_A} " "$GCLOUD_LOG"
-  if grep -q "son-yorum-rollback" "$GCLOUD_LOG"; then
-    die "a healthy deploy was rolled back"
+  grep -q "ConnectTimeout=20" "$GCLOUD_LOG"
+  if grep -q "son-yorum-rollback" "$GCLOUD_LOG" "$ROOT/deploy/ci/remote-deploy.sh"; then
+    die "the runner can still invoke rollback"
   fi
 
   : >"$GCLOUD_LOG"
@@ -713,17 +804,518 @@ test_remote_success_and_failures() {
   status=$?
   set -e
   [[ "$status" -eq 1 ]]
-  grep -q "son-yorum-rollback" "$GCLOUD_LOG"
-  grep -q "DEPLOYMENT_FAILED_RECOVERY_OK" "$WORK/err"
+  grep -q "will not roll back" "$WORK/err"
+  if grep -q "son-yorum-rollback" "$GCLOUD_LOG"; then
+    die "a later local probe rolled production back"
+  fi
 
   : >"$GCLOUD_LOG"
-  export FAKE_ROLLBACK_FAIL=1
+  unset FAKE_LOCAL_HEALTH
+  export FAKE_DEPLOY_TRANSPORT=1
   set +e
   "$ROOT/deploy/ci/remote-deploy.sh" >"$WORK/out" 2>"$WORK/err"
   status=$?
   set -e
-  [[ "$status" -eq 1 ]]
+  [[ "$status" -eq 3 ]]
+  grep -q "not proof of an application failure" "$WORK/err"
+  if grep -q "son-yorum-rollback" "$GCLOUD_LOG"; then
+    die "a transport failure rolled production back"
+  fi
+}
+
+test_socket_url_is_one_remote_argument() {
+  new_work
+  install_gcloud
+  install_smoke_curl
+  write_remote_artifact
+  export PATH="$WORK/bin:/usr/bin:/bin"
+  remote_env
+  "$ROOT/deploy/ci/remote-deploy.sh" >"$WORK/out" 2>"$WORK/err"
+  local command=""
+  command="$(grep 'socket.io' "$GCLOUD_COMMANDS" | tail -n 1)"
+  [[ -n "$command" ]]
+  cat >"$WORK/bin/curl" <<'EOF'
+#!/usr/bin/env bash
+printf '%s\0' "$@" > "${CURL_ARGV:?}"
+EOF
+  chmod 755 "$WORK/bin/curl"
+  export CURL_ARGV="$WORK/curl-argv"
+  bash -c "$command"
+  python3 - "$CURL_ARGV" <<'PY'
+import pathlib, sys
+args = [item.decode() for item in pathlib.Path(sys.argv[1]).read_bytes().split(b"\0") if item]
+url = "http://127.0.0.1:3001/socket.io/?EIO=4&transport=polling"
+if args.count(url) != 1 or "transport=polling" in args:
+    raise SystemExit("socket probe was not one argument: " + repr(args))
+PY
+}
+
+test_archive_rejections_and_real_layouts() {
+  new_work
+  local mutate=""
+  local needle=""
+  reject_one() {
+    mutate="$1"
+    needle="$2"
+    write_archive amd64 legacy "mut-${mutate}" "$mutate"
+    if python3 "$ROOT/deploy/validate-image-archive.py" \
+      --archive "$WORK/staging/son-yorum-${SHA_A}.tar.gz" \
+      --sha "$SHA_A" \
+      --image-id "$ARCHIVE_IMAGE_ID" \
+      --max-compressed 1073741824 \
+      --max-uncompressed 4294967296 >"$WORK/out" 2>"$WORK/err"; then
+      die "accepted ${mutate}"
+    fi
+    if ! grep -q "$needle" "$WORK/err"; then
+      cat "$WORK/err" >&2
+      die "unexpected rejection for ${mutate}"
+    fi
+  }
+  reject_one extra-tag "expected image tag"
+  reject_one second-image "exactly one image"
+  reject_one traversal "unsafe archive entry"
+  reject_one symlink "unsafe archive entry"
+  reject_one hardlink "unsafe archive entry"
+  reject_one bad-digest "Image id does not match"
+  reject_one remote-layer "remote layer"
+  reject_one absolute "unsafe archive entry"
+  reject_one parent "parent image"
+  reject_one trailing-gzip "trailing data"
+  write_archive amd64 legacy huge huge-size
+  if python3 "$ROOT/deploy/validate-image-archive.py" \
+    --archive "$WORK/staging/son-yorum-${SHA_A}.tar.gz" \
+    --sha "$SHA_A" \
+    --image-id "$ARCHIVE_IMAGE_ID" \
+    --max-compressed 1073741824 \
+    --max-uncompressed 4294967296 >"$WORK/out" 2>"$WORK/err"; then
+    die "accepted a huge archive member"
+  fi
+  if ! grep -Eq "size bound|malformed" "$WORK/err"; then
+    cat "$WORK/err" >&2
+    die "huge archive was not rejected for size or format"
+  fi
+  write_archive amd64 legacy gzip-layer gzip-layer
+  python3 "$ROOT/deploy/validate-image-archive.py" \
+    --archive "$WORK/staging/son-yorum-${SHA_A}.tar.gz" \
+    --sha "$SHA_A" \
+    --image-id "$ARCHIVE_IMAGE_ID" \
+    --max-compressed 1073741824 \
+    --max-uncompressed 4294967296
+  write_archive amd64 oci oci none
+  python3 "$ROOT/deploy/validate-image-archive.py" \
+    --archive "$WORK/staging/son-yorum-${SHA_A}.tar.gz" \
+    --sha "$SHA_A" \
+    --image-id "$ARCHIVE_IMAGE_ID" \
+    --max-compressed 1073741824 \
+    --max-uncompressed 4294967296
+  write_archive
+  if python3 "$ROOT/deploy/validate-image-archive.py" \
+    --archive "$WORK/staging/son-yorum-${SHA_A}.tar.gz" \
+    --sha "$SHA_A" \
+    --image-id "$ARCHIVE_IMAGE_ID" \
+    --max-compressed 32 \
+    --max-uncompressed 4294967296 >"$WORK/out" 2>"$WORK/err"; then
+    die "compressed limit was ignored"
+  fi
+  grep -q "size bound" "$WORK/err"
+  if python3 "$ROOT/deploy/validate-image-archive.py" \
+    --archive "$WORK/staging/son-yorum-${SHA_A}.tar.gz" \
+    --sha "$SHA_A" \
+    --image-id "$ARCHIVE_IMAGE_ID" \
+    --max-compressed 1073741824 \
+    --max-uncompressed 32 >"$WORK/out" 2>"$WORK/err"; then
+    die "uncompressed limit was ignored"
+  fi
+  grep -q "size bound" "$WORK/err"
+  reject_one truncated-gzip-layer "incomplete gzip\\|malformed"
+  write_archive
+  if python3 "$ROOT/deploy/validate-image-archive.py" \
+    --archive "$WORK/staging/son-yorum-${SHA_A}.tar.gz" \
+    --sha "$SHA_A" \
+    --image-id "$ARCHIVE_IMAGE_ID" \
+    --max-compressed 1073741824 \
+    --max-uncompressed 4294967296 \
+    --max-retained-metadata 64 >"$WORK/out" 2>"$WORK/err"; then
+    die "retained metadata budget was ignored"
+  fi
+  grep -Eq "retained metadata|size bound" "$WORK/err"
+  local truncated="$WORK/truncated-outer.tar.gz"
+  write_archive
+  head -c 32 "$WORK/staging/son-yorum-${SHA_A}.tar.gz" >"$truncated"
+  if python3 "$ROOT/deploy/validate-image-archive.py" \
+    --archive "$truncated" \
+    --sha "$SHA_A" \
+    --image-id "$ARCHIVE_IMAGE_ID" \
+    --max-compressed 1073741824 \
+    --max-uncompressed 4294967296 >"$WORK/out" 2>"$WORK/err"; then
+    die "truncated outer gzip was accepted"
+  fi
+  grep -Eq "incomplete gzip|malformed|readable gzip|Could not read" "$WORK/err"
+}
+
+test_intake_fifo_does_not_block() {
+  new_work
+  local dest="$WORK/intake/copied.tar.gz"
+  local fifo_name="son-yorum-${SHA_A}.tar.gz"
+  local status=0
+  rm -f "$WORK/staging/${fifo_name}"
+  mkfifo "$WORK/staging/${fifo_name}"
+  chmod 600 "$WORK/staging/${fifo_name}" || true
+  chmod 700 "$WORK/staging"
+  set +e
+  # -k forces SIGKILL if the opener is stuck in an uninterruptible FIFO wait.
+  timeout -k 2 5 python3 "$ROOT/deploy/intake-archive.py" copy \
+    --staging "$WORK/staging" \
+    --name "$fifo_name" \
+    --dest "$dest" \
+    --max-bytes 1073741824 >"$WORK/copy.out" 2>"$WORK/copy.err"
+  status=$?
+  set -e
+  if [[ "$status" -eq 124 || "$status" -eq 137 ]]; then
+    die "FIFO intake blocked until timeout"
+  fi
+  [[ "$status" -ne 0 ]]
+  grep -q "not a regular file" "$WORK/copy.err"
+  [[ ! -e "$dest" ]]
+  # Rejected FIFO intake through the entrypoint must not leave the deploy lock held.
+  # Remove the FIFO before write_archive: opening a FIFO for write would block.
+  rm -f "$WORK/staging/${fifo_name}"
+  install_entry_docker
+  write_archive
+  local good_sum="$ARCHIVE_SUM"
+  export EXPECTED_SHA="$SHA_A"
+  export FAKE_IMAGE_ID="$ARCHIVE_IMAGE_ID"
+  rm -f "$WORK/staging/${fifo_name}"
+  mkfifo "$WORK/staging/${fifo_name}"
+  chmod 600 "$WORK/staging/${fifo_name}" || true
+  set +e
+  timeout -k 2 5 "$ROOT/deploy/production-entry.sh" "$SHA_A" "$good_sum" "$ARCHIVE_IMAGE_ID" \
+    >"$WORK/out" 2>"$WORK/err"
+  status=$?
+  set -e
+  if [[ "$status" -eq 124 || "$status" -eq 137 ]]; then
+    die "FIFO entrypoint blocked while holding the deploy lock"
+  fi
+  [[ "$status" -ne 0 ]]
+  grep -q "not a regular file" "$WORK/err"
+  # A fresh flock must succeed; otherwise the rejected deploy still holds the lock.
+  if ! flock -n "$WORK/state/deploy.lock" true; then
+    die "deploy lock remained held after FIFO rejection"
+  fi
+}
+
+test_integration_strict_not_run_fails() {
+  new_work
+  local status=0
+  set +e
+  SON_YORUM_INTEGRATION_STRICT=1 timeout 10 bash "$ROOT/deploy/test/docker-archive.integration.sh" >"$WORK/out" 2>"$WORK/err"
+  status=$?
+  set -e
+  [[ "$status" -ne 0 ]]
+  grep -q '^NOT RUN:' "$WORK/err"
+}
+
+test_intake_race_mode_and_owner() {
+  new_work
+  local secret="$WORK/secret-marker"
+  local good="$WORK/good.tar.gz"
+  local dest="$WORK/intake/copied.tar.gz"
+  local swapper=""
+  printf 'SECRET_MARKER_RACE_9f3a\n' >"$secret"
+  write_archive
+  cp "$WORK/staging/son-yorum-${SHA_A}.tar.gz" "$good"
+  python3 "$ROOT/deploy/intake-archive.py" copy \
+    --staging "$WORK/staging" \
+    --name "son-yorum-${SHA_A}.tar.gz" \
+    --dest "$dest" \
+    --max-bytes 1073741824 >"$WORK/copy.out"
+  if grep -q SECRET_MARKER_RACE_9f3a "$dest"; then
+    die "same-owner copy contained the secret marker"
+  fi
+  rm -f "$dest"
+  (
+    for _ in $(seq 1 60); do
+      ln -s "$secret" "$WORK/staging/swap-link"
+      mv -f "$WORK/staging/swap-link" "$WORK/staging/son-yorum-${SHA_A}.tar.gz"
+      cp "$good" "$WORK/staging/restore.tar.gz"
+      mv -f "$WORK/staging/restore.tar.gz" "$WORK/staging/son-yorum-${SHA_A}.tar.gz"
+    done
+  ) &
+  swapper="$!"
+  for _ in $(seq 1 40); do
+    rm -f "$dest"
+    if python3 "$ROOT/deploy/intake-archive.py" copy \
+      --staging "$WORK/staging" \
+      --name "son-yorum-${SHA_A}.tar.gz" \
+      --dest "$dest" \
+      --max-bytes 1073741824 >"$WORK/copy.out" 2>"$WORK/copy.err"; then
+      if grep -q SECRET_MARKER_RACE_9f3a "$dest"; then
+        die "intake copied a swapped secret"
+      fi
+    elif [[ -f "$dest" ]] && grep -q SECRET_MARKER_RACE_9f3a "$dest"; then
+      die "rejected intake left a secret copy"
+    fi
+  done
+  wait "$swapper" || true
+  cp "$good" "$WORK/staging/restore.tar.gz"
+  mv -f "$WORK/staging/restore.tar.gz" "$WORK/staging/son-yorum-${SHA_A}.tar.gz"
+  chmod 755 "$WORK/staging"
+  rm -f "$dest"
+  if python3 "$ROOT/deploy/intake-archive.py" copy \
+    --staging "$WORK/staging" \
+    --name "son-yorum-${SHA_A}.tar.gz" \
+    --dest "$dest" \
+    --max-bytes 1073741824 >"$WORK/copy.out" 2>"$WORK/copy.err"; then
+    die "mode 755 staging was accepted"
+  fi
+  grep -q "mode 700" "$WORK/copy.err"
+  chmod 700 "$WORK/staging"
+  mkdir -p "$WORK/real-staging"
+  chmod 700 "$WORK/real-staging"
+  cp "$good" "$WORK/real-staging/son-yorum-${SHA_A}.tar.gz"
+  ln -s "$WORK/real-staging" "$WORK/linked-staging"
+  if python3 "$ROOT/deploy/intake-archive.py" copy \
+    --staging "$WORK/linked-staging" \
+    --name "son-yorum-${SHA_A}.tar.gz" \
+    --dest "$dest" \
+    --max-bytes 1073741824 >"$WORK/copy.out" 2>"$WORK/copy.err"; then
+    die "a symlinked staging directory was accepted"
+  fi
+  grep -q "symlink" "$WORK/copy.err"
+  rm -f "$dest"
+  if python3 "$ROOT/deploy/intake-archive.py" copy \
+    --staging "$WORK/staging" \
+    --name "son-yorum-${SHA_A}.tar.gz" \
+    --dest "$dest" \
+    --max-bytes 8 >"$WORK/copy.out" 2>"$WORK/copy.err"; then
+    die "a tiny byte limit was accepted"
+  fi
+  grep -q "size bound" "$WORK/copy.err"
+  [[ ! -f "$dest" ]]
+  if [[ "$(id -u)" -eq 0 ]] && id nobody >/dev/null 2>&1; then
+    cp "$good" "$WORK/staging/son-yorum-${SHA_A}.tar.gz"
+    chown nobody "$WORK/staging/son-yorum-${SHA_A}.tar.gz"
+    if python3 "$ROOT/deploy/intake-archive.py" copy \
+      --staging "$WORK/staging" \
+      --name "son-yorum-${SHA_A}.tar.gz" \
+      --dest "$dest" \
+      --max-bytes 1073741824 >"$WORK/copy.out" 2>"$WORK/copy.err"; then
+      die "cross-owner staging file was accepted"
+    fi
+    grep -q "unexpected ownership" "$WORK/copy.err"
+    chown root "$WORK/staging/son-yorum-${SHA_A}.tar.gz" || true
+  fi
+}
+
+test_sidecar_symlinks_are_not_read() {
+  new_work
+  install_entry_docker
+  write_archive
+  printf 'SECRET_SIDECAR_MARKER\n' >"$WORK/hidden-sidecar"
+  ln -s "$WORK/hidden-sidecar" "$WORK/staging/son-yorum-${SHA_A}.tar.gz.sha256"
+  ln -s "$WORK/hidden-sidecar" "$WORK/staging/release-meta.json"
+  run_entry "$SHA_A" "$ARCHIVE_SUM" "$ARCHIVE_IMAGE_ID"
+  [[ "$(cat "$WORK/hidden-sidecar")" == "SECRET_SIDECAR_MARKER" ]]
+  if grep -q SECRET_SIDECAR_MARKER "$WORK/out" "$WORK/err"; then
+    die "a staging sidecar was read"
+  fi
+}
+
+test_identity_conflict_and_retry() {
+  new_work
+  install_entry_docker
+  write_archive amd64 legacy salt-one
+  local first="$ARCHIVE_IMAGE_ID"
+  cat >"$WORK/deploy.sh" <<EOF
+#!/usr/bin/env bash
+set -euo pipefail
+if [[ ! -s "$WORK/state/image-ids/${SHA_A}" ]]; then
+  echo "image identity was not persisted before production mutation" >&2
+  exit 1
+fi
+echo "deploy failed after identity persistence" >&2
+exit 1
+EOF
+  chmod 755 "$WORK/deploy.sh"
+  export EXPECTED_SHA="$SHA_A"
+  export FAKE_IMAGE_ID="$first"
+  run_fail "$ROOT/deploy/production-entry.sh" "$SHA_A" "$ARCHIVE_SUM" "$first" >/dev/null
+  [[ "$(tr -d '\n' <"$WORK/state/image-ids/${SHA_A}")" == "$first" ]]
+  [[ ! -e "$WORK/rollback-receipt" ]]
+  rm -f "$FAKE_DIR/loaded"
+  : >"$DOCKER_LOG"
+  write_archive amd64 legacy salt-two
+  [[ "$ARCHIVE_IMAGE_ID" != "$first" ]]
+  export FAKE_IMAGE_ID="$ARCHIVE_IMAGE_ID"
+  run_fail "$ROOT/deploy/production-entry.sh" "$SHA_A" "$ARCHIVE_SUM" "$ARCHIVE_IMAGE_ID" >/dev/null
+  grep -q "existing image id" "$WORK/err"
+  [[ "$(tr -d '\n' <"$WORK/state/image-ids/${SHA_A}")" == "$first" ]]
+  [[ ! -f "$FAKE_DIR/loaded" ]]
+  install_entry_docker
+  write_archive amd64 legacy salt-one
+  [[ "$ARCHIVE_IMAGE_ID" == "$first" ]]
+  run_entry "$SHA_A" "$ARCHIVE_SUM" "$ARCHIVE_IMAGE_ID"
+  [[ "$(tr -d '\n' <"$WORK/state/image-ids/${SHA_A}")" == "$first" ]]
+}
+
+test_identity_symlink_and_local_tag() {
+  new_work
+  install_entry_docker
+  write_archive
+  mkdir -p "$WORK/state/image-ids"
+  chmod 700 "$WORK/state/image-ids"
+  printf 'original-identity\n' >"$WORK/secret-id"
+  ln -s "$WORK/secret-id" "$WORK/state/image-ids/${SHA_A}"
+  export EXPECTED_SHA="$SHA_A"
+  export FAKE_IMAGE_ID="$ARCHIVE_IMAGE_ID"
+  run_fail "$ROOT/deploy/production-entry.sh" "$SHA_A" "$ARCHIVE_SUM" "$ARCHIVE_IMAGE_ID" >/dev/null
+  grep -q "symlinked image id" "$WORK/err"
+  [[ "$(cat "$WORK/secret-id")" == "original-identity" ]]
+  [[ ! -f "$FAKE_DIR/loaded" ]]
+  rm -f "$WORK/state/image-ids/${SHA_A}"
+  export FAKE_PRELOAD_ID="$IMAGE_B"
+  run_fail "$ROOT/deploy/production-entry.sh" "$SHA_A" "$ARCHIVE_SUM" "$ARCHIVE_IMAGE_ID" >/dev/null
+  grep -q "local tag" "$WORK/err"
+  [[ ! -f "$FAKE_DIR/loaded" ]]
+  [[ ! -e "$WORK/state/image-ids/${SHA_A}" ]]
+}
+
+test_postgres_restored_when_load_fails() {
+  new_work
+  install_entry_docker
+  write_archive
+  export EXPECTED_SHA="$SHA_A"
+  export FAKE_IMAGE_ID="$ARCHIVE_IMAGE_ID"
+  FAKE_POSTGRES_ID="sha256:$(printf 'a%.0s' {1..64})"
+  FAKE_POSTGRES_MOVED_ID="sha256:$(printf 'b%.0s' {1..64})"
+  export FAKE_POSTGRES_ID FAKE_POSTGRES_MOVED_ID
+  export FAKE_MOVE_POSTGRES=1
+  export FAKE_LOAD_FAIL=1
+  run_fail "$ROOT/deploy/production-entry.sh" "$SHA_A" "$ARCHIVE_SUM" "$ARCHIVE_IMAGE_ID" >/dev/null
+  grep -q "docker load failed." "$WORK/err"
+  grep -F -q "tag ${FAKE_POSTGRES_ID} postgres:17-alpine" "$DOCKER_LOG"
+  assert_no_receipt
+  [[ ! -e "$WORK/rollback-receipt" ]]
+}
+
+test_recovery_holds_the_deployment_lock() {
+  new_work
+  install_entry_docker
+  write_archive
+  export EXPECTED_SHA="$SHA_A"
+  export FAKE_IMAGE_ID="$ARCHIVE_IMAGE_ID"
+  export SON_YORUM_TEST_PROBES=1
+  printf 'nope\n' >"$WORK/probe-health"
+  printf '%s\n' '{"release":"nope"}' >"$WORK/probe-release"
+  printf 'nope\n' >"$WORK/probe-socket"
+  run_fail "$ROOT/deploy/production-entry.sh" "$SHA_A" "$ARCHIVE_SUM" "$ARCHIVE_IMAGE_ID" >/dev/null
+  grep -q "DEPLOYMENT_FAILED_RECOVERY_OK" "$WORK/err"
+  [[ "$(cat "$WORK/rollback-receipt")" == "rollback" ]]
+  [[ -s "$WORK/state/image-ids/${SHA_A}" ]]
+  cat >"$WORK/rollback.sh" <<'EOF'
+#!/usr/bin/env bash
+exit 1
+EOF
+  chmod 755 "$WORK/rollback.sh"
+  rm -f "$WORK/rollback-receipt"
+  # Intake removes the processed staging archive; rebuild the same image id.
+  write_archive
+  export FAKE_IMAGE_ID="$ARCHIVE_IMAGE_ID"
+  rm -f "$FAKE_DIR/loaded"
+  : >"$DOCKER_LOG"
+  run_fail "$ROOT/deploy/production-entry.sh" "$SHA_A" "$ARCHIVE_SUM" "$ARCHIVE_IMAGE_ID" >/dev/null
   grep -q "ROLLBACK_FAILED" "$WORK/err"
+}
+
+test_group_writable_script_rejected() {
+  new_work
+  install_entry_docker
+  write_archive
+  chmod 776 "$WORK/deploy.sh"
+  run_fail "$ROOT/deploy/production-entry.sh" "$SHA_A" "$ARCHIVE_SUM" "$ARCHIVE_IMAGE_ID" >/dev/null
+  grep -q "must not be writable by group or others" "$WORK/err"
+  assert_no_receipt
+}
+
+test_staging_cleanup_and_retention() {
+  new_work
+  install_entry_docker
+  write_archive
+  local sha_c=""
+  local sha_d=""
+  sha_c="$(printf 'c%.0s' {1..40})"
+  sha_d="$(printf 'd%.0s' {1..40})"
+  cp "$WORK/staging/son-yorum-${SHA_A}.tar.gz" "$WORK/staging/son-yorum-${SHA_B}.tar.gz"
+  touch -d '5 days ago' "$WORK/staging/son-yorum-${SHA_B}.tar.gz"
+  printf 'recent\n' >"$WORK/staging/son-yorum-${sha_c}.tar.gz"
+  printf 'notes\n' >"$WORK/staging/notes.txt"
+  printf 'SECRET_CLEANUP_MARKER\n' >"$WORK/cleanup-secret"
+  ln -s "$WORK/cleanup-secret" "$WORK/staging/son-yorum-${sha_d}.tar.gz.sha256"
+  run_entry "$SHA_A" "$ARCHIVE_SUM" "$ARCHIVE_IMAGE_ID"
+  [[ ! -e "$WORK/staging/son-yorum-${SHA_B}.tar.gz" ]]
+  [[ ! -e "$WORK/staging/son-yorum-${sha_d}.tar.gz.sha256" ]]
+  [[ "$(cat "$WORK/cleanup-secret")" == "SECRET_CLEANUP_MARKER" ]]
+  [[ "$(cat "$WORK/staging/notes.txt")" == "notes" ]]
+  [[ -f "$WORK/staging/son-yorum-${sha_c}.tar.gz" ]]
+  [[ ! -e "$WORK/staging/son-yorum-${SHA_A}.tar.gz" ]]
+  if grep -R -n "system prune" "$ROOT/deploy" --exclude-dir=test >/dev/null; then
+    die "a deploy script prunes Docker"
+  fi
+  grep -q 'retention-days: 3' "$ROOT/.github/workflows/production.yml"
+  grep -q 'retention-days: 1' "$ROOT/.github/workflows/export-image.yml"
+  grep -q '/usr/local/sbin/son-yorum-deploy' "$ROOT/deploy/son-yorum-deploy.sudoers.example"
+  if grep -E '^[[:space:]]*[^#].*son-yorum-rollback' "$ROOT/deploy/son-yorum-deploy.sudoers.example"; then
+    die "the CI sudoers example still authorizes rollback"
+  fi
+}
+
+test_smoke_missing_probe() {
+  new_work
+  install_smoke_curl
+  printf '%s\n' '{"status":"ok"}' >"$WORK/real-health"
+  ln -s "$WORK/real-health" "$WORK/local-health"
+  : >"$WORK/local-release"
+  : >"$WORK/local-socket"
+  export FAKE_PUBLIC=ok SMOKE_ATTEMPTS=1 SMOKE_INTERVAL_SECONDS=0
+  local status=0
+  set +e
+  smoke_args >"$WORK/out" 2>"$WORK/err"
+  status=$?
+  set -e
+  [[ "$status" -eq 3 ]]
+  grep -q '^CLASS=missing-probe$' "$WORK/out"
+}
+
+test_remote_missing_probe_and_upload_failure() {
+  new_work
+  install_gcloud
+  install_smoke_curl
+  write_remote_artifact
+  export PATH="$WORK/bin:/usr/bin:/bin"
+  remote_env
+  export FAKE_PROBE_TRANSPORT=1
+  local status=0
+  set +e
+  "$ROOT/deploy/ci/remote-deploy.sh" >"$WORK/out" 2>"$WORK/err"
+  status=$?
+  set -e
+  [[ "$status" -eq 0 ]]
+  grep -q "not treated as an application failure" "$WORK/err"
+  if grep -q "son-yorum-rollback" "$GCLOUD_LOG"; then
+    die "a missing probe rolled production back"
+  fi
+  : >"$GCLOUD_LOG"
+  unset FAKE_PROBE_TRANSPORT
+  export FAKE_SCP_FAIL=1
+  set +e
+  "$ROOT/deploy/ci/remote-deploy.sh" >"$WORK/out" 2>"$WORK/err"
+  status=$?
+  set -e
+  [[ "$status" -eq 3 ]]
+  grep -q "uploading the archive" "$WORK/err"
+  if grep -q "son-yorum-rollback" "$GCLOUD_LOG"; then
+    die "an upload failure rolled production back"
+  fi
 }
 
 test_remote_corrupt_artifact() {
@@ -737,10 +1329,12 @@ test_remote_corrupt_artifact() {
   [[ ! -s "$GCLOUD_LOG" ]]
 }
 
-if ! command -v flock >/dev/null 2>&1; then
-  echo "flock is required" >&2
-  exit 1
-fi
+for required_cmd in flock python3 sha256sum timeout gzip; do
+  if ! command -v "$required_cmd" >/dev/null 2>&1; then
+    echo "${required_cmd} is required" >&2
+    exit 1
+  fi
+done
 
 run_test "entrypoint success" test_entry_success
 run_test "missing archive" test_missing_archive
@@ -765,6 +1359,20 @@ run_test "smoke confirmed local failure" test_smoke_confirmed_local_failure
 run_test "remote deploy stays closed" test_remote_refuses_without_authorization
 run_test "remote deploy success and smoke classes" test_remote_success_and_failures
 run_test "remote corrupt artifact" test_remote_corrupt_artifact
+run_test "socket probe is one argument" test_socket_url_is_one_remote_argument
+run_test "archive rejection and layouts" test_archive_rejections_and_real_layouts
+run_test "intake fifo does not block" test_intake_fifo_does_not_block
+run_test "integration strict not-run fails" test_integration_strict_not_run_fails
+run_test "intake race mode and owner" test_intake_race_mode_and_owner
+run_test "sidecar symlinks are not read" test_sidecar_symlinks_are_not_read
+run_test "identity conflict and retry" test_identity_conflict_and_retry
+run_test "identity symlink and local tag" test_identity_symlink_and_local_tag
+run_test "postgres restored after failed load" test_postgres_restored_when_load_fails
+run_test "recovery holds the deployment lock" test_recovery_holds_the_deployment_lock
+run_test "group writable script rejected" test_group_writable_script_rejected
+run_test "staging cleanup and retention" test_staging_cleanup_and_retention
+run_test "smoke missing probe" test_smoke_missing_probe
+run_test "remote missing probe and upload failure" test_remote_missing_probe_and_upload_failure
 
 printf 'Passed %s, failed %s\n' "$passed" "$failed"
 [[ "$failed" == 0 ]]

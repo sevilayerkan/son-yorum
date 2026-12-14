@@ -46,6 +46,7 @@ if [[ -L "$ENTRY_LIB" || ! -f "$ENTRY_LIB" ]]; then
 fi
 # shellcheck disable=SC1090
 source "$ENTRY_LIB"
+assert_trusted_script "$ENTRY_LIB"
 
 if [[ -L "$AUTH_FILE" || ! -f "$AUTH_FILE" ]]; then
   echo "Deploy authorization is not installed." >&2
@@ -58,10 +59,7 @@ if [[ "$auth_marker" != "installed" ]]; then
   exit 1
 fi
 
-if [[ -L "$ROLLBACK_SCRIPT" || ! -x "$ROLLBACK_SCRIPT" ]]; then
-  echo "Refusing to execute ${ROLLBACK_SCRIPT}." >&2
-  exit 1
-fi
+assert_trusted_script "$ROLLBACK_SCRIPT" executable
 
 if [[ "$installed" == 1 ]]; then
   exec /usr/bin/env -i \

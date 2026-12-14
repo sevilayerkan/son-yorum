@@ -546,3 +546,65 @@ assert_single_host_address() {
   echo "Refusing an unrecognized peer address." >&2
   return 1
 }
+
+# Installed entrypoints set installed=1. The same rules apply to every trusted
+# script: not a symlink, not writable by group or others, and on the installed
+# path owned by root together with its parent directories.
+assert_trusted_script() {
+  local file="$1"
+  local executable="${2:-}"
+  local mode=""
+  local owner=""
+  local dir=""
+  local hops=0
+  if [[ -L "$file" || ! -f "$file" ]]; then
+    echo "Refusing to execute ${file}." >&2
+    exit 1
+  fi
+  if [[ "$executable" == "executable" && ! -x "$file" ]]; then
+    echo "Refusing to execute ${file}." >&2
+    exit 1
+  fi
+  if [[ "${installed:-0}" != 1 ]]; then
+    # Fixture files under the test root must still refuse group/other writes.
+    # Repository files may appear mode 777 on some bind mounts; production
+    # install checks below still apply when installed=1.
+    if [[ -n "${SON_YORUM_TEST_ROOT:-}" && "$file" == "${SON_YORUM_TEST_ROOT}/"* ]]; then
+      mode="$(stat -c '%a' "$file")"
+      if (( (8#$mode & 022) != 0 )); then
+        echo "${file} must not be writable by group or others." >&2
+        exit 1
+      fi
+    fi
+    return 0
+  fi
+  mode="$(stat -c '%a' "$file")"
+  if (( (8#$mode & 022) != 0 )); then
+    echo "${file} must not be writable by group or others." >&2
+    exit 1
+  fi
+  owner="$(stat -c '%u' "$file")"
+  if [[ "$(id -u)" == 0 && "$owner" != 0 ]]; then
+    echo "${file} must be owned by root." >&2
+    exit 1
+  fi
+  dir="$(dirname "$file")"
+  while [[ "$dir" != "/" && "$hops" -lt 4 ]]; do
+    if [[ -L "$dir" || ! -d "$dir" ]]; then
+      echo "Refusing directory ${dir}." >&2
+      exit 1
+    fi
+    mode="$(stat -c '%a' "$dir")"
+    owner="$(stat -c '%u' "$dir")"
+    if [[ "$(id -u)" == 0 && "$owner" != 0 ]]; then
+      echo "${dir} must be owned by root." >&2
+      exit 1
+    fi
+    if (( (8#$mode & 022) != 0 )); then
+      echo "${dir} must not be writable by group or others." >&2
+      exit 1
+    fi
+    dir="$(dirname "$dir")"
+    hops=$((hops + 1))
+  done
+}

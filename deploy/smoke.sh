@@ -3,8 +3,9 @@
 # Local results are files so the runner can pass VM loopback output without
 # treating a public timeout as an application failure.
 # Exit 0: application checks passed. An unrelated-site failure stays exit 0.
-# Exit 1: the local application failed.
+# Exit 1: a local probe file was present and showed an application failure.
 # Exit 2: public checks failed and the local application was healthy.
+# Exit 3: a local probe file was missing or empty. That is not an application failure.
 set -euo pipefail
 
 usage() {
@@ -123,17 +124,29 @@ socket_ok() {
   [[ "$body" == 0\{* && "$body" == *'"sid"'* ]]
 }
 
-local_health="fail"
-local_release="mismatch"
-local_socket="fail"
-if [[ -f "$local_health_file" && ! -L "$local_health_file" ]] && grep -q '"status":"ok"' "$local_health_file"; then
-  local_health="ok"
+local_health="missing"
+local_release="missing"
+local_socket="missing"
+if [[ -s "$local_health_file" && ! -L "$local_health_file" ]]; then
+  if grep -q '"status":"ok"' "$local_health_file"; then
+    local_health="ok"
+  else
+    local_health="fail"
+  fi
 fi
-if got="$(release_of "$local_release_file")" && [[ "$got" == "$expected" ]]; then
-  local_release="ok"
+if [[ -s "$local_release_file" && ! -L "$local_release_file" ]]; then
+  if got="$(release_of "$local_release_file")" && [[ "$got" == "$expected" ]]; then
+    local_release="ok"
+  else
+    local_release="mismatch"
+  fi
 fi
-if socket_ok "$local_socket_file"; then
-  local_socket="ok"
+if [[ -s "$local_socket_file" && ! -L "$local_socket_file" ]]; then
+  if socket_ok "$local_socket_file"; then
+    local_socket="ok"
+  else
+    local_socket="fail"
+  fi
 fi
 
 fetch_class() {
@@ -220,7 +233,9 @@ if [[ "$unrelated_fetch" == "ok" ]]; then
 fi
 
 class="ok"
-if [[ "$local_health" != "ok" || "$local_release" != "ok" || "$local_socket" != "ok" ]]; then
+if [[ "$local_health" == "missing" || "$local_release" == "missing" || "$local_socket" == "missing" ]]; then
+  class="missing-probe"
+elif [[ "$local_health" != "ok" || "$local_release" != "ok" || "$local_socket" != "ok" ]]; then
   class="confirmed-application-failure"
 elif [[ "$public_health_result" != "ok" || "$public_frontend_result" != "ok" || "$public_release_result" != "ok" || "$public_socket_result" != "ok" ]]; then
   class="external-connectivity"
@@ -241,6 +256,7 @@ printf 'CLASS=%s\n' "$class"
 case "$class" in
   ok | unrelated-site-unavailable) exit 0 ;;
   external-connectivity) exit 2 ;;
+  missing-probe) exit 3 ;;
   confirmed-application-failure) exit 1 ;;
   *) exit 1 ;;
 esac
