@@ -1,8 +1,8 @@
 name: CI
 
+# Pull requests run this workflow directly. A push to main runs it once through
+# production.yml, so the same commit is not tested twice.
 on:
-  push:
-    branches: [main]
   pull_request:
   workflow_call:
 
@@ -33,9 +33,10 @@ jobs:
       - name: Check deploy scripts
         run: |
           command -v shellcheck >/dev/null
-          shellcheck deploy/lib.sh deploy/common.sh deploy/deploy.sh deploy/rollback.sh deploy/compose.sh deploy/publish-frontend.sh deploy/backup.sh deploy/restore.sh deploy/measure-proxy-peer.sh deploy/test/deploy-mode.test.sh
-          bash -n deploy/lib.sh deploy/common.sh deploy/deploy.sh deploy/rollback.sh deploy/compose.sh deploy/publish-frontend.sh deploy/backup.sh deploy/restore.sh deploy/measure-proxy-peer.sh
+          shellcheck deploy/lib.sh deploy/common.sh deploy/deploy.sh deploy/rollback.sh deploy/compose.sh deploy/publish-frontend.sh deploy/backup.sh deploy/restore.sh deploy/measure-proxy-peer.sh deploy/production-entry.sh deploy/production-rollback.sh deploy/smoke.sh deploy/ci/assert-production-source.sh deploy/ci/push-immutable-tag.sh deploy/ci/remote-deploy.sh deploy/test/deploy-mode.test.sh deploy/test/production-cd.test.sh
+          bash -n deploy/lib.sh deploy/common.sh deploy/deploy.sh deploy/rollback.sh deploy/compose.sh deploy/publish-frontend.sh deploy/backup.sh deploy/restore.sh deploy/measure-proxy-peer.sh deploy/production-entry.sh deploy/production-rollback.sh deploy/smoke.sh deploy/ci/assert-production-source.sh deploy/ci/push-immutable-tag.sh deploy/ci/remote-deploy.sh
           bash deploy/test/deploy-mode.test.sh
+          bash deploy/test/production-cd.test.sh
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:

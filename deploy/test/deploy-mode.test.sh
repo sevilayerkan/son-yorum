@@ -54,6 +54,24 @@ install_binaries() {
   cat >"${BIN}/mv" <<EOF
 #!/usr/bin/env bash
 printf '%s\n' "\$*" >> "\${MV_LOG:?}"
+if [[ "\${FAIL_ACTIVATE_MV:-}" == "1" && "\$*" == *"-Tf"* ]]; then
+  echo "mv activation refused" >&2
+  exit 1
+fi
+if [[ "\${FAIL_RELEASE_STATE_MV:-}" == "1" ]]; then
+  for arg in "\$@"; do
+    if [[ "\$arg" == */release-state ]]; then
+      count_file="\${FAKE_DIR:?}/release-state-mv-count"
+      count="\$(cat "\$count_file" 2>/dev/null || echo 0)"
+      count=\$((count + 1))
+      printf '%s\n' "\$count" > "\$count_file"
+      if [[ "\$count" == "1" ]]; then
+        echo "mv release-state refused" >&2
+        exit 1
+      fi
+    fi
+  done
+fi
 exec ${real_mv} "\$@"
 EOF
   cat >"${BIN}/ln" <<EOF
@@ -66,6 +84,15 @@ EOF
 printf '%s\n' "$*" >> "${CURL_LOG:?}"
 if [[ "${FAKE_HEALTH_BODY:-ok}" == "fail" ]]; then
   exit 1
+fi
+if [[ -n "${FAKE_HEALTH_FAILS:-}" ]]; then
+  hits_file="${FAKE_DIR:?}/health-hits"
+  hits="$(cat "$hits_file" 2>/dev/null || echo 0)"
+  hits=$((hits + 1))
+  printf '%s\n' "$hits" >"$hits_file"
+  if [[ "$hits" -le "${FAKE_HEALTH_FAILS}" ]]; then
+    exit 1
+  fi
 fi
 printf '%s\n' '{"status":"ok"}'
 EOF
@@ -184,6 +211,14 @@ case "${1:-}" in
     fi
     joined="$*"
     if [[ "$joined" == *" pg_dump "* ]]; then
+      if [[ "${FAKE_DUMP_FAIL:-}" == "1" ]]; then
+        echo "pg_dump failed" >&2
+        exit 1
+      fi
+      if [[ -n "${FAKE_DUMP_BODY:-}" ]]; then
+        printf '%s' "${FAKE_DUMP_BODY}"
+        exit 0
+      fi
       printf 'PGDMPfake'
       exit 0
     fi
@@ -213,6 +248,9 @@ case "${1:-}" in
       count=$((count + 1))
       printf '%s\n' "$count" > "$count_file"
       if [[ "$count" == "1" && "${FAKE_APP_UP_FAIL:-}" == "1" ]]; then
+        exit 1
+      fi
+      if [[ -n "${FAKE_APP_UP_FAIL_ON:-}" && "$count" == "${FAKE_APP_UP_FAIL_ON}" ]]; then
         exit 1
       fi
       printf '%s\n' "${SON_YORUM_ACTIVE_IMAGE:-}" > "${FAKE_DIR}/running-image"
@@ -283,10 +321,13 @@ setup_tree() {
   export HEALTH_ATTEMPTS=2 HEALTH_INTERVAL_SECONDS=0
   export POSTGRES_READY_ATTEMPTS=3 POSTGRES_READY_INTERVAL_SECONDS=0
   export FAKE_REJECT_PULL=1 FAKE_REPO_DIGEST="" FAKE_RELEASE_OVERRIDE=""
-  export FAKE_RUNNING_RELEASE="" FAKE_APP_UP_FAIL="" FAKE_HEALTH_BODY=""
+  export FAKE_RUNNING_RELEASE="" FAKE_APP_UP_FAIL="" FAKE_APP_UP_FAIL_ON="" FAKE_HEALTH_BODY=""
+  export FAKE_HEALTH_FAILS="" FAKE_DUMP_FAIL="" FAKE_DUMP_BODY=""
+  export FAIL_ACTIVATE_MV="" FAIL_RELEASE_STATE_MV=""
   export FAKE_CURL_FAIL="" FAKE_CURL_BODY="" FAKE_DIAGNOSTIC_FAIL="" FAKE_PROD_NETWORK=""
   export SON_YORUM_ALLOW_LOCAL=""
   unset SON_YORUM_IMAGE SON_YORUM_ACTIVE_IMAGE SON_YORUM_PULL_POLICY LEGACY_DEPLOY_MODE || true
+  unset SON_YORUM_DEPLOY_LOCK_HELD || true
   install_binaries
   write_env "$mode" "son-yorum:sha-${SHA_C}"
   export PATH="${BIN}:${ORIG_PATH}"
@@ -479,6 +520,8 @@ test_offline_deploy() {
   stop_line="${stop_line%%$'\n'*}"
   [[ "$dump_line" -lt "$stop_line" ]]
   grep -q -- '-Tf' "$MV_LOG"
+  grep -q -- '--connect-timeout' "$CURL_LOG"
+  grep -q -- '--max-time' "$CURL_LOG"
 }
 
 test_offline_digest() {
@@ -1069,6 +1112,150 @@ test_legacy_release_state() {
   [[ -z "$previous_mode" ]]
 }
 
+test_backup_archive_rejects_corrupt() {
+  local dump=""
+  # shellcheck disable=SC1091
+  source "$ROOT/deploy/lib.sh"
+  dump="${TMPDIR:-/tmp}/son-yorum-backup-$$.dump"
+  printf 'PGDMP' >"$dump"
+  assert_backup_archive "$dump"
+  printf 'XXXX' >"$dump"
+  if (assert_backup_archive "$dump"); then
+    rm -f -- "$dump"
+    die "corrupt backup was accepted"
+  fi
+  printf 'PG' >"$dump"
+  if (assert_backup_archive "$dump"); then
+    rm -f -- "$dump"
+    die "short backup was accepted"
+  fi
+  rm -f -- "$dump"
+  if (assert_backup_archive "${dump}-missing"); then
+    die "missing backup was accepted"
+  fi
+}
+
+test_backup_failure_before_stop() {
+  setup_tree offline
+  set_images "postgres:17-alpine" "$IMG_A" "$IMG_B"
+  seed_release "$SHA_A" "$IMG_A"
+  export FAKE_DUMP_FAIL=1
+  run_deploy_fail "$IMG_B"
+  if grep -q ' stop ' "$DOCKER_LOG"; then
+    die "application was stopped after a backup failure"
+  fi
+  grep -q "pg_dump failed" "$WORK/deploy.out"
+  [[ "$(readlink -f "$WEB_ROOT/current")" == "$(readlink -f "$WEB_ROOT/releases/${SHA_A}")" ]]
+}
+
+test_corrupt_backup_before_stop() {
+  setup_tree offline
+  set_images "postgres:17-alpine" "$IMG_A" "$IMG_B"
+  seed_release "$SHA_A" "$IMG_A"
+  export FAKE_DUMP_BODY=NOT_A_DUMP
+  run_deploy_fail "$IMG_B"
+  if grep -q ' stop ' "$DOCKER_LOG"; then
+    die "application was stopped after a corrupt backup"
+  fi
+  grep -q "custom-format archive" "$WORK/deploy.out"
+}
+
+test_recovery_after_health_failure() {
+  setup_tree offline
+  set_images "postgres:17-alpine" "$IMG_A" "$IMG_B"
+  seed_release "$SHA_A" "$IMG_A"
+  cp "$STATE_DIR/release-state" "$WORK/state.before"
+  export FAKE_HEALTH_FAILS=2
+  run_deploy_fail "$IMG_B"
+  assert_no_pull
+  cmp "$STATE_DIR/release-state" "$WORK/state.before"
+  [[ -d "$WEB_ROOT/releases/${SHA_A}" ]]
+  [[ -d "$WEB_ROOT/releases/${SHA_B}" ]]
+  [[ "$(readlink -f "$WEB_ROOT/current")" == "$(readlink -f "$WEB_ROOT/releases/${SHA_A}")" ]]
+  grep -q "Health check failed" "$WORK/deploy.out"
+  grep -q "DEPLOYMENT_FAILED_RECOVERY_OK" "$WORK/deploy.out"
+  grep -q "Database migrations are not reversed." "$WORK/deploy.out"
+  if grep -q "ROLLBACK_FAILED" "$WORK/deploy.out"; then
+    die "successful recovery was reported as a failed rollback"
+  fi
+  # shellcheck disable=SC1090,SC1091
+  source "$STATE_DIR/release-state"
+  [[ "$current_image" == "$IMG_A" ]]
+  [[ "$current_release" == "$SHA_A" ]]
+}
+
+test_failed_rollback() {
+  setup_tree offline
+  set_images "postgres:17-alpine" "$IMG_A" "$IMG_B"
+  seed_release "$SHA_A" "$IMG_A"
+  cp "$STATE_DIR/release-state" "$WORK/state.before"
+  export FAKE_HEALTH_BODY=fail
+  export FAKE_APP_UP_FAIL_ON=2
+  run_deploy_fail "$IMG_B"
+  grep -q "ROLLBACK_FAILED" "$WORK/deploy.out"
+  if grep -q "DEPLOYMENT_FAILED_RECOVERY_OK" "$WORK/deploy.out"; then
+    die "failed rollback was reported as recovery"
+  fi
+  cmp "$STATE_DIR/release-state" "$WORK/state.before"
+  [[ "$(readlink -f "$WEB_ROOT/current")" == "$(readlink -f "$WEB_ROOT/releases/${SHA_A}")" ]]
+}
+
+test_release_state_write_failure() {
+  setup_tree offline
+  set_images "postgres:17-alpine" "$IMG_A" "$IMG_B"
+  seed_release "$SHA_A" "$IMG_A"
+  cp "$STATE_DIR/release-state" "$WORK/state.before"
+  export FAIL_RELEASE_STATE_MV=1
+  run_deploy_fail "$IMG_B"
+  grep -q "Release-state persistence failed." "$WORK/deploy.out"
+  grep -q "DEPLOYMENT_FAILED_RECOVERY_OK" "$WORK/deploy.out"
+  cmp "$STATE_DIR/release-state" "$WORK/state.before"
+  [[ "$(readlink -f "$WEB_ROOT/current")" == "$(readlink -f "$WEB_ROOT/releases/${SHA_A}")" ]]
+  [[ -d "$WEB_ROOT/releases/${SHA_A}" ]]
+  grep -q "ENV image=${IMG_A} policy=never mode=offline" "$DOCKER_LOG"
+}
+
+test_frontend_activation_failure() {
+  setup_tree offline
+  set_images "postgres:17-alpine" "$IMG_A" "$IMG_B"
+  seed_release "$SHA_A" "$IMG_A"
+  cp "$STATE_DIR/release-state" "$WORK/state.before"
+  export FAIL_ACTIVATE_MV=1
+  run_deploy_fail "$IMG_B"
+  grep -q "Frontend activation failed." "$WORK/deploy.out"
+  grep -q "DEPLOYMENT_FAILED_RECOVERY_OK" "$WORK/deploy.out"
+  cmp "$STATE_DIR/release-state" "$WORK/state.before"
+  [[ "$(readlink -f "$WEB_ROOT/current")" == "$(readlink -f "$WEB_ROOT/releases/${SHA_A}")" ]]
+  [[ -d "$WEB_ROOT/releases/${SHA_B}" ]]
+}
+
+test_rollback_respects_lock() {
+  setup_tree offline
+  set_images "postgres:17-alpine" "$IMG_A" "$IMG_B"
+  seed_release "$SHA_B" "$IMG_B" "$IMG_A" "$SHA_A" offline offline
+  mkdir -p "$WEB_ROOT/releases/$SHA_A"
+  printf '%s\n' "{\"release\":\"${SHA_A}\"}" >"$WEB_ROOT/releases/${SHA_A}/release.json"
+  exec 8>"$STATE_DIR/deploy.lock"
+  flock -n 8
+  local status=0
+  set +e
+  timeout 10 "$ROOT/deploy/rollback.sh" >"$WORK/deploy.out" 2>&1
+  status=$?
+  set -e
+  [[ "$status" != 0 && "$status" != 124 ]]
+  grep -q "Another deployment or rollback is running." "$WORK/deploy.out"
+  [[ ! -s "$DOCKER_LOG" ]]
+}
+
+test_reentrant_lock() {
+  setup_tree offline
+  # shellcheck disable=SC1091
+  source "$ROOT/deploy/lib.sh"
+  acquire_deploy_lock
+  acquire_deploy_lock
+  [[ -e /proc/self/fd/9 ]]
+}
+
 test_backup_and_restore_use_release_state() {
   setup_tree offline
   set_images "postgres:17-alpine" "$IMG_A"
@@ -1139,6 +1326,15 @@ run_test "failed deploy uses recorded mode" test_failed_deploy_uses_recorded_mod
 run_test "mode persists across rollback" test_mode_persists_across_rollback
 run_test "stale env and compose wrapper" test_stale_env_and_compose_wrapper
 run_test "legacy release state" test_legacy_release_state
+run_test "backup archive integrity" test_backup_archive_rejects_corrupt
+run_test "backup failure before stop" test_backup_failure_before_stop
+run_test "corrupt backup before stop" test_corrupt_backup_before_stop
+run_test "recovery after health failure" test_recovery_after_health_failure
+run_test "failed rollback" test_failed_rollback
+run_test "release-state write failure" test_release_state_write_failure
+run_test "frontend activation failure" test_frontend_activation_failure
+run_test "rollback respects lock" test_rollback_respects_lock
+run_test "reentrant deploy lock" test_reentrant_lock
 run_test "backup and restore use release state" test_backup_and_restore_use_release_state
 
 printf 'Passed %s, failed %s\n' "$passed" "$failed"

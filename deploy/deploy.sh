@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Manual production deploy. Does not run from GitHub Actions.
+# Production deploy. GitHub Actions does not execute this file.
+# The installed entrypoint calls it after the image is loaded on the VM.
 # The running process is stopped before the new one starts. This is not zero-downtime.
 # Image rollback does not reverse database migrations. The pre-deploy dump is the recovery point.
 set -euo pipefail
@@ -80,14 +81,65 @@ fi
 
 dump="$("$ROOT/deploy/backup.sh")"
 echo "Pre-deploy backup: ${dump}" >&2
-if [[ ! -f "$dump" ]]; then
-  echo "Pre-deploy backup was not written." >&2
-  exit 1
+assert_backup_archive "$dump"
+echo "Pre-deploy backup passed the custom-format check." >&2
+
+previous_frontend_target=""
+if [[ -L "$WEB_ROOT/current" ]]; then
+  previous_frontend_target="$(readlink -f "$WEB_ROOT/current" || true)"
 fi
 
-restore_running_app() {
+state_snapshot="${STATE_DIR}/.release-state.pre-deploy"
+rm -f -- "$state_snapshot"
+if [[ -f "$STATE_DIR/release-state" ]]; then
+  cp -- "$STATE_DIR/release-state" "$state_snapshot"
+  chmod 600 "$state_snapshot"
+fi
+
+frontend_activated=0
+mutated=0
+deploy_handled=0
+
+restore_state_snapshot() {
+  local tmp=""
+  if [[ -f "$state_snapshot" ]]; then
+    if [[ -f "$STATE_DIR/release-state" ]] && cmp -s "$state_snapshot" "$STATE_DIR/release-state"; then
+      return 0
+    fi
+    tmp="$(mktemp "${STATE_DIR}/release-state.restore.XXXXXX")"
+    cp -- "$state_snapshot" "$tmp"
+    chmod 600 "$tmp"
+    if ! mv -f -- "$tmp" "$STATE_DIR/release-state"; then
+      rm -f -- "$tmp"
+      echo "ROLLBACK_FAILED: pre-deploy release-state could not be restored." >&2
+      return 1
+    fi
+    return 0
+  fi
+  if [[ -f "$STATE_DIR/release-state" ]]; then
+    rm -f -- "$STATE_DIR/release-state"
+  fi
+}
+
+recover_previous() {
   local mode=""
   local policy=""
+  local running=""
+  local published=""
+  if [[ "$frontend_activated" == 1 ]]; then
+    echo "Restoring the previous frontend release." >&2
+    if [[ -n "$previous_frontend_target" ]]; then
+      if ! activate_frontend_target "$previous_frontend_target"; then
+        echo "ROLLBACK_FAILED: previous frontend could not be restored." >&2
+        return 1
+      fi
+    elif [[ -L "$WEB_ROOT/current" ]]; then
+      rm -f -- "$WEB_ROOT/current"
+    fi
+  fi
+  if ! restore_state_snapshot; then
+    return 1
+  fi
   if [[ -z "$rollback_image" ]]; then
     echo "No previously running image is recorded. The database was not restored." >&2
     return 0
@@ -97,82 +149,119 @@ restore_running_app() {
     echo "The previously running release has no recorded mode. Starting it without pulling." >&2
     mode="offline"
   fi
-  policy="$(pull_policy_for_mode "$mode")"
-  echo "Starting the previously running image again. Database migrations are not reversed." >&2
-  if ! SON_YORUM_ACTIVE_IMAGE="$rollback_image" SON_YORUM_PULL_POLICY="$policy" DEPLOY_MODE="$mode" compose up -d --no-deps --force-recreate app; then
-    echo "The previously running image did not start." >&2
+  if ! policy="$(pull_policy_for_mode "$mode")"; then
+    echo "ROLLBACK_FAILED: deployment mode is not usable." >&2
     return 1
   fi
-}
-
-previous_frontend_target=""
-if [[ -L "$WEB_ROOT/current" ]]; then
-  previous_frontend_target="$(readlink -f "$WEB_ROOT/current" || true)"
-fi
-
-revert_frontend() {
-  if [[ -n "$previous_frontend_target" ]]; then
-    echo "Restoring the previous frontend release." >&2
-    activate_frontend_target "$previous_frontend_target" || true
+  echo "Starting the previously running image again. Database migrations are not reversed." >&2
+  if ! SON_YORUM_ACTIVE_IMAGE="$rollback_image" SON_YORUM_PULL_POLICY="$policy" DEPLOY_MODE="$mode" compose up -d --no-deps --force-recreate app; then
+    echo "ROLLBACK_FAILED: the previously running image did not start." >&2
+    return 1
   fi
+  if ! wait_for_local_health; then
+    echo "ROLLBACK_FAILED: restored process failed the health check." >&2
+    return 1
+  fi
+  if ! running="$(compose exec -T app cat //app/RELEASE | tr -d '\r\n')"; then
+    echo "ROLLBACK_FAILED: could not read the restored backend release." >&2
+    return 1
+  fi
+  if [[ "$running" != "$rollback_release" ]]; then
+    echo "ROLLBACK_FAILED: backend release ${running} does not match ${rollback_release}." >&2
+    return 1
+  fi
+  if ! published="$(release_id_from_json "$WEB_ROOT/current/release.json")"; then
+    echo "ROLLBACK_FAILED: restored frontend release id is unreadable." >&2
+    return 1
+  fi
+  if [[ "$published" != "$rollback_release" ]]; then
+    echo "ROLLBACK_FAILED: frontend release ${published} does not match ${rollback_release}." >&2
+    return 1
+  fi
+  if [[ -f "$state_snapshot" ]] && ! cmp -s "$state_snapshot" "$STATE_DIR/release-state"; then
+    echo "ROLLBACK_FAILED: release-state does not match the pre-deploy snapshot." >&2
+    return 1
+  fi
+  return 0
 }
+
+fail_deploy() {
+  local reason="$1"
+  trap - ERR
+  deploy_handled=1
+  echo "$reason" >&2
+  if [[ "$mutated" != 1 ]]; then
+    exit 1
+  fi
+  echo "Database migrations are not reversed." >&2
+  if recover_previous; then
+    if [[ -n "$rollback_image" ]]; then
+      echo "DEPLOYMENT_FAILED_RECOVERY_OK. The candidate was not deployed. Exit status is non-zero." >&2
+    fi
+    exit 1
+  fi
+  echo "ROLLBACK_FAILED. The previous release was not restored. The database was not restored." >&2
+  exit 1
+}
+
+on_unexpected_deploy_error() {
+  local status=$?
+  trap - ERR
+  if [[ "$deploy_handled" == 1 ]]; then
+    exit "$status"
+  fi
+  deploy_handled=1
+  if [[ "$mutated" != 1 ]]; then
+    exit "$status"
+  fi
+  echo "Unexpected failure after the application was changed (status ${status})." >&2
+  echo "Database migrations are not reversed." >&2
+  if recover_previous; then
+    if [[ -n "$rollback_image" ]]; then
+      echo "DEPLOYMENT_FAILED_RECOVERY_OK. The candidate was not deployed. Exit status is non-zero." >&2
+    fi
+    exit 1
+  fi
+  echo "ROLLBACK_FAILED. The previous release was not restored. The database was not restored." >&2
+  exit 1
+}
+
+trap on_unexpected_deploy_error ERR
+mutated=1
 
 compose stop --timeout 30 app || true
 if ! compose up -d --no-deps --force-recreate app; then
-  echo "The new process did not start. Database migrations are not reversed." >&2
-  restore_running_app || true
-  exit 1
+  fail_deploy "The new process did not start."
 fi
 
-healthy=0
-health_attempts="${HEALTH_ATTEMPTS:-30}"
-health_interval="${HEALTH_INTERVAL_SECONDS:-2}"
-body=""
-for _ in $(seq 1 "$health_attempts"); do
-  body="$(curl -fsS "http://127.0.0.1:${APP_PORT:-3001}/health" 2>/dev/null || true)"
-  if [[ "$body" == *'"status":"ok"'* ]]; then
-    healthy=1
-    break
-  fi
-  sleep "$health_interval"
-done
-if [[ "$healthy" != 1 ]]; then
-  echo "Health check failed. Database migrations are not reversed." >&2
-  restore_running_app || true
-  exit 1
+if ! wait_for_local_health; then
+  fail_deploy "Health check failed."
 fi
 
-running="$(compose exec -T app cat //app/RELEASE | tr -d '\r\n')"
+running=""
+if ! running="$(compose exec -T app cat //app/RELEASE | tr -d '\r\n')"; then
+  fail_deploy "Could not read the running container release."
+fi
 if [[ "$running" != "$web_id" ]]; then
-  echo "Running container release does not match the candidate release." >&2
-  restore_running_app || true
-  exit 1
+  fail_deploy "Running container release does not match the candidate release."
 fi
 
 if ! activate_frontend_target "$WEB_ROOT/releases/$web_id"; then
-  echo "Frontend activation failed. Database migrations are not reversed." >&2
-  restore_running_app || true
-  exit 1
+  fail_deploy "Frontend activation failed."
 fi
+frontend_activated=1
 
-published="$(release_id_from_json "$WEB_ROOT/current/release.json")"
+published=""
+if ! published="$(release_id_from_json "$WEB_ROOT/current/release.json")"; then
+  fail_deploy "Deployed frontend release id is unreadable."
+fi
 if [[ "$published" != "$web_id" ]]; then
-  echo "Deployed frontend and backend release ids differ." >&2
-  if [[ -n "$previous_frontend_target" ]]; then
-    revert_frontend
-  elif [[ -L "$WEB_ROOT/current" ]]; then
-    rm -f "$WEB_ROOT/current"
-  fi
-  restore_running_app || true
-  exit 1
+  fail_deploy "Deployed frontend and backend release ids differ."
 fi
 
 if [[ "${SKIP_NGINX_RELOAD:-}" != "1" ]]; then
   if ! nginx -t || ! systemctl reload nginx; then
-    echo "Nginx reload failed. Restoring the previous release. Database migrations are not reversed." >&2
-    revert_frontend
-    restore_running_app || true
-    exit 1
+    fail_deploy "Nginx reload failed. Restoring the previous release."
   fi
 fi
 
@@ -184,6 +273,18 @@ if [[ "$rollback_image" == "$image" && "$rollback_release" == "$web_id" && "$rol
   new_previous_release="$kept_previous_release"
   new_previous_mode="$kept_previous_mode"
 fi
-write_release_state "$image" "$web_id" "$DEPLOY_MODE" "$new_previous_image" "$new_previous_release" "$new_previous_mode"
+if ! write_release_state "$image" "$web_id" "$DEPLOY_MODE" "$new_previous_image" "$new_previous_release" "$new_previous_mode"; then
+  fail_deploy "Release-state persistence failed."
+fi
+
+load_release_state
+if [[ "$current_image" != "$image" || "$current_release" != "$web_id" || "$current_mode" != "$DEPLOY_MODE" ]]; then
+  fail_deploy "release-state does not match the running release."
+fi
+
+deploy_handled=1
+trap - ERR
+rm -f -- "$state_snapshot"
+echo "Verified health, backend release, frontend release, and release-state." >&2
 echo "Running release ${web_id}." >&2
 echo "Recorded ${image} (${DEPLOY_MODE}) in release-state. Use deploy/compose.sh for Compose." >&2

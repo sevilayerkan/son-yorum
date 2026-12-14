@@ -1,11 +1,13 @@
 #!/usr/bin/env bash
 # Starts the previously recorded image and static directory.
 # Does not restore the database and does not reverse migrations.
-# Does not take the deploy lock itself: deploy.sh holds the only lock, including
-# when this script execs it. Locking here as well would deadlock.
+# Acquires the deploy lock before reading release-state, then execs deploy.sh
+# with that same lock held. deploy.sh must not flock again or this deadlocks.
 set -euo pipefail
 # shellcheck disable=SC1091
 source "$(dirname "$0")/common.sh"
+
+acquire_deploy_lock
 
 if [[ ! -f "$STATE_DIR/release-state" ]]; then
   echo "No release state is recorded." >&2
@@ -36,4 +38,4 @@ if [[ ! -d "$WEB_ROOT/releases/$previous_release" ]]; then
 fi
 echo "Rolling back to ${previous_release}. Database migrations applied by the newer image stay applied." >&2
 echo "Image rollback does not reverse database migrations. If that schema is incompatible, restore the pre-deploy dump into a new database. Do not point this script at the production database name." >&2
-exec env DEPLOY_MODE="$previous_mode" "$ROOT/deploy/deploy.sh" "$previous_image"
+exec env SON_YORUM_DEPLOY_LOCK_HELD=1 DEPLOY_MODE="$previous_mode" "$ROOT/deploy/deploy.sh" "$previous_image"
