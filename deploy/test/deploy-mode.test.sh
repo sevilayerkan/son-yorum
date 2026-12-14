@@ -760,18 +760,33 @@ test_lab_flag_stays_lab_only() {
 }
 
 test_untrusted_env_file() {
+  local owner=""
   setup_tree offline
   set_images "postgres:17-alpine" "$IMG_A"
-  chmod 644 "$ENV_FILE"
+  chmod 644 "$ENV_FILE" || die "fixture setup failed: chmod"
+  [[ "$(stat -c '%a' "$ENV_FILE")" == "644" ]] || die "fixture setup failed: mode was not applied"
   run_deploy_fail "$IMG_A"
   [[ ! -s "$DOCKER_LOG" ]]
   grep -q "mode 600" "$WORK/deploy.out"
 
   setup_tree offline
   set_images "postgres:17-alpine" "$IMG_A"
-  chown 65534 "$ENV_FILE"
+  # A non-root runner cannot chown. sudo -n is only the fixture; deploy.sh stays unprivileged.
+  # Check the resulting owner so a refused chown cannot fall through into a successful deploy.
+  if [[ "$(id -u)" -eq 0 ]]; then
+    chown 65534 "$ENV_FILE" || die "fixture setup failed: chown"
+  elif ! sudo -n chown 65534 "$ENV_FILE"; then
+    die "fixture setup failed: chown"
+  fi
+  owner="$(stat -c '%u' "$ENV_FILE")"
+  [[ "$owner" == "65534" ]] || die "fixture setup failed: owner is ${owner}"
   run_deploy_fail "$IMG_A"
-  grep -q "owned by root" "$WORK/deploy.out"
+  [[ ! -s "$DOCKER_LOG" ]]
+  if [[ "$(id -u)" -eq 0 ]]; then
+    grep -q "owned by root" "$WORK/deploy.out"
+  else
+    grep -q "owned by the user running the deploy scripts" "$WORK/deploy.out"
+  fi
 }
 
 test_untrusted_release_state() {
