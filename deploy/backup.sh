@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Writes a custom-format pg_dump. Prints only the dump path.
 set -euo pipefail
+# shellcheck disable=SC1091
 source "$(dirname "$0")/common.sh"
 require_safe_env
 

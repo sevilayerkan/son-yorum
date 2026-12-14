@@ -2,6 +2,7 @@
 # Restores a custom-format dump into a new database.
 # Refuses the production database name. Does not drop or overwrite an existing database.
 set -euo pipefail
+# shellcheck disable=SC1091
 source "$(dirname "$0")/common.sh"
 require_safe_env
 

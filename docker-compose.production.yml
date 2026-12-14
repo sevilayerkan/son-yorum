@@ -1,10 +1,14 @@
 # One application process and one PostgreSQL 17 instance.
 # The development file remains docker-compose.yml. This file does not replace it.
+# SON_YORUM_ACTIVE_IMAGE is exported by deploy.sh or deploy/compose.sh from release-state.
+# Do not set it in .env.production. A direct docker compose command fails closed.
 name: son-yorum-production
 
 services:
   postgres:
     image: postgres:17-alpine
+    # missing keeps the registry deploy. Offline deploy.sh exports never and passes --pull never.
+    pull_policy: ${SON_YORUM_PULL_POLICY:-missing}
     restart: unless-stopped
     environment:
       POSTGRES_USER: ${POSTGRES_USER:?}
@@ -27,8 +31,8 @@ services:
     stop_grace_period: 30s
 
   app:
-    image: ${SON_YORUM_IMAGE:?Set SON_YORUM_IMAGE to a commit SHA tag or an image digest}
-    pull_policy: missing
+    image: ${SON_YORUM_ACTIVE_IMAGE:?Run deploy/compose.sh}
+    pull_policy: ${SON_YORUM_PULL_POLICY:-missing}
     user: node
     restart: unless-stopped
     depends_on:

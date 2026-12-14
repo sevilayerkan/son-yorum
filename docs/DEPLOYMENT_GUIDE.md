@@ -27,7 +27,7 @@ One Node process owns rooms, timers, and sockets. A second replica is not a supp
 
 The image listens on all interfaces inside the container. Compose publishes that port on the host loopback only. PostgreSQL has no published port.
 
-`TRUSTED_PROXIES` is the address the app actually sees for a connection that arrived through the published port. Do not copy `127.0.0.1` from a diagram. Run `deploy/measure-proxy-peer.sh` on the machine that will run Nginx and use the `host-published` value. An IPv4-mapped address `::ffff:a.b.c.d` is configured as `a.b.c.d`. The `direct-container` value is a neighbor on the bridge. Do not trust it.
+`TRUSTED_PROXIES` is the address the app actually sees for a connection that arrived through the published port. Compose publishes that port on `127.0.0.1` only. Do not copy `127.0.0.1` from a diagram. Run `deploy/measure-proxy-peer.sh` on the machine that will run Nginx and set `TRUSTED_PROXIES` to the `host-published` value only. The script turns an IPv4-mapped address `::ffff:a.b.c.d` into `a.b.c.d`. A container-to-host-gateway connection often fails because the listener is loopback-only. That failure is diagnostic and does not fail the measurement. `container-via-published`, `direct-container`, any container address, and a Docker subnet are not trusted. The script does not pull images. If `node:24-bookworm-slim` is not already loaded, set `PEER_PROBE_NODE_IMAGE` to a Node image that is.
 
 Nginx turns `CF-Connecting-IP` into `$remote_addr` only when the TCP peer is in the Cloudflare ranges shipped in `deploy/nginx/snippets/`. It then sets `X-Forwarded-For` to that address, replacing whatever the client sent. The Node process trusts only `TRUSTED_PROXIES`, so a spoofed forwarding header from any other peer is ignored.
 
@@ -38,8 +38,9 @@ Development keeps using `.env` and `docker compose up`. Production uses a differ
 On the VM:
 
 ```bash
-sudo install -m 600 /dev/null /opt/son-yorum/.env.production
-sudo editor /opt/son-yorum/.env.production
+sudo install -d -o root -g root -m 755 /opt/apps /opt/apps/son-yorum
+sudo install -o root -g root -m 600 /dev/null /opt/apps/son-yorum/.env.production
+sudo editor /opt/apps/son-yorum/.env.production
 ```
 
 Start from `deploy/env.production.example`. `deploy/deploy.sh` refuses `change-me-local-only` and `replace-me`.
@@ -48,7 +49,7 @@ Start from `deploy/env.production.example`. `deploy/deploy.sh` refuses `change-m
 | --- | --- |
 | `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` | Database role. The password must be URL-safe (`openssl rand -hex 24`). |
 | `DATABASE_URL` | `postgres://USER:PASSWORD@postgres:5432/DATABASE`. The host name is the Compose service, not localhost. |
-| `SON_YORUM_IMAGE` | `ghcr.io/<owner>/<repo>@sha256:<digest>` or a `sha-<commit>` tag. Never a floating tag. |
+| `DEPLOY_MODE` | Mode for the next `deploy.sh` only. `registry` (default) or `offline`. Offline never pulls, including PostgreSQL. The running mode is `current_mode` in `release-state`. |
 | `CORS_ORIGINS` | `https://sonyorum.notdepressed.dev` |
 | `TRUSTED_PROXIES` | The measured host-published peer. |
 | `ADMIN_TOKEN` | Optional. Empty disables `/admin`. At least 32 characters (`openssl rand -hex 32`). |
@@ -92,7 +93,7 @@ sudo mkdir -p /var/www/son-yorum
 WEB_ROOT=/var/www/son-yorum deploy/publish-frontend.sh ghcr.io/<owner>/<repo>@sha256:<digest>
 ```
 
-The script copies `/app/web` to `/var/www/son-yorum/releases/<release-id>/`. It refuses the copy when `/app/RELEASE` and `release.json` differ. `deploy/deploy.sh` points `/var/www/son-yorum/current` at that directory only after `/health` returns `{"status":"ok"}`. Nginx's root is the symlink, so the files and the process come from one image.
+The script copies `/app/web` into a staging directory under `releases/` and renames it into `releases/<release-id>/` on that filesystem. It refuses the copy when `/app/RELEASE` and `release.json` differ, or when the id is not a full commit SHA. Publishing the same id again does not delete or overwrite that directory, including the directory Nginx is serving. `deploy/deploy.sh` points `/var/www/son-yorum/current` at that directory only after `/health` returns `{"status":"ok"}`, using a temporary symlink and `mv -Tf`. Nginx's root is the symlink, so the files and the process come from one image.
 
 ## GHCR workflow
 
@@ -106,11 +107,52 @@ Tags:
 - the git tag, when the run is a tag push
 - the dispatch input, when it matches `v1.2.3`
 
-A floating `latest` tag is not pushed. Enable immutable tags on the GHCR package as well. `deploy/deploy.sh` still records the digest it pulled, so a moved tag does not change an already recorded release.
+A floating `latest` tag is not pushed. Enable immutable tags on the GHCR package as well. Registry deploys still record the digest they pulled, so a moved tag does not change an already recorded release. Offline deploys record the loaded `sha-<commit>` tag instead, because `docker load` does not keep a registry digest.
 
 Optional analytics values are GitHub Actions repository variables, not secrets. They can appear in the build log and in the JavaScript bundle. Do not put a database password, `ADMIN_TOKEN`, or a GA4 API secret in those variables.
 
 There is no workflow that SSHes to the VM. Deployment is `deploy/deploy.sh` on the host, run by a person.
+
+`.github/workflows/export-image.yml` is a separate manual workflow. It runs only from the `main` branch, runs the same quality checks, builds `linux/amd64`, and uploads a `docker save` gzip archive plus a SHA-256 checksum. The artifact is kept for one day. The image tag is `son-yorum:sha-<full commit sha>` and `RELEASE_ID` is that same sha. It does not log in to GHCR, authenticate to Google Cloud, or deploy.
+
+## Offline image mode
+
+Use this mode when the VM has no route to GitHub or GHCR. Docker Hub can still supply `postgres:17-alpine` and a Node image once. After those images are present, deploy does not pull them again.
+
+`DEPLOY_MODE` defaults to `registry`. `offline` is not implied by `SON_YORUM_ALLOW_LOCAL`. That variable remains a lab switch for an image tagged `local`.
+
+The offline image reference is the tag produced by `docker load`: `son-yorum:sha-<40 lowercase hex>`, a tag that is the 40 hex commit, or a `sha256` digest. `latest` and any untagged name are refused. A tag that contains the commit must match `/app/RELEASE`. A digest reference is stored as that digest, and `/app/RELEASE` is still the commit SHA. `deploy.sh` checks that the app image and `postgres:17-alpine` already exist and publishes the frontend before it starts PostgreSQL or writes the backup. It does not run `docker pull`, and Compose is invoked with `--pull never`.
+
+`deploy.sh` passes the candidate image to Compose for that process. After success, `/var/lib/son-yorum/release-state` is the only persisted copy of the active image, the previous image, and both deployment modes. `.env.production` does not store an image reference. A leftover `SON_YORUM_IMAGE` line is ignored. Rollback reads `previous_image` and `previous_mode` from `release-state` and calls `deploy.sh` again. It does not use `DEPLOY_MODE` from the env file and it does not contact a registry when the recorded mode is offline. Keep the previous image loaded. The script does not delete images or the previous frontend directory.
+
+A `release-state` file written before modes were stored has no `current_mode` or `previous_mode`. Backup, restore, `deploy/compose.sh`, and rollback then refuse to guess. Pass `LEGACY_DEPLOY_MODE=registry` or `LEGACY_DEPLOY_MODE=offline` on that command. The next successful deploy records the mode. Do not put `LEGACY_DEPLOY_MODE` in the env file.
+
+`.env.production` and `release-state` are sourced. They are trusted administrative files. On the VM both are owned by root, mode 600. `/var/lib/son-yorum` is mode 700. The scripts refuse a file that is writable or readable by group or others, a symlink, or a file owned by another user. A root run requires root ownership.
+
+`deploy.sh` and `rollback.sh` share one `flock` on `/var/lib/son-yorum/deploy.lock`. Rollback does not take a second lock. A second deploy or rollback exits instead of waiting. The running process is stopped before the new one listens. This is not a zero-downtime deploy. Image rollback does not reverse database migrations. The pre-deploy dump remains on disk if the new process fails health checks, fails to start, or fails the release check. `release-state` is replaced only after the new process is healthy and the frontend symlink matches it.
+
+Copy the archive to the VM with IAP SCP. GitHub is not used from the VM.
+
+```bash
+sha256sum -c son-yorum-<sha>.tar.gz.sha256
+gzip -dc son-yorum-<sha>.tar.gz | docker load
+docker image inspect "son-yorum:sha-<sha>"
+docker image inspect postgres:17-alpine
+```
+
+Set `DEPLOY_MODE=offline` in `.env.production`, then:
+
+```bash
+sudo /opt/apps/son-yorum/deploy/deploy.sh "son-yorum:sha-<sha>"
+```
+
+Rollback, with the same env file:
+
+```bash
+sudo /opt/apps/son-yorum/deploy/rollback.sh
+```
+
+If the previous image cannot boot on the migrated schema, restore the pre-deploy dump into a new database and point the env file at that database. Do not restore over the production database name.
 
 ## Ubuntu setup
 
@@ -130,13 +172,39 @@ sudo nginx -v
 
 Ubuntu 24.04's Nginx is 1.24. The site file uses `listen 443 ssl http2;` for that version. Confirm `ngx_http_realip_module` and `ngx_http_geo_module` are in `nginx -V`. The stock `nginx` package includes both.
 
-Clone the repository to `/opt/son-yorum`. Create `.env.production` as above. Do not install a host Node for the game. The process lives in the image.
+Install the tree as root. The account that uploads files must not own the directory root executes.
 
-Log in to GHCR once, with a token that can pull packages:
+```bash
+sudo install -d -o deploy -g deploy -m 700 /var/lib/son-yorum-incoming
+```
+
+That account copies the archive and a checkout into `/var/lib/son-yorum-incoming` only. It is not in the `docker` group and it cannot write `/opt/apps/son-yorum`. Root then installs the files it will execute:
+
+```bash
+sudo install -d -o root -g root -m 755 /opt/apps /opt/apps/son-yorum
+sudo cp -a /var/lib/son-yorum-incoming/son-yorum/. /opt/apps/son-yorum/
+sudo chown -R root:root /opt/apps/son-yorum
+sudo find /opt/apps/son-yorum -type d -exec chmod 755 {} +
+sudo find /opt/apps/son-yorum -type f -exec chmod 644 {} +
+sudo chmod 755 /opt/apps/son-yorum/deploy/*.sh
+sudo install -d -o root -g root -m 700 /var/lib/son-yorum /var/backups/son-yorum
+sudo install -d -o root -g root -m 755 /var/www/son-yorum
+if [[ ! -e /opt/apps/son-yorum/.env.production ]]; then
+  sudo install -o root -g root -m 600 /dev/null /opt/apps/son-yorum/.env.production
+fi
+sudo chown root:root /opt/apps/son-yorum/.env.production
+sudo chmod 600 /opt/apps/son-yorum/.env.production
+```
+
+Do not clone the repository as the upload account directly into `/opt/apps/son-yorum`. Create `.env.production` from the example. Do not put an image reference in it. Do not install a host Node for the game. The process lives in the image.
+
+Log in to GHCR once, with a token that can pull packages, when `DEPLOY_MODE=registry`:
 
 ```bash
 docker login ghcr.io
 ```
+
+Skip that login when `DEPLOY_MODE=offline`. This VM shape has no route to GHCR. Load `postgres:17-alpine` from Docker Hub, or from a saved archive, before the first offline deploy.
 
 Then measure the peer and deploy. The first deploy also creates the Docker volume `son-yorum-production_postgres-data`.
 
@@ -245,7 +313,20 @@ UFW can still allow 22, 80, and 443. It is not a substitute for the loopback bin
 
 ## Secret management
 
-`.env.production` is mode 600 and is not committed. `.env.example` and `deploy/env.production.example` contain placeholders only.
+`.env.production` is mode 600, owned by root, and is not committed. `.env.example` and `deploy/env.production.example` contain placeholders only. `release-state` is the same kind of file: root, mode 600, not a symlink. Both are sourced by the deploy scripts.
+
+The install tree and the state directory have to stay root-owned as well. An unprivileged account must not own these directories or have group or world write on them:
+
+| Path | Owner | Mode |
+| --- | --- | --- |
+| `/opt/apps`, `/opt/apps/son-yorum` | root | 755 |
+| `/opt/apps/son-yorum/deploy/*.sh`, `docker-compose.production.yml` | root | 755 for scripts, 644 for the Compose file |
+| `/opt/apps/son-yorum/.env.production` | root | 600 |
+| `/var/lib/son-yorum` | root | 700 |
+| `/var/lib/son-yorum/release-state` | root | 600 |
+| `/var/backups/son-yorum` | root | 700 |
+
+`/var/www/son-yorum` is world-traversable so Nginx can read the published files. The account that copies archives to the VM does not need write access there; root runs `deploy.sh`. The scripts reject a sourced env or release-state file that is not mode 600, is a symlink, or is not owned by root when they run as root. They do not walk parent directories, and they do not check the script tree or the Compose file. Those stay safe only when the directories above are root-owned and not writable by the unprivileged account.
 
 The database URL and `ADMIN_TOKEN` are container environment, so `docker inspect` on the host shows them to root. That is the single-VM model. They are not image layers, GitHub secrets, or build arguments.
 
@@ -272,7 +353,7 @@ The script prints row counts only. It does not print feedback text, emails, or s
 
 Disaster recovery keeps the broken database in place:
 
-1. Stop the app: `docker compose -f docker-compose.production.yml --env-file .env.production stop app`
+1. Stop the app: `sudo /opt/apps/son-yorum/deploy/compose.sh stop app`
 2. Restore into a new name, as above.
 3. Point `POSTGRES_DB` and `DATABASE_URL` at that new name and start the app.
 
@@ -282,25 +363,25 @@ A backup command is not evidence that the dump can be read. The verification rec
 
 ## Deployment and rollback
 
-`deploy/deploy.sh <image>` on the VM:
+`DEPLOY_MODE=registry` is the default. `deploy/deploy.sh <image>` on the VM:
 
-1. Checks the env file and refuses a floating tag.
-2. Starts PostgreSQL if needed.
-3. Writes a pre-deploy dump.
-4. Pulls a registry image, or uses a local image only when `SON_YORUM_ALLOW_LOCAL=1`.
-5. Pins a registry image to its digest.
-6. Publishes matching static files to `releases/<id>/` without switching the symlink yet.
-7. Stops the app with SIGTERM and a 30 second grace period.
-8. Starts the new container. Migrations run before the process listens. Each migration is one transaction. There is no down migration.
-9. Requires `GET /health` on the loopback port to return `{"status":"ok"}`.
-10. Points `current` at the new directory and checks `/app/RELEASE` against `release.json`.
-11. Reloads Nginx unless `SKIP_NGINX_RELOAD=1`.
+1. Checks the env file, refuses a floating tag, and takes the deploy lock.
+2. Confirms the candidate image. Registry mode pulls it. Offline mode requires it to be loaded already and does not pull PostgreSQL either.
+3. Reads `/app/RELEASE` and `release.json`. The release id is a full lowercase commit SHA, or `local` only for a lab image. The files are staged and renamed into `releases/<id>/`. An existing directory for that id is left in place. The live directory is not deleted.
+4. In registry mode, records the registry digest when the image has one.
+5. Starts PostgreSQL if needed.
+6. Writes a pre-deploy dump and leaves that file in place if later steps fail.
+7. Stops the app with SIGTERM and a 30 second grace period, then starts the new container. Migrations run before the process listens. Each migration is one transaction. There is no down migration. The site is down for that stop and start.
+8. Requires `GET /health` on the loopback port to return `{"status":"ok"}`.
+9. Checks `/app/RELEASE`, then replaces `current` with `mv -Tf` of a temporary symlink.
+10. Reloads Nginx unless `SKIP_NGINX_RELOAD=1`.
+11. Writes `release-state` only after those checks, including `current_mode` and `previous_mode`. A repeated deploy of the same image and mode keeps the previous release recorded for rollback. The first deploy creates this file; it does not need to exist beforehand.
 
-On a failed health check the script starts the previous image again when one was recorded. It does not restore the database. A migration that already committed stays committed.
+If the new process does not start, the health check fails, the release ids differ, or Nginx reload fails, the script starts the previously running image again when one was recorded and points `current` back at the previous frontend when the symlink had already moved. It does not restore the database. A migration that already committed stays committed. It does not claim zero downtime.
 
-`deploy/rollback.sh` reads `/var/lib/son-yorum/release-state` and deploys `previous_image` again. Same rule: the schema is not rolled back. If the old image cannot boot on the new schema, restore the pre-deploy dump into a new database and point the env file at it.
+`deploy/rollback.sh` reads `/var/lib/son-yorum/release-state` and deploys `previous_image` with `previous_mode`. Offline rollback does not pull. The schema is not rolled back. If the old image cannot boot on the new schema, restore the pre-deploy dump into a new database and point the env file at it.
 
-Do not run `docker compose up --scale app=2`.
+Compose operations other than an in-progress deploy go through `deploy/compose.sh`. It reads the active image and mode from `release-state` and exports `SON_YORUM_ACTIVE_IMAGE` and the pull policy (`never` for offline, `missing` for registry). Backup and restore use the same resolution. Do not run `docker compose -f docker-compose.production.yml up` directly: the app image is `${SON_YORUM_ACTIVE_IMAGE}`, which the env file does not set, so Compose fails closed instead of recreating a container from a stale `SON_YORUM_IMAGE`. Do not run `docker compose up --scale app=2`. `restart: unless-stopped` restarts the container that deploy already created.
 
 ## Production smoke test checklist
 
@@ -340,6 +421,9 @@ OBS-002 stays open until a real property shows the payload. Before enabling eith
 
 - One process. Horizontal scaling is unsupported.
 - Migrations are forward only. Image rollback does not undo them.
+- Deploy stops the current process before the new one listens. It is not zero-downtime.
+- Offline mode never pulls. A missing local image fails before the app is stopped.
+- The host-published proxy probe is the only peer measurement that can set `TRUSTED_PROXIES`. The gateway probe may fail while the port is bound to `127.0.0.1`.
 - A `SIGKILL` or a power loss does not extend pause clocks for the gap before the next boot.
 - The hand-rolled GA4 client can be ignored by Google. OBS-002 is open.
 - Legal text is still a draft. Card text is still waiting for review.
@@ -364,7 +448,7 @@ Recorded on 13 December 2026 on a Windows machine with Docker Desktop 29.10.1 an
 - Admin login over the lab HTTPS listener returned 200 with `sy_admin` marked `Secure` and `HttpOnly`. The session then returned 200, logout returned 200, and the next session and an unauthenticated overview returned 401.
 - The backup was 33203 bytes and began with `PGDMP`. Restore into `son_yorum` was refused. Restore into `son_yorum_restore_drill` reproduced rooms 1, room events 6, command receipts 3, feedback 21, analytics rooms 1, analytics games 1, special stats 2, comment wins 0, tweet stats 1, and schema migrations 3. The production room count stayed 1. The drill database was then dropped.
 - Idle container samples, not a load test: app 42.52 MiB and 0.04% CPU, PostgreSQL 76.21 MiB and 0.09% CPU, Nginx 12.55 MiB and 0.01% CPU. The Docker Desktop cgroup showed 1.916 GiB. These numbers do not say that an `e2-micro` is enough.
-- Git Bash on this machine turned `ln -s` into a directory copy. `deploy/deploy.sh` now stops if `current` is not a symlink. The lab Nginx mount pointed at `releases/local` directly. An Ubuntu host still has to show that `current` is a symlink.
+- Git Bash on this machine turned `ln -s` into a directory copy. `deploy/deploy.sh` stops if `current` is not a symlink, and it replaces that symlink with `mv -Tf`. The lab Nginx mount pointed at `releases/local` directly. An Ubuntu host still has to show that `current` is a symlink. The offline path was exercised with stubbed Docker in an Ubuntu 24.04 container, not on the Compute Engine VM.
 - Empty analytics arguments are unset before the Vite build. The final image bundle `index-sOP7w9QJ.js` contains `measurementId:void 0` and no `G-` measurement id. The collect URL remains in the client source. No provider dashboard was checked. OBS-002 stays open. Image CSS is `index-BovvM4GC.css` at 41.71 kB. A host `pnpm build` is 160 bytes larger because Tailwind scans `bg-purple-600` in `themes.test.ts`, and the image does not copy test files.
 - GHCR, Certbot, Cloudflare, and the Compute Engine VM were not used.
 

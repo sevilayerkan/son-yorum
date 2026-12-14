@@ -2,7 +2,7 @@
 # The dump stays on the VM disk until BACKUP_RETENTION_DAYS removes it.
 # Copy each new file to a machine you already control. This example does not provision storage.
 #
-# 15 3 * * * root ENV_FILE=/opt/son-yorum/.env.production BACKUP_DIR=/var/backups/son-yorum BACKUP_RETENTION_DAYS=14 /opt/son-yorum/deploy/backup.sh >> /var/log/son-yorum-backup.log 2>&1
+# 15 3 * * * root ENV_FILE=/opt/apps/son-yorum/.env.production BACKUP_DIR=/var/backups/son-yorum BACKUP_RETENTION_DAYS=14 /opt/apps/son-yorum/deploy/backup.sh >> /var/log/son-yorum-backup.log 2>&1
 #
 # A follow-up line can copy the newest dump. Replace the destination with a host you already administer:
 # 40 3 * * * root latest=$(ls -1t /var/backups/son-yorum/son-yorum-*.dump | head -n 1) && scp -q "$latest" operator@backup-host:son-yorum-backups/

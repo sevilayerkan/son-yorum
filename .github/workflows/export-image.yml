@@ -1,0 +1,85 @@
+# Builds a linux/amd64 image and uploads a docker save archive.
+# It does not log in to GHCR, authenticate to GCP, or deploy.
+name: Export image
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: export-image-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  guard:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require the main branch
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+        run: |
+          set -euo pipefail
+          if [ "$GITHUB_REF" != "refs/heads/main" ]; then
+            echo "This workflow runs only from the main branch."
+            exit 1
+          fi
+          if [ -n "$HEAD_REF" ]; then
+            echo "Refusing a pull request."
+            exit 1
+          fi
+
+  quality:
+    needs: guard
+    permissions:
+      contents: read
+    uses: ./.github/workflows/ci.yml
+
+  export:
+    needs: quality
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: docker/setup-buildx-action@v3
+        with:
+          driver: docker
+
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: false
+          load: true
+          provenance: false
+          sbom: false
+          platforms: linux/amd64
+          tags: son-yorum:sha-${{ github.sha }}
+          build-args: |
+            RELEASE_ID=${{ github.sha }}
+            IMAGE_SOURCE=${{ github.server_url }}/${{ github.repository }}
+            VITE_GA_MEASUREMENT_ID=${{ vars.VITE_GA_MEASUREMENT_ID }}
+            VITE_CF_BEACON=${{ vars.VITE_CF_WEB_ANALYTICS_TOKEN }}
+
+      - name: Save the image and write a checksum
+        run: |
+          set -euo pipefail
+          out="${RUNNER_TEMP}/image-export"
+          mkdir -p "$out"
+          archive="${out}/son-yorum-${GITHUB_SHA}.tar.gz"
+          docker save "son-yorum:sha-${GITHUB_SHA}" | gzip -c > "$archive"
+          (
+            cd "$out"
+            sha256sum "son-yorum-${GITHUB_SHA}.tar.gz" > "son-yorum-${GITHUB_SHA}.tar.gz.sha256"
+          )
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: son-yorum-${{ github.sha }}
+          retention-days: 1
+          if-no-files-found: error
+          path: |
+            ${{ runner.temp }}/image-export/son-yorum-${{ github.sha }}.tar.gz
+            ${{ runner.temp }}/image-export/son-yorum-${{ github.sha }}.tar.gz.sha256

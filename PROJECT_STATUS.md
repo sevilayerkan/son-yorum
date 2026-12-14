@@ -1,5 +1,25 @@
 # Son Yorum! proje durum raporu
 
+## Çevrimdışı imaj kurulumu (14 Aralık 2026)
+
+GHCR’ye erişemeyen IPv6-only makine için ikinci bir kurulum yolu eklendi. Uygulama mimarisi, oyun kuralı, şema, Nginx site dosyaları ve bağımlılıklar duruyor. Üretim kurulumu yapılmadı. Otomatik commit yok.
+
+`DEPLOY_MODE` varsayılanı `registry`. `offline` daha önce `docker load` ile yüklenmiş imajı kullanır. `docker pull` çağırmaz. Compose çağrılarına `--pull never` ekler ve `postgres:17-alpine` dahil imaj çekmez. `latest` ve etiketsiz ad reddedilir. Çevrimdışı referans `son-yorum:sha-<40 hex>`, 40 hex etiket veya `sha256` özetidir. `SON_YORUM_ALLOW_LOCAL` laboratuvar anahtarı olarak durur; çevrimdışı kuralları gevşetmez.
+
+Aday imaj, veritabanı yedeğinden ve uygulamanın durdurulmasından önce doğrulanır. Ön yüz geçici dizine çıkar, `/app/RELEASE` ile `release.json` karşılaştırılır ve aynı dosya sisteminde `mv` ile yayınlanır. Etkin sürüm dizini silinmez. Aynı sürümün yeniden kurulumu o dizine dokunmaz. `current` sembolik bağı geçici bağ ve `mv -Tf` ile değişir. Süreç açılmazsa, sağlık kontrolü veya sürüm eşlemesi bozulursa ya da Nginx yenilemesi başarısız olursa önceki imaj yeniden başlatılır; bağ gerekirse eski sürüme döner. `release-state` yalnız başarıdan sonra, atomik olarak yazılır. Ön dağıtım yedeği silinmez. İmaj geri alma migration’ı geri almaz. Kurulum süreç durduğu için sıfır kesinti değildir. `flock` eşzamanlı deploy ve rollback’i reddeder. Rollback ikinci kilit almaz; asıl kilit `deploy.sh` içindedir.
+
+`measure-proxy-peer.sh` uygulamayı `127.0.0.1` üzerinde ölçer. `::ffff:a.b.c.d` adresini `a.b.c.d` yapar. Ağ geçidi ve doğrudan konteyner yoklaması tanı amaçlıdır, başarısız olabilir ve `TRUSTED_PROXIES` değeri olmaz. Konteyner adresi veya Docker alt ağı yazılmaz. Betik imaj çekmez. Geçici konteyner ve bu betiğin oluşturduğu ağ çıkışta silinir.
+
+`.github/workflows/release-image.yml` GHCR yayınını korur. Yeni `.github/workflows/export-image.yml` yalnız `main` dalında elle çalışır, mevcut kalite kapılarını çalıştırır, `linux/amd64` imajını `son-yorum:sha-<commit>` olarak kaydeder, gzip ve SHA-256 üretir, artifact’ı bir gün saklar. GCP kimliği, IAP ve otomatik kurulum yoktur.
+
+`.env.production` ve `release-state` kaynaklandığı için güvenilen yönetici dosyalarıdır. Kök sahip, mod 600, sembolik bağ değil. Durum dizini mod 700’dür. Betikler grup veya diğerlerine açık dosyayı reddeder. Üst dizinleri, betik ağacını ve Compose dosyasını denetlemezler. GCP kurulum yolu belgelerde `/opt/apps/son-yorum` olarak durur; bu dizinler `root:root` ve 755 olmalıdır.
+
+Çalışan imaj, önceki imaj ve her ikisinin kurulum kipi yalnız `release-state` içindedir. `.env.production` imaj referansı taşımaz. `deploy/compose.sh` bu dosyayı okur. Doğrudan `docker compose` çağrısı `SON_YORUM_ACTIVE_IMAGE` olmadığı için kapanır. Eski `release-state` kip alanı taşımaz; o komut `LEGACY_DEPLOY_MODE` ister. Yükleme, yetkisiz hesabın yazdığı gelen kutusundan kök sahibi `/opt/apps/son-yorum` ağacına kopyalanır.
+
+Doğrulama Ubuntu 24.04 konteynerinde yapıldı. ShellCheck, değişen deploy betiklerinde ve `deploy/test/deploy-mode.test.sh` içinde temiz. `bash -n` aynı betiklerde temiz. `bash deploy/test/deploy-mode.test.sh`: 30 test, 0 hata. Kapsam önceki çevrimdışı kurulum testlerine ek olarak ilk kurulum, kayıtlı kipin başarısız kurulumda geri gelmesi, kipin rollback ile kalması, eski `release-state`, bayat ortam değişkeni, `compose.sh`, yedek ve geri yüklemedir. `pnpm format:check` temiz. `pnpm lint`, `pnpm typecheck`, `pnpm test` ve `pnpm build` bu kip değişikliğinde yeniden çalıştırılmadı.
+
+14 Aralık 2026 denetiminde, bu makinede: `pnpm lint` çıkış 0, `pnpm typecheck` çıkış 0, `pnpm test` çıkış 0 (engine 51, content 7, shared 10, bots 8, web 143, server 104; 59 dosya, 323 test), `pnpm build` çıkış 0. GitHub Actions dışa aktarma işi ve Compute Engine kurulumu çalıştırılmadı.
+
 ## Üretim deposu hazırlığı (13 Aralık 2026)
 
 Depoda üretim imajı, üretim Compose dosyası, Nginx şablonları, yedek betikleri ve elle çalışan `deploy/deploy.sh` var. GHCR iş akışı kalite kapılarından sonra imaj basar; sanal makineye kurmaz. Bulut kaynağı açılmadı, sertifika alınmadı, Cloudflare değişmedi ve commit atılmadı. Ayrıntı `docs/DEPLOYMENT_GUIDE.md` içindedir.

@@ -53,7 +53,7 @@ pnpm build
 Sunucu testleri gerçek PostgreSQL ister. `DATABASE_URL` (veya kökteki `.env`) üzerinden bağlanır ve her çalıştırmada `son_yorum_test` veritabanını sıfırdan oluşturur. Testten önce `docker compose up -d` çalışmış olmalıdır.
 
 ## Yayın
-V1 tek sunucu sürecidir. Üretim düzeni `docs/DEPLOYMENT_GUIDE.md` içindedir: bir imaj, bir PostgreSQL, konağın Nginx’i ve elle çalıştırılan `deploy/deploy.sh`. Bu depodan bir bulut makinesine deploy edilmedi. GitHub Actions imajı GHCR’ye yayınlayabilir; sanal makineye kendiliğinden kurmaz.
+V1 tek sunucu sürecidir. Üretim düzeni `docs/DEPLOYMENT_GUIDE.md` içindedir: bir imaj, bir PostgreSQL, konağın Nginx’i ve elle çalıştırılan `deploy/deploy.sh`. Bu depodan bir bulut makinesine deploy edilmedi. GitHub Actions imajı GHCR’ye yayınlayabilir. GHCR’ye erişemeyen makine için ayrı iş akışı imaj arşivi üretir; kurulum yine elle ve `DEPLOY_MODE=offline` ile yapılır. Sanal makineye kendiliğinden kurmaz.
 
 Üretim derlemesi `VITE_SERVER_URL` boşsa sayfanın kendi origin’ine bağlanır. `localhost`, `127.0.0.1` ve `::1` üretim derlemesini durdurur. `CORS_ORIGINS` tarayıcının origin’ini içermelidir. `GET /health` veritabanı cevap verirse `{ "status": "ok" }` döner.
 
