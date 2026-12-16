@@ -881,6 +881,13 @@ test_archive_rejections_and_real_layouts() {
   reject_one absolute "unsafe archive entry"
   reject_one parent "parent image"
   reject_one trailing-gzip "trailing data"
+  write_archive amd64 legacy tar-padding tar-padding
+  python3 "$ROOT/deploy/validate-image-archive.py" \
+    --archive "$WORK/staging/son-yorum-${SHA_A}.tar.gz" \
+    --sha "$SHA_A" \
+    --image-id "$ARCHIVE_IMAGE_ID" \
+    --max-compressed 1073741824 \
+    --max-uncompressed 4294967296
   write_archive amd64 legacy huge huge-size
   if python3 "$ROOT/deploy/validate-image-archive.py" \
     --archive "$WORK/staging/son-yorum-${SHA_A}.tar.gz" \

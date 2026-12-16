@@ -134,6 +134,35 @@ def retain_candidate(name: str) -> bool:
     return False
 
 
+def validate_single_gzip_member(raw: io.BufferedReader, max_uncompressed: int) -> None:
+    """Reject truncated, concatenated, and over-sized outer gzip streams."""
+    decoder = zlib.decompressobj(16 + zlib.MAX_WBITS)
+    total = 0
+
+    while not decoder.eof:
+        chunk = raw.read(READ_CHUNK)
+        if not chunk:
+            fail("Refusing an incomplete gzip stream.")
+        pending = chunk
+        while pending and not decoder.eof:
+            room = max_uncompressed - total
+            try:
+                output = decoder.decompress(pending, min(DECOMPRESS_CHUNK, room + 1))
+            except zlib.error:
+                fail("Archive is not a readable gzip file.")
+            total += len(output)
+            if total > max_uncompressed:
+                fail("Refusing an archive outside the size bound.")
+            pending = decoder.unconsumed_tail
+
+        if decoder.eof and decoder.unused_data:
+            fail("Refusing a gzip archive with trailing data.")
+
+    if raw.read(1):
+        fail("Refusing a gzip archive with trailing data.")
+    raw.seek(0)
+
+
 def read_member(
     tar: tarfile.TarFile,
     member: tarfile.TarInfo,
@@ -384,6 +413,7 @@ def validate_members(
         if magic != b"\x1f\x8b":
             fail("Archive is not a readable gzip file.")
         raw.seek(0)
+        validate_single_gzip_member(raw, max_uncompressed)
         try:
             gz = gzip.GzipFile(fileobj=raw)
         except OSError:
@@ -436,15 +466,11 @@ def validate_members(
         finally:
             tar.close()
         try:
-            trailing = gz.read(1)
-        except EOFError:
+            while trailing := gz.read(READ_CHUNK):
+                if any(trailing):
+                    fail("Refusing a gzip archive with trailing data.")
+        except (EOFError, OSError):
             fail("Refusing an incomplete gzip stream.")
-        except OSError:
-            fail("Refusing an incomplete gzip stream.")
-        if trailing:
-            fail("Refusing a gzip archive with trailing data.")
-        if raw.read(1):
-            fail("Refusing a gzip archive with trailing data.")
     finally:
         if fd >= 0:
             os.close(fd)

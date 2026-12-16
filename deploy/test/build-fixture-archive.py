@@ -228,6 +228,10 @@ def build(sha: str, arch: str, layout: str, salt: str, mutate: str) -> tuple[byt
                     info.linkname = "manifest.json"
                     info.mtime = 0
                     tar.addfile(info)
+            if mutate == "tar-padding":
+                # docker save may leave additional zero records after the tar
+                # end markers inside the same (single) gzip member.
+                gz.write(b"\x00" * tarfile.RECORDSIZE)
     if mutate == "trailing-gzip":
         buffer.write(gzip.compress(b"trailing"))
     return buffer.getvalue(), image_id
@@ -256,6 +260,7 @@ def main() -> int:
             "huge-size",
             "parent",
             "trailing-gzip",
+            "tar-padding",
             "gzip-layer",
             "truncated-gzip-layer",
         ),
