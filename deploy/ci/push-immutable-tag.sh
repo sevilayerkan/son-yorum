@@ -10,6 +10,11 @@ umask 077
 : "${GHCR_USER:?}"
 : "${GHCR_TOKEN:?}"
 
+if ! command -v jq >/dev/null 2>&1; then
+  echo "jq is required to inspect registry responses." >&2
+  exit 1
+fi
+
 if [[ ! "$RELEASE_SHA" =~ ^[0-9a-f]{40}$ ]]; then
   echo "Refusing a commit SHA that is not 40 lowercase hex characters." >&2
   exit 1
@@ -64,7 +69,10 @@ fetch_token() {
   curl --silent --show-error --max-redirs 0 --netrc-file "$netrc" \
     --output "$out" \
     "https://ghcr.io/token?service=ghcr.io&scope=repository:${repo}:pull"
-  raw="$(sed -n 's/.*"token"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$out")"
+  if ! raw="$(jq -er '.token | select(type == "string" and length > 0)' "$out" 2>/dev/null)"; then
+    echo "Registry token response was not usable." >&2
+    return 1
+  fi
   if [[ -z "$raw" || "$raw" == *$'\n'* ]]; then
     echo "Registry token response was not usable." >&2
     return 1
@@ -80,9 +88,12 @@ inspect_remote() {
   local headers="${secret_dir}/headers"
   local body="${secret_dir}/body"
   local status=""
+  local media_type=""
+  local config=""
+  local manifest=""
   curl --silent --show-error --max-redirs 0 --config "${secret_dir}/curl.cfg" \
     --dump-header "$headers" --output "$body" \
-    -H "Accept: application/vnd.docker.distribution.manifest.v2+json" \
+    -H "Accept: application/vnd.docker.distribution.manifest.v2+json, application/vnd.oci.image.manifest.v1+json" \
     "https://ghcr.io/v2/${repo}/manifests/${tag}"
   status="$(awk 'BEGIN { code = "" } /^HTTP\// { code = $2 } END { print code }' "$headers" | tr -d '\r')"
   if [[ "$status" == "404" ]]; then
@@ -93,12 +104,34 @@ inspect_remote() {
     echo "Registry inspect for ${repo}:${tag} returned ${status:-no-status}." >&2
     return 1
   fi
-  if grep -q '"manifests"' "$body" && ! grep -q '"config"' "$body"; then
-    echo "Refusing a manifest list for ${repo}:${tag}." >&2
+  if ! media_type="$(jq -er '.mediaType | select(type == "string")' "$body" 2>/dev/null)"; then
+    echo "Registry manifest for ${repo}:${tag} was not usable JSON." >&2
     return 1
   fi
-  config="$(sed -n 's/.*"config"[[:space:]]*:[[:space:]]*{[^}]*"digest"[[:space:]]*:[[:space:]]*"\(sha256:[0-9a-f]\{64\}\)".*/\1/p' "$body")"
-  manifest="$(awk 'tolower($1) == "docker-content-digest:" { print $2 }' "$headers" | tr -d '\r' | head -n 1)"
+  case "$media_type" in
+    application/vnd.docker.distribution.manifest.v2+json | application/vnd.oci.image.manifest.v1+json)
+      ;;
+    application/vnd.docker.distribution.manifest.list.v2+json | application/vnd.oci.image.index.v1+json)
+      echo "Refusing a manifest list or index for ${repo}:${tag}." >&2
+      return 1
+      ;;
+    *)
+      echo "Refusing an unsupported manifest media type for ${repo}:${tag}." >&2
+      return 1
+      ;;
+  esac
+  if ! config="$(jq -er '.config.digest | select(type == "string")' "$body" 2>/dev/null)"; then
+    echo "Registry manifest for ${repo}:${tag} did not include digests." >&2
+    return 1
+  fi
+  manifest="$(awk -F ':' '
+    tolower($1) == "docker-content-digest" {
+      value = substr($0, index($0, ":") + 1)
+      gsub(/\r/, "", value)
+      gsub(/^[[:space:]]+|[[:space:]]+$/, "", value)
+      print value
+    }
+  ' "$headers")"
   if [[ ! "$config" =~ ^sha256:[0-9a-f]{64}$ || ! "$manifest" =~ ^sha256:[0-9a-f]{64}$ ]]; then
     echo "Registry manifest for ${repo}:${tag} did not include digests." >&2
     return 1

@@ -475,7 +475,11 @@ for arg in "$@"; do
   prev="$arg"
 done
 if [[ "$url" == *"/token?"* ]]; then
-  printf '%s\n' '{"token":"registry-token"}' >"$output"
+  if [[ "${FAKE_TOKEN_MODE:-multiline}" == "malformed" ]]; then
+    printf '%s\n' '{"token":' >"$output"
+  else
+    printf '%s\n' '{' '  "token": "registry-token"' '}' >"$output"
+  fi
   exit 0
 fi
 if [[ -f "${FAKE_DIR}/pushed" || "${FAKE_REMOTE:-missing}" == "same" ]]; then
@@ -491,8 +495,49 @@ else
   : >"$output"
   exit 0
 fi
-printf 'HTTP/1.1 %s\r\nDocker-Content-Digest: %s\r\n' "$code" "$manifest" >"$headers"
-printf '{"config":{"mediaType":"application/vnd.docker.container.image.v1+json","size":1,"digest":"%s"},"layers":[]}\n' "$digest" >"$output"
+printf 'HTTP/1.1 %s\r\n' "$code" >"$headers"
+if [[ "${FAKE_OMIT_MANIFEST_DIGEST:-0}" != "1" ]]; then
+  printf '%s: %s\r\n' "${FAKE_DIGEST_HEADER:-Docker-Content-Digest}" "$manifest" >>"$headers"
+fi
+case "${FAKE_MANIFEST_KIND:-docker}" in
+  docker)
+    media_type="application/vnd.docker.distribution.manifest.v2+json"
+    ;;
+  oci)
+    media_type="application/vnd.oci.image.manifest.v1+json"
+    ;;
+  docker-list)
+    printf '%s\n' '{' '  "schemaVersion": 2,' '  "mediaType": "application/vnd.docker.distribution.manifest.list.v2+json",' '  "manifests": []' '}' >"$output"
+    exit 0
+    ;;
+  oci-index)
+    printf '%s\n' '{' '  "schemaVersion": 2,' '  "mediaType": "application/vnd.oci.image.index.v1+json",' '  "manifests": []' '}' >"$output"
+    exit 0
+    ;;
+  malformed)
+    printf '%s\n' '{"mediaType":' >"$output"
+    exit 0
+    ;;
+  missing-config-digest)
+    printf '%s\n' '{' '  "schemaVersion": 2,' '  "mediaType": "application/vnd.docker.distribution.manifest.v2+json",' '  "config": {"size": 1},' '  "layers": []' '}' >"$output"
+    exit 0
+    ;;
+  *)
+    echo "unexpected fake manifest kind" >&2
+    exit 1
+    ;;
+esac
+printf '%s\n' \
+  '{' \
+  '  "schemaVersion": 2,' \
+  "  \"mediaType\": \"${media_type}\"," \
+  '  "config": {' \
+  '    "mediaType": "application/vnd.oci.image.config.v1+json",' \
+  '    "size": 1,' \
+  "    \"digest\": \"${digest}\"" \
+  '  },' \
+  '  "layers": []' \
+  '}' >"$output"
 EOF
   chmod 755 "$WORK/bin/docker" "$WORK/bin/curl"
   export PATH="$WORK/bin:/usr/bin:/bin"
@@ -502,6 +547,9 @@ EOF
   export FAKE_OTHER_ID="$IMAGE_B"
   export FAKE_MANIFEST="$MANIFEST_A"
   export FAKE_REMOTE=missing
+  export FAKE_MANIFEST_KIND=docker
+  export FAKE_DIGEST_HEADER=Docker-Content-Digest
+  unset FAKE_OMIT_MANIFEST_DIGEST FAKE_TOKEN_MODE || true
 }
 
 publish_env() {
@@ -546,6 +594,25 @@ test_publish_same_image_skips_push() {
   grep -q "ghcr_digest=${MANIFEST_A}" "$WORK/out"
 }
 
+test_publish_multiline_docker_and_oci_manifests() {
+  install_registry_fakes
+  publish_env
+  export FAKE_REMOTE=same
+  export FAKE_DIGEST_HEADER=dOcKeR-CoNtEnT-DiGeSt
+  "$ROOT/deploy/ci/push-immutable-tag.sh" >"$WORK/out" 2>"$WORK/err"
+  grep -q "ghcr_digest=${MANIFEST_A}" "$WORK/out"
+  [[ ! -f "$FAKE_DIR/pushed" ]]
+
+  install_registry_fakes
+  publish_env
+  export FAKE_REMOTE=same
+  export FAKE_MANIFEST_KIND=oci
+  export FAKE_DIGEST_HEADER=docker-content-digest
+  "$ROOT/deploy/ci/push-immutable-tag.sh" >"$WORK/out" 2>"$WORK/err"
+  grep -q "ghcr_digest=${MANIFEST_A}" "$WORK/out"
+  [[ ! -f "$FAKE_DIR/pushed" ]]
+}
+
 test_publish_conflict_does_not_push() {
   install_registry_fakes
   publish_env
@@ -566,6 +633,41 @@ test_publish_rejects_latest() {
   if [[ -f "$FAKE_DIR/pushed" ]]; then
     die "latest was pushed"
   fi
+}
+
+assert_publish_inspection_rejected() {
+  local kind="$1"
+  local needle="$2"
+  install_registry_fakes
+  publish_env
+  export FAKE_REMOTE=same
+  export FAKE_MANIFEST_KIND="$kind"
+  run_fail "$ROOT/deploy/ci/push-immutable-tag.sh" >/dev/null
+  grep -q "$needle" "$WORK/err"
+  [[ ! -f "$FAKE_DIR/pushed" ]]
+}
+
+test_publish_rejects_bad_registry_responses() {
+  assert_publish_inspection_rejected malformed "not usable JSON"
+  assert_publish_inspection_rejected missing-config-digest "did not include digests"
+
+  install_registry_fakes
+  publish_env
+  export FAKE_REMOTE=same
+  export FAKE_OMIT_MANIFEST_DIGEST=1
+  run_fail "$ROOT/deploy/ci/push-immutable-tag.sh" >/dev/null
+  grep -q "did not include digests" "$WORK/err"
+  [[ ! -f "$FAKE_DIR/pushed" ]]
+
+  assert_publish_inspection_rejected docker-list "manifest list or index"
+  assert_publish_inspection_rejected oci-index "manifest list or index"
+
+  install_registry_fakes
+  publish_env
+  export FAKE_TOKEN_MODE=malformed
+  run_fail "$ROOT/deploy/ci/push-immutable-tag.sh" >/dev/null
+  grep -q "token response was not usable" "$WORK/err"
+  [[ ! -f "$FAKE_DIR/pushed" ]]
 }
 
 write_local_smoke() {
@@ -1336,7 +1438,7 @@ test_remote_corrupt_artifact() {
   [[ ! -s "$GCLOUD_LOG" ]]
 }
 
-for required_cmd in flock python3 sha256sum timeout gzip; do
+for required_cmd in flock jq python3 sha256sum timeout gzip; do
   if ! command -v "$required_cmd" >/dev/null 2>&1; then
     echo "${required_cmd} is required" >&2
     exit 1
@@ -1358,8 +1460,10 @@ run_test "architecture rejected" test_arch_rejected
 run_test "stale deployment source" test_stale_source
 run_test "publish missing tag" test_publish_missing_tag
 run_test "publish identical tag" test_publish_same_image_skips_push
+run_test "publish multiline Docker and OCI manifests" test_publish_multiline_docker_and_oci_manifests
 run_test "publish conflicting tag" test_publish_conflict_does_not_push
 run_test "publish rejects latest" test_publish_rejects_latest
+run_test "publish rejects bad registry responses" test_publish_rejects_bad_registry_responses
 run_test "smoke ok and unrelated site" test_smoke_ok_and_unrelated
 run_test "smoke external failure" test_smoke_external_does_not_look_like_app_failure
 run_test "smoke confirmed local failure" test_smoke_confirmed_local_failure
