@@ -1,0 +1,185 @@
+# Builds one linux/amd64 image on a trusted main push, publishes that image to
+# GHCR, exports the same bytes, and deploys only after a production approval.
+# Referencing the production environment does not enable required reviewers.
+# Until SON_YORUM_DEPLOY_AUTHORIZATION=installed, the deploy job fails closed
+# and does not authenticate to Google Cloud.
+name: Production
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  quality:
+    permissions:
+      contents: read
+    uses: ./.github/workflows/ci.yml
+
+  publish:
+    needs: quality
+    if: >-
+      github.event_name == 'push' &&
+      github.ref == 'refs/heads/main' &&
+      github.repository == 'sevilayerkan/son-yorum' &&
+      github.event.repository.fork == false
+    runs-on: ubuntu-latest
+    concurrency:
+      group: ghcr-son-yorum-${{ github.sha }}
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Reject an untrusted ref
+        id: names
+        run: |
+          set -euo pipefail
+          if [ "$GITHUB_REF" != "refs/heads/main" ] || [ "$GITHUB_EVENT_NAME" != "push" ]; then
+            echo "Refusing an untrusted ref."
+            exit 1
+          fi
+          if [ -n "${GITHUB_HEAD_REF:-}" ]; then
+            echo "Refusing a pull request."
+            exit 1
+          fi
+          repo="$(printf '%s' "$GITHUB_REPOSITORY" | tr '[:upper:]' '[:lower:]')"
+          remote="ghcr.io/${repo}:sha-${GITHUB_SHA}"
+          printf '%s\n' "$remote" > "$RUNNER_TEMP/image-tags"
+          echo "remote=${remote}" >> "$GITHUB_OUTPUT"
+          echo "local=son-yorum:sha-${GITHUB_SHA}" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
+        with:
+          driver: docker
+
+      - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
+        with:
+          context: .
+          push: false
+          load: true
+          provenance: false
+          sbom: false
+          platforms: linux/amd64
+          tags: |
+            ${{ steps.names.outputs.local }}
+            ${{ steps.names.outputs.remote }}
+          build-args: |
+            RELEASE_ID=${{ github.sha }}
+            IMAGE_SOURCE=${{ github.server_url }}/${{ github.repository }}
+            VITE_GA_MEASUREMENT_ID=${{ vars.VITE_GA_MEASUREMENT_ID }}
+            VITE_CF_BEACON=${{ vars.VITE_CF_WEB_ANALYTICS_TOKEN }}
+
+      - name: Publish the SHA tag and export the same image
+        env:
+          TAG_FILE: ${{ runner.temp }}/image-tags
+          LOCAL_TAG: ${{ steps.names.outputs.local }}
+          RELEASE_SHA: ${{ github.sha }}
+          GHCR_USER: ${{ github.actor }}
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ARCHIVE_DIR: ${{ runner.temp }}/image-export
+        run: bash deploy/ci/push-immutable-tag.sh
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: son-yorum-${{ github.sha }}
+          retention-days: 3
+          if-no-files-found: error
+          path: |
+            ${{ runner.temp }}/image-export/son-yorum-${{ github.sha }}.tar.gz
+            ${{ runner.temp }}/image-export/son-yorum-${{ github.sha }}.tar.gz.sha256
+            ${{ runner.temp }}/image-export/release-meta.json
+
+  deploy:
+    needs: publish
+    if: >-
+      github.event_name == 'push' &&
+      github.ref == 'refs/heads/main' &&
+      github.repository == 'sevilayerkan/son-yorum' &&
+      github.event.repository.fork == false
+    runs-on: ubuntu-latest
+    environment: production
+    concurrency:
+      group: production-son-yorum
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Fail closed until server authorization is recorded
+        env:
+          SON_YORUM_DEPLOY_AUTHORIZATION: ${{ vars.SON_YORUM_DEPLOY_AUTHORIZATION }}
+        run: |
+          set -euo pipefail
+          if [ "$SON_YORUM_DEPLOY_AUTHORIZATION" != "installed" ]; then
+            echo "Production deployment is fail-closed until the server entrypoint is installed and SON_YORUM_DEPLOY_AUTHORIZATION=installed is set on the production environment."
+            echo "This workflow file does not enable required reviewers. Configure them on the production environment before setting that variable."
+            exit 1
+          fi
+
+      - name: Reject a stale commit
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          GIT_REF: ${{ github.ref }}
+          HEAD_REF: ${{ github.head_ref }}
+          REPOSITORY: ${{ github.repository }}
+          COMMIT_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          tip="$(git ls-remote https://github.com/sevilayerkan/son-yorum.git refs/heads/main | awk 'NR==1 { print $1 }')"
+          bash deploy/ci/assert-production-source.sh "$EVENT_NAME" "$GIT_REF" "$COMMIT_SHA" "$HEAD_REF" "$REPOSITORY" "$tip"
+
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: son-yorum-${{ github.sha }}
+          path: image-export
+
+      - name: Require the workload identity settings
+        env:
+          GCP_WORKLOAD_IDENTITY_PROVIDER: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          GCP_SERVICE_ACCOUNT: ${{ vars.GCP_SERVICE_ACCOUNT }}
+        run: |
+          set -euo pipefail
+          if [ -z "$GCP_WORKLOAD_IDENTITY_PROVIDER" ] || [ -z "$GCP_SERVICE_ACCOUNT" ]; then
+            echo "Set GCP_WORKLOAD_IDENTITY_PROVIDER and GCP_SERVICE_ACCOUNT on the production environment."
+            exit 1
+          fi
+
+      - uses: google-github-actions/auth@c200f3691d83b41bf9bbd8638997a462592937ed # v2
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}
+
+      - uses: google-github-actions/setup-gcloud@e427ad8a34f8676edf47cf7d7925499adf3eb74f # v2
+
+      - name: Upload the archive and deploy through IAP
+        env:
+          SON_YORUM_DEPLOY_AUTHORIZATION: ${{ vars.SON_YORUM_DEPLOY_AUTHORIZATION }}
+          COMMIT_SHA: ${{ github.sha }}
+          ARCHIVE_DIR: image-export
+          GCP_PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
+          GCP_ZONE_NAME: ${{ vars.GCP_ZONE }}
+          GCP_INSTANCE_NAME: ${{ vars.GCP_INSTANCE }}
+        run: |
+          set -euo pipefail
+          export GCP_PROJECT="${GCP_PROJECT_ID:-project-0f732c02-8e48-467e-8b9}"
+          export GCP_ZONE="${GCP_ZONE_NAME:-us-central1-a}"
+          export GCP_INSTANCE="${GCP_INSTANCE_NAME:-personal-host-01}"
+          bash deploy/ci/remote-deploy.sh

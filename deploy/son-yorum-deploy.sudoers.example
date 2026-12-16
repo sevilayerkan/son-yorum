@@ -1,0 +1,19 @@
+# Example only. Do not install this file from CI.
+# Review it, replace DEPLOY_USER, then install it as root:
+#
+#   sudo visudo -cf deploy/son-yorum-deploy.sudoers.example
+#   sudo install -o root -g root -m 440 deploy/son-yorum-deploy.sudoers.example /etc/sudoers.d/son-yorum-deploy
+#
+# DEPLOY_USER is the IAP / OS Login account that GitHub Actions uses.
+# That account is not a member of the docker group and does not have
+# unrestricted sudo, a shell via sudo, or arbitrary Docker arguments.
+# It can run only son-yorum-deploy. Rollback stays with an administrator.
+# env_reset and secure_path are already sudo defaults; they are repeated so
+# this file does not depend on a later Defaults change.
+#
+# Replace DEPLOY_USER before running visudo. The tokens below are literal
+# until you edit them.
+
+Defaults:DEPLOY_USER env_reset
+Defaults:DEPLOY_USER secure_path="/usr/sbin:/usr/bin:/sbin:/bin"
+DEPLOY_USER ALL=(root) NOPASSWD: /usr/local/sbin/son-yorum-deploy

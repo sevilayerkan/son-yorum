@@ -1,8 +1,8 @@
 name: CI
 
+# Pull requests run this workflow directly. A push to main runs it once through
+# production.yml, so the same commit is not tested twice.
 on:
-  push:
-    branches: [main]
   pull_request:
   workflow_call:
 
@@ -29,15 +29,16 @@ jobs:
     env:
       DATABASE_URL: postgres://son_yorum:ci-only-password@localhost:5432/son_yorum
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: Check deploy scripts
         run: |
           command -v shellcheck >/dev/null
-          shellcheck deploy/lib.sh deploy/common.sh deploy/deploy.sh deploy/rollback.sh deploy/compose.sh deploy/publish-frontend.sh deploy/backup.sh deploy/restore.sh deploy/measure-proxy-peer.sh deploy/test/deploy-mode.test.sh
-          bash -n deploy/lib.sh deploy/common.sh deploy/deploy.sh deploy/rollback.sh deploy/compose.sh deploy/publish-frontend.sh deploy/backup.sh deploy/restore.sh deploy/measure-proxy-peer.sh
+          shellcheck deploy/lib.sh deploy/common.sh deploy/deploy.sh deploy/rollback.sh deploy/compose.sh deploy/publish-frontend.sh deploy/backup.sh deploy/restore.sh deploy/measure-proxy-peer.sh deploy/production-entry.sh deploy/production-rollback.sh deploy/smoke.sh deploy/ci/assert-production-source.sh deploy/ci/push-immutable-tag.sh deploy/ci/remote-deploy.sh deploy/test/deploy-mode.test.sh deploy/test/production-cd.test.sh deploy/test/docker-archive.integration.sh
+          bash -n deploy/lib.sh deploy/common.sh deploy/deploy.sh deploy/rollback.sh deploy/compose.sh deploy/publish-frontend.sh deploy/backup.sh deploy/restore.sh deploy/measure-proxy-peer.sh deploy/production-entry.sh deploy/production-rollback.sh deploy/smoke.sh deploy/ci/assert-production-source.sh deploy/ci/push-immutable-tag.sh deploy/ci/remote-deploy.sh deploy/test/docker-archive.integration.sh
           bash deploy/test/deploy-mode.test.sh
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+          bash deploy/test/production-cd.test.sh
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 24
           cache: pnpm
@@ -47,3 +48,18 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm build
+
+  # Isolated GitHub-hosted runner. Private dockerd only; not the production VM.
+  # SON_YORUM_INTEGRATION_STRICT=1 makes NOT RUN a hard failure.
+  docker-archive-integration:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Run Docker archive integration (strict)
+        run: |
+          command -v dockerd
+          command -v docker
+          command -v python3
+          sudo env SON_YORUM_INTEGRATION_STRICT=1 bash deploy/test/docker-archive.integration.sh

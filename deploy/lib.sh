@@ -250,9 +250,110 @@ activate_frontend_target() {
   fi
 }
 
-# deploy.sh holds this lock. rollback.sh calls deploy.sh and must not lock again.
+assert_production_sha() {
+  local sha="$1"
+  if [[ "$sha" =~ ^[0-9a-f]{40}$ ]]; then
+    return 0
+  fi
+  echo "Refusing a commit SHA that is not 40 lowercase hex characters." >&2
+  exit 1
+}
+
+assert_sha256_hex() {
+  local value="$1"
+  local label="$2"
+  if [[ "$value" =~ ^[0-9a-f]{64}$ ]]; then
+    return 0
+  fi
+  echo "Refusing ${label}." >&2
+  exit 1
+}
+
+assert_docker_image_id() {
+  local value="$1"
+  if [[ "$value" =~ ^sha256:[0-9a-f]{64}$ ]]; then
+    return 0
+  fi
+  echo "Refusing an image id that is not sha256 and 64 lowercase hex characters." >&2
+  exit 1
+}
+
+# A dump path is not enough. The file must be a regular custom-format archive.
+assert_backup_archive() {
+  local dump="$1"
+  local magic=""
+  local size=""
+  if [[ -z "$dump" || "$dump" == *$'\n'* || "$dump" == *$'\r'* ]]; then
+    echo "Pre-deploy backup path is invalid." >&2
+    exit 1
+  fi
+  if [[ -L "$dump" || ! -f "$dump" ]]; then
+    echo "Pre-deploy backup is missing." >&2
+    exit 1
+  fi
+  size="$(stat -c '%s' "$dump")"
+  if [[ "$size" -lt 5 ]]; then
+    echo "Pre-deploy backup is too small to be a custom-format archive." >&2
+    exit 1
+  fi
+  magic="$(head -c 5 -- "$dump" || true)"
+  if [[ "$magic" != "PGDMP" ]]; then
+    echo "Pre-deploy backup is not a PostgreSQL custom-format archive." >&2
+    exit 1
+  fi
+}
+
+# Bounded local health check. Connection and total time are separate from the retry count.
+wait_for_local_health() {
+  local attempts="${HEALTH_ATTEMPTS:-30}"
+  local interval="${HEALTH_INTERVAL_SECONDS:-2}"
+  local connect="${HEALTH_CONNECT_TIMEOUT_SECONDS:-3}"
+  local max_time="${HEALTH_MAX_TIME_SECONDS:-5}"
+  local port="${APP_PORT:-3001}"
+  local url=""
+  local body=""
+  local i=""
+  if ! [[ "$attempts" =~ ^[1-9][0-9]*$ && "$interval" =~ ^[0-9]+$ ]]; then
+    echo "Health check timings must be non-negative integers." >&2
+    return 1
+  fi
+  if ! [[ "$connect" =~ ^[1-9][0-9]*$ && "$max_time" =~ ^[1-9][0-9]*$ ]]; then
+    echo "Health check timeouts must be positive integers." >&2
+    return 1
+  fi
+  if (( attempts > 120 || connect > 30 || max_time > 60 )); then
+    echo "Health check timings exceed the allowed bound." >&2
+    return 1
+  fi
+  if ! [[ "$port" =~ ^[0-9]+$ ]] || (( port < 1 || port > 65535 )); then
+    echo "APP_PORT is invalid." >&2
+    return 1
+  fi
+  url="http://127.0.0.1:${port}/health"
+  for ((i = 1; i <= attempts; i++)); do
+    body="$(curl --connect-timeout "$connect" --max-time "$max_time" -fsS "$url" 2>/dev/null || true)"
+    if [[ "$body" == *'"status":"ok"'* ]]; then
+      return 0
+    fi
+    if (( i < attempts )); then
+      sleep "$interval"
+    fi
+  done
+  return 1
+}
+
+# deploy.sh holds this lock for image load and deployment together.
+# rollback.sh acquires it before reading release-state, then execs deploy.sh.
+# A second flock in that process would deadlock, so the inherited fd 9 is reused.
 acquire_deploy_lock() {
   local lock=""
+  if [[ "${SON_YORUM_DEPLOY_LOCK_HELD:-}" == "1" ]]; then
+    if [[ -e /proc/self/fd/9 ]]; then
+      return 0
+    fi
+    echo "Deploy lock was marked held but this process does not hold it." >&2
+    exit 1
+  fi
   mkdir -p "$STATE_DIR"
   if ! chmod 700 "$STATE_DIR"; then
     echo "Could not set ${STATE_DIR} to mode 700." >&2
@@ -266,6 +367,7 @@ acquire_deploy_lock() {
     echo "Another deployment or rollback is running." >&2
     exit 1
   fi
+  export SON_YORUM_DEPLOY_LOCK_HELD=1
 }
 
 load_release_state() {
@@ -396,7 +498,12 @@ write_release_state() {
     printf 'previous_mode=%q\n' "$previous_mode_value"
   } >"$tmp"
   chmod 600 "$tmp"
-  mv -f "$tmp" "$STATE_DIR/release-state"
+  if ! mv -f "$tmp" "$STATE_DIR/release-state"; then
+    rm -f "$tmp"
+    echo "Could not replace release-state." >&2
+    umask "$old_umask"
+    return 1
+  fi
   umask "$old_umask"
 }
 
@@ -438,4 +545,66 @@ assert_single_host_address() {
   fi
   echo "Refusing an unrecognized peer address." >&2
   return 1
+}
+
+# Installed entrypoints set installed=1. The same rules apply to every trusted
+# script: not a symlink, not writable by group or others, and on the installed
+# path owned by root together with its parent directories.
+assert_trusted_script() {
+  local file="$1"
+  local executable="${2:-}"
+  local mode=""
+  local owner=""
+  local dir=""
+  local hops=0
+  if [[ -L "$file" || ! -f "$file" ]]; then
+    echo "Refusing to execute ${file}." >&2
+    exit 1
+  fi
+  if [[ "$executable" == "executable" && ! -x "$file" ]]; then
+    echo "Refusing to execute ${file}." >&2
+    exit 1
+  fi
+  if [[ "${installed:-0}" != 1 ]]; then
+    # Fixture files under the test root must still refuse group/other writes.
+    # Repository files may appear mode 777 on some bind mounts; production
+    # install checks below still apply when installed=1.
+    if [[ -n "${SON_YORUM_TEST_ROOT:-}" && "$file" == "${SON_YORUM_TEST_ROOT}/"* ]]; then
+      mode="$(stat -c '%a' "$file")"
+      if (( (8#$mode & 022) != 0 )); then
+        echo "${file} must not be writable by group or others." >&2
+        exit 1
+      fi
+    fi
+    return 0
+  fi
+  mode="$(stat -c '%a' "$file")"
+  if (( (8#$mode & 022) != 0 )); then
+    echo "${file} must not be writable by group or others." >&2
+    exit 1
+  fi
+  owner="$(stat -c '%u' "$file")"
+  if [[ "$(id -u)" == 0 && "$owner" != 0 ]]; then
+    echo "${file} must be owned by root." >&2
+    exit 1
+  fi
+  dir="$(dirname "$file")"
+  while [[ "$dir" != "/" && "$hops" -lt 4 ]]; do
+    if [[ -L "$dir" || ! -d "$dir" ]]; then
+      echo "Refusing directory ${dir}." >&2
+      exit 1
+    fi
+    mode="$(stat -c '%a' "$dir")"
+    owner="$(stat -c '%u' "$dir")"
+    if [[ "$(id -u)" == 0 && "$owner" != 0 ]]; then
+      echo "${dir} must be owned by root." >&2
+      exit 1
+    fi
+    if (( (8#$mode & 022) != 0 )); then
+      echo "${dir} must not be writable by group or others." >&2
+      exit 1
+    fi
+    dir="$(dirname "$dir")"
+    hops=$((hops + 1))
+  done
 }

@@ -1,12 +1,14 @@
 # Deployment
 
-This guide prepares a private beta of Son Yorum on one Ubuntu 24.04 VM. It does not provision that VM, buy a certificate, change Cloudflare, or publish an image.
+This guide prepares a private beta of Son Yorum on one Ubuntu 24.04 VM. It does not provision that VM, buy a certificate, or change Cloudflare.
+
+The repository now contains a production workflow. That workflow builds one image, publishes the commit SHA tag to GHCR, and exports the same image. The deploy job stays fail-closed until an administrator finishes the Phase B installation in this guide and sets `SON_YORUM_DEPLOY_AUTHORIZATION=installed` on the `production` environment. Writing `environment: production` in the workflow does not turn on required reviewers. This document does not claim that a production deploy has run, and the Phase A change did not connect to the VM.
 
 Three states stay separate:
 
-- **Repository.** The image definition, Compose file, Nginx templates, backup scripts, and the GHCR workflow are in this repository.
-- **Local verification.** A Docker stack on a developer machine. Results from that run are in the verification record at the end of this file and in `PROJECT_STATUS.md`. A Windows Docker Desktop result is not an Ubuntu result.
-- **Cloud.** Google Compute Engine, Certbot on the VM, Cloudflare, and GHCR are not deployed by this repository. Nothing below claims that those services accepted a request.
+- **Repository.** The image definition, Compose file, Nginx templates, backup scripts, GHCR workflows, and the fail-closed production workflow are in this repository.
+- **Local verification.** A Docker stack on a developer machine, plus the Linux fixture tests for the deploy scripts. Results are in the verification record at the end of this file and in `PROJECT_STATUS.md`. A Windows Docker Desktop result is not an Ubuntu result.
+- **Cloud.** The VM already runs PostgreSQL, the application, Nginx, and another site. Those were not changed by the Phase A implementation. The production job does not authenticate to Google Cloud until the authorization variable is set.
 
 The initial machine size is an `e2-medium` (2 vCPU, 4 GB memory). An `e2-micro` is a later experiment. Container stats from a laptop do not show that the micro size is enough.
 
@@ -97,7 +99,7 @@ The script copies `/app/web` into a staging directory under `releases/` and rena
 
 ## GHCR workflow
 
-`.github/workflows/ci.yml` is unchanged in its quality gates: frozen install, format, lint, typecheck, test, build. It can also be called by the release workflow.
+`.github/workflows/ci.yml` keeps the same quality gates: frozen install, format, lint, typecheck, test, and build. It also shellchecks the deploy scripts. A pull request runs it directly. A push to `main` runs it through `production.yml`, so that push is not tested twice. The release and export workflows still call it.
 
 `.github/workflows/release-image.yml` runs only on a manual dispatch or on a `v*.*.*` tag. It does not run on pull requests and it does not deploy. The quality job runs first. The publish job then pushes to `ghcr.io/<owner>/<repo>` with `contents: read` and `packages: write`.
 
@@ -107,13 +109,245 @@ Tags:
 - the git tag, when the run is a tag push
 - the dispatch input, when it matches `v1.2.3`
 
-A floating `latest` tag is not pushed. Enable immutable tags on the GHCR package as well. Registry deploys still record the digest they pulled, so a moved tag does not change an already recorded release. Offline deploys record the loaded `sha-<commit>` tag instead, because `docker load` does not keep a registry digest.
+A floating `latest` tag is not pushed. A `sha-<commit>` tag is a name, not an immutable registry reference. The publish step inspects GHCR before it pushes. A missing tag is pushed. A tag whose manifest config digest matches the local image id is left in place. A tag that already points at a different image is refused, and no tag from that run is pushed. Enable immutable tags on the GHCR package as an extra control. The workflow does not depend on that package setting. Registry deploys still record the digest they pulled. Offline deploys record the loaded `sha-<commit>` tag, because `docker load` does not keep a registry digest. The local image id and the GHCR manifest digest are different values. Both are recorded when the production workflow publishes.
 
 Optional analytics values are GitHub Actions repository variables, not secrets. They can appear in the build log and in the JavaScript bundle. Do not put a database password, `ADMIN_TOKEN`, or a GA4 API secret in those variables.
 
-There is no workflow that SSHes to the VM. Deployment is `deploy/deploy.sh` on the host, run by a person.
+`.github/workflows/production.yml` is the workflow that copies an archive to the VM. It runs only for a push to `main` in `sevilayerkan/son-yorum`, and only after the steps in the next section. Pull requests do not receive `id-token: write` or the production environment.
 
-`.github/workflows/export-image.yml` is a separate manual workflow. It runs only from the `main` branch, runs the same quality checks, builds `linux/amd64`, and uploads a `docker save` gzip archive plus a SHA-256 checksum. The artifact is kept for one day. The image tag is `son-yorum:sha-<full commit sha>` and `RELEASE_ID` is that same sha. It does not log in to GHCR, authenticate to Google Cloud, or deploy.
+`.github/workflows/export-image.yml` remains a separate manual workflow. It runs only from the `main` branch, runs the same quality checks, builds `linux/amd64`, and uploads a `docker save` gzip archive plus a SHA-256 checksum. The artifact is kept for one day. The image tag is `son-yorum:sha-<full commit sha>` and `RELEASE_ID` is that same sha. It does not log in to GHCR, authenticate to Google Cloud, or deploy. It does not overwrite a production SHA release by itself. The versioned release workflow uses the same GHCR guard and does not upload an archive.
+
+## Production continuous delivery
+
+`ci.yml` no longer starts on a push to `main`. A pull request still runs it directly. A push to `main` runs it once, as the `quality` job of `production.yml`. The manual export and the versioned release still call the same reusable workflow, so those dispatches run CI for that run only.
+
+### Workflow responsibilities
+
+| Job | When it runs | What it does |
+| --- | --- | --- |
+| `quality` | Trusted `main` push, after the workflow starts | Calls `ci.yml`. Contents read only. |
+| `publish` | After `quality`, and only for a non-fork push of `refs/heads/main` in `sevilayerkan/son-yorum` | Builds one `linux/amd64` image, publishes `sha-<commit>`, exports that image. |
+| `deploy` | After `publish`, with the same ref check, on the `production` environment | Fails closed until authorization is recorded, then copies the archive over IAP and calls the fixed server command. |
+
+The publish job uses concurrency group `ghcr-son-yorum-<commit>` and does not cancel an in-progress publish of that SHA. The versioned release workflow uses the same group. The deploy job uses `production-son-yorum` and does not cancel an in-progress production deployment. A newer push can replace a deployment that is still waiting. An active deployment is left running. At the start of the deploy steps, the job compares `github.sha` with the current `refs/heads/main` tip from `git ls-remote`. An approved run whose commit is no longer `main` exits before it authenticates to Google Cloud.
+
+The image is built once with the Docker driver, `push: false`, `load: true`, `provenance: false`, and `sbom: false`. Build arguments are `RELEASE_ID` (the full commit SHA), `IMAGE_SOURCE`, `VITE_GA_MEASUREMENT_ID`, and `VITE_CF_BEACON` from `vars.VITE_CF_WEB_ANALYTICS_TOKEN`. The loaded tag is `son-yorum:sha-<commit>`. The same image is tagged for GHCR and pushed only through `deploy/ci/push-immutable-tag.sh`. The script then runs `docker save` and gzip, writes a SHA-256 checksum, and writes `release-meta.json` with the release, tag, local image id, GHCR digest, archive checksum, and `linux/amd64`. The artifact name is `son-yorum-<commit>` and it is kept for 3 days. The upload fails if any of the three files is missing. There is no `latest` tag.
+
+A second build of the same commit can produce a different image id. The guard then refuses the push. Publish a new commit. Do not delete the existing SHA tag to force a replacement.
+
+### Permissions
+
+| Workflow or job | Trigger | `contents` | `packages` | `id-token` | Environment |
+| --- | --- | --- | --- | --- | --- |
+| `ci.yml` | `pull_request`, `workflow_call` | read | none | none | none |
+| `production.yml` `quality` | push to `main`, via the caller | read | none | none | none |
+| `production.yml` `publish` | that push, after quality, repository and fork checks | read | write | none | none |
+| `production.yml` `deploy` | after publish, same checks | read | none | write | `production` |
+| `release-image.yml` publish | manual dispatch or `v*.*.*` tag | read | write | none | none |
+| `export-image.yml` | manual dispatch from `main` | read | none | none | none |
+
+`packages: write` is the job permission used with `GITHUB_TOKEN` for GHCR. The token is not printed. Registry inspect uses a mode 600 netrc file. Pull request workflows do not use the `production` environment and do not request `id-token: write`.
+
+### GitHub environment
+
+Create the environment in the repository settings before the first push of this workflow. GitHub can create an environment automatically the first time a job names it, and that automatic environment has no required reviewers.
+
+On the environment named `production`:
+
+- Required reviewers: at least one person who can reject a deploy. This is a setting in the environment UI. The workflow file cannot enable it.
+- Deployment branches: `main` only.
+- Leave `SON_YORUM_DEPLOY_AUTHORIZATION` unset until the server entrypoint, sudoers file, staging directory, and authorization file are installed and the rejection checks below have been run.
+- Set these environment variables, not secrets. Do not print them in an issue or a log:
+  - `GCP_WORKLOAD_IDENTITY_PROVIDER` — the workload identity provider resource restricted for Son Yorum production. This repository does not contain that resource name.
+  - `GCP_SERVICE_ACCOUNT` — the dedicated Son Yorum deployment service account email that WIF allows for the approved production environment. This repository does not contain that email and does not create the account.
+  - `GCP_PROJECT_ID` — optional. The workflow uses `project-0f732c02-8e48-467e-8b9` when it is empty.
+  - `GCP_ZONE` — optional. The workflow uses `us-central1-a` when it is empty.
+  - `GCP_INSTANCE` — optional. The workflow uses `personal-host-01` when it is empty.
+- Set `SON_YORUM_DEPLOY_AUTHORIZATION` to the single value `installed` only after the server checks pass. It is not a secret. It is a fail-closed switch. The deploy job exits before `google-github-actions/auth` when the value is anything else.
+
+`VITE_GA_MEASUREMENT_ID` and `VITE_CF_WEB_ANALYTICS_TOKEN` stay repository variables. They are public build inputs.
+
+### Workload identity and IAP
+
+The VM has no public IPv4 and no Cloud NAT. GitHub and GHCR are not reachable from the VM, so the VM does not pull the new image. The GitHub-hosted runner authenticates with workload identity federation, then uses `gcloud compute scp` and `gcloud compute ssh` with `--tunnel-through-iap`.
+
+The only remote privileged command the runner may invoke is:
+
+```text
+sudo -- /usr/local/sbin/son-yorum-deploy <40-hex-sha> <archive-sha256> <image-id>
+```
+
+Manual rollback stays on the administrator path:
+
+```text
+sudo -- /usr/local/sbin/son-yorum-rollback
+```
+
+The CI sudoers example does not authorize rollback. Confirmed local application failure is recovered inside `son-yorum-deploy`, under the same deployment lock, before that command returns. The runner never rolls back an unrelated or newer deployment. Remote smoke checks after a successful deploy also do not call rollback.
+
+The runner also reads loopback health, `/var/www/son-yorum/current/release.json`, and the loopback Socket.IO polling handshake. The Socket.IO URL is passed as one remote shell argument so the `&` in the query string is not interpreted by the remote shell. Those reads are not deploy commands. The workflow does not install sudoers, does not write the authorization file, and does not change IAM, firewall, DNS, or Nginx configuration.
+
+WIF in this repository is limited to what the workflow asks for: a `main` push, `id-token: write` on the deploy job only, and no service account key. Phase B requires a dedicated Son Yorum deployment service account and WIF restrictions that bind authentication to the approved `production` environment. The provider's existing attribute condition is not changed by this repository. If that condition is wider than a `main` push into the approved environment, narrow it in Google Cloud before setting the authorization variable. This implementation did not read or edit IAM or WIF.
+
+### Restricted server entrypoint
+
+Install these files by hand. Do not point sudo at the repository copies. `SON_YORUM_ENTRY_TEST=1` is ignored when the executed path is the installed path. Updating only the entrypoint binary is not enough: every trusted script the entrypoint calls must be refreshed from the same reviewed tree and must stay root-owned and not group-writable, including parent directories.
+
+| Installed path | Source | Mode |
+| --- | --- | --- |
+| `/usr/local/sbin/son-yorum-deploy` | `deploy/production-entry.sh` | `root:root`, `755` |
+| `/usr/local/sbin/son-yorum-rollback` | `deploy/production-rollback.sh` | `root:root`, `755` |
+| `/etc/son-yorum/deploy-authorization` | one line, `installed` | `root:root`, `600`, not a symlink |
+| `/opt/staging` | parent directory | `root:root`, not group/other-writable |
+| `/opt/staging/son-yorum` | empty directory owned by the IAP account | `700` |
+| `/opt/apps/son-yorum/deploy/lib.sh` | reviewed tree | root-owned, not group-writable |
+| `/opt/apps/son-yorum/deploy/deploy.sh` | reviewed tree | root-owned, executable, not group-writable |
+| `/opt/apps/son-yorum/deploy/rollback.sh` | reviewed tree | root-owned, executable, not group-writable |
+| `/opt/apps/son-yorum/deploy/intake-archive.py` | reviewed tree | root-owned, not group-writable |
+| `/opt/apps/son-yorum/deploy/validate-image-archive.py` | reviewed tree | root-owned, not group-writable |
+| `/var/lib/son-yorum` and `intake/` | state and root-controlled intake | `root:root`, `700` |
+
+The entrypoint accepts only a lowercase 40-character commit SHA, a lowercase 64-character archive checksum, and an image id of the form `sha256:` plus 64 lowercase hex characters. Paths are fixed. It reads `son-yorum-<sha>.tar.gz` from `/opt/staging/son-yorum`. It does not execute a script from that directory. It does not extract an archive into a privileged directory. It does not need the uploaded checksum or metadata files once the three arguments are validated; those sidecars are cleaned up without being opened for content.
+
+Intake uses Python 3 file descriptors. The staging directory and archive are opened without following symlinks. The opened descriptor is checked with `fstat` for regular-file type, ownership matching the staging directory, link count 1, and size. Bytes are copied into root-controlled `/var/lib/son-yorum/intake` with a hard byte limit. The 1 GiB compressed and 4 GiB uncompressed bounds are limits, not measured image sizes. The checksum argument shows the bytes survived the copy. It does not show who built them.
+
+Before `docker load`, `validate-image-archive.py` inspects the gzip `docker save` archive. It requires exactly one image tagged `son-yorum:sha-<sha>`, refuses unexpected tags, additional images, parent references, remote layers, unsafe members, malformed manifests, and configuration digests that do not match the image id argument. Size bounds apply to compressed and uncompressed content. Primary acceptance does not depend on parsing `docker load` output. After a failed or unexpected load, protected current and previous release tags and `postgres:17-alpine` are restored when their previous image ids are still present. A partial load that removed those images cannot be reconstructed from the archive alone.
+
+Local SHA tags are inspected before load. A tag that already points at a different image id is refused. The validated SHA-to-image identity is written atomically under the deployment lock before production mutation. An interrupted or failed deploy does not allow a different image id to replace that record for the same SHA.
+
+The same deploy lock covers intake, archive validation, image load, `deploy.sh`, and confirmed local recovery. The entrypoint calls `deploy.sh` with a sanitized environment, `DEPLOY_MODE=offline`, and the fixed tag. After `deploy.sh` returns, the entrypoint confirms loopback health, local `release.json`, and the Socket.IO polling handshake. If that confirmation fails, it runs `rollback.sh` while still holding the lock and exits non-zero with `DEPLOY_RESULT=confirmed-application-failure`. Temporary intake files are removed when the path is still under the intake directory. Staging artifacts for the processed SHA are unlinked after processing. Other staging files older than 3 days are swept with a bounded unlink count. Symlinked staging names are removed. Non-artifact files are left alone. Deploy scripts do not run `docker system prune`.
+
+`deploy/son-yorum-deploy.sudoers.example` is an example. Replace `DEPLOY_USER` with the IAP account, check it with `visudo -cf`, and install it as root. Do not install it from CI. The account is not in the `docker` group and is not granted a shell, unrestricted sudo, rollback, or arbitrary Docker arguments.
+
+The remaining trust boundary: an approved image runs the application and receives the database credentials from the root-owned env file. A bad commit that a reviewer approves can use those credentials. The checksum and the SHA tag do not prevent that. They prevent a corrupted upload and a silent replacement of a recorded image id.
+
+### Phase B installation
+
+Run this on the VM as an administrator, from a reviewed checkout. Do not run it from GitHub Actions. Replace `DEPLOY_USER` with the OS Login account the workflow uses. This repository does not name that account. Phase B also requires a dedicated Son Yorum deployment service account in GCP and WIF restrictions that bind that account to the approved production environment. Do not reuse a broad host or personal-project identity for production deploys. This repository does not create or edit that service account or the WIF provider.
+
+```bash
+sudo install -o root -g root -m 755 deploy/production-entry.sh /usr/local/sbin/son-yorum-deploy
+sudo install -o root -g root -m 755 deploy/production-rollback.sh /usr/local/sbin/son-yorum-rollback
+sudo install -o root -g root -m 644 deploy/lib.sh /opt/apps/son-yorum/deploy/lib.sh
+sudo install -o root -g root -m 755 deploy/deploy.sh /opt/apps/son-yorum/deploy/deploy.sh
+sudo install -o root -g root -m 755 deploy/rollback.sh /opt/apps/son-yorum/deploy/rollback.sh
+sudo install -o root -g root -m 644 deploy/intake-archive.py /opt/apps/son-yorum/deploy/intake-archive.py
+sudo install -o root -g root -m 644 deploy/validate-image-archive.py /opt/apps/son-yorum/deploy/validate-image-archive.py
+sudo install -d -o root -g root -m 755 /etc/son-yorum /opt/staging
+sudo install -d -o root -g root -m 700 /var/lib/son-yorum /var/lib/son-yorum/intake /var/lib/son-yorum/image-ids
+sudo install -d -o DEPLOY_USER -g DEPLOY_USER -m 700 /opt/staging/son-yorum
+printf '%s\n' installed | sudo tee /etc/son-yorum/deploy-authorization >/dev/null
+sudo chown root:root /etc/son-yorum/deploy-authorization
+sudo chmod 600 /etc/son-yorum/deploy-authorization
+```
+
+Whenever those trusted scripts change in a reviewed release, reinstall every modified file above, not only the `/usr/local/sbin` entrypoints. Confirm ownership and modes after install.
+
+Edit a copy of `deploy/son-yorum-deploy.sudoers.example` so every `DEPLOY_USER` token is that account. Then:
+
+```bash
+sudo visudo -cf /tmp/son-yorum-deploy.sudoers
+sudo install -o root -g root -m 440 /tmp/son-yorum-deploy.sudoers /etc/sudoers.d/son-yorum-deploy
+rm -f /tmp/son-yorum-deploy.sudoers
+```
+
+Confirm the installed commands reject bad input and that sudo does not offer a shell or rollback to the CI account. Use a 40-character hex string and a `sha256:` image id only as arguments that must be rejected. Do not pass a real archive.
+
+```bash
+/usr/local/sbin/son-yorum-deploy
+sudo -u DEPLOY_USER sudo -n /bin/bash
+sudo -u DEPLOY_USER sudo -n /usr/local/sbin/son-yorum-deploy not-a-sha aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa sha256:1111111111111111111111111111111111111111111111111111111111111111
+sudo -u DEPLOY_USER sudo -n /usr/local/sbin/son-yorum-rollback
+sudo -u DEPLOY_USER sudo -n /usr/local/sbin/son-yorum-rollback --help
+```
+
+The first command is missing arguments and must exit 1. The shell command must be refused by sudo. The SHA command must be refused by the entrypoint before it loads an image. Both rollback commands must be refused by sudo for the CI account. An administrator can still run `/usr/local/sbin/son-yorum-rollback` directly. Also confirm `/opt/apps/son-yorum/deploy/production-entry.sh` prints `Refusing to run the repository copy` when executed directly.
+
+Leave `SON_YORUM_DEPLOY_AUTHORIZATION` unset until those commands behave as described. After that, set the WIF variables for the dedicated deployment service account, then set the authorization variable. The next push to `main` can reach the VM. Review that run in the `production` environment before approving it.
+
+### Approval and deploy
+
+1. A push to `main` runs quality, then builds and exports one image.
+2. The deploy job waits for the `production` environment.
+3. A reviewer approves that run, or rejects it. Rejecting it does not change the VM.
+4. The job checks the authorization variable, then checks that the commit is still the tip of `main`.
+5. It downloads the artifact, checks the checksum and metadata, and copies the three files to `/opt/staging/son-yorum` over IAP.
+6. It runs the fixed sudo command. The entrypoint loads the image and calls `deploy.sh` in offline mode.
+7. Smoke checks run. See the classification below.
+
+Manual offline deploy remains available:
+
+```bash
+sudo /opt/apps/son-yorum/deploy/deploy.sh "son-yorum:sha-<sha>"
+```
+
+That command is for an administrator on the VM. The CI account cannot run it through the sudoers example.
+
+### Smoke classification
+
+`deploy/smoke.sh` checks local health, local `release.json`, the local Socket.IO polling body, public `https://sonyorum.notdepressed.dev/health`, the public HTML page, public `release.json`, the public Socket.IO polling handshake, and `https://notdepressed.dev`. Public URLs are allowlisted. The local probes in the workflow assume the app is on `127.0.0.1:3001`. Missing or empty local probe files are not treated as proof that the application failed.
+
+`deploy/ci/remote-deploy.sh` exit codes:
+
+| Exit | Meaning |
+| --- | --- |
+| 0 | Deployed. Public checks passed, or a missing local probe was ignored because the server already confirmed the application and public checks passed. |
+| 1 | The server rejected the deploy, or reported a confirmed local application failure it already tried to recover, or a later present local probe showed failure. The runner does not call rollback. |
+| 2 | Public checks failed while local application probes were healthy. |
+| 3 | SSH/IAP transport failed, or a required probe result was missing without enough public proof of health. Missing output is not an application failure and does not roll back. |
+
+| Class | Exit | What the deploy job does |
+| --- | --- | --- |
+| `ok` | 0 | Leaves the new release in place. |
+| `unrelated-site-unavailable` | 0 | The application checks passed and `notdepressed.dev` did not. The job does not fail and does not roll back. |
+| `external-connectivity` | 2 | Local health, release, and socket matched, and a public check failed. The job fails and does not roll back. |
+| `missing-probe` | 3 | A local probe file was missing or empty. That is transport or collection failure, not confirmed application failure. |
+| `confirmed-application-failure` | 1 | A present local probe showed failure. The runner does not roll back. Server-side confirmation during deploy already attempted recovery under the lock when that path ran. |
+
+A public `release.json` that does not match, while the local file matches, is an external failure. That can be a cache. It is not treated as a broken application. Server-side recovery after a confirmed local failure prints `DEPLOYMENT_FAILED_RECOVERY_OK` when the in-lock rollback succeeds, and the entrypoint still exits 1. If that recovery itself fails, the entrypoint prints `ROLLBACK_FAILED`.
+
+### Recovery and rollback
+
+`deploy.sh` takes a PostgreSQL custom-format dump and checks that the file is regular, is at least 5 bytes, and begins with `PGDMP` before it stops the application. The previous frontend target and a copy of `release-state` are saved before that stop. The previous image is not deleted. The previous frontend directory is not deleted. PostgreSQL backups are retained according to `BACKUP_RETENTION_DAYS` and are not removed by staging cleanup.
+
+After the application has been stopped, a failed start, health check, release id check, frontend activation, Nginx reload, or release-state write restores the previous frontend when it had changed, restores the release-state snapshot, and starts the previous image without pulling when the recorded mode is offline. Health, the backend `/app/RELEASE`, the frontend `release.json`, and the restored release-state are checked again. `DEPLOYMENT_FAILED_RECOVERY_OK` still exits 1. `ROLLBACK_FAILED` means that restoration did not succeed. The database is not restored in either case.
+
+`rollback.sh` takes the same lock before it reads `release-state`, then executes `deploy.sh` with the lock already held. A second lock is not taken, so the process does not deadlock. Another deploy or rollback exits while the lock is held. The lock uses `/proc/self/fd/9` and is a Linux behavior.
+
+Health checks use `--connect-timeout` and `--max-time`. The default is 30 attempts, 3 seconds to connect, and 5 seconds per request. The script refuses more than 120 attempts, a connect timeout above 30 seconds, or a request timeout above 60 seconds.
+
+Nginx reload runs `nginx -t` first and then reloads the host Nginx process. This deploy does not edit the other site's configuration. A reload still applies to every site on that process. A failed reload restores the previous Son Yorum release. It does not restore the other site, because this deploy did not change that site's files.
+
+An interrupted shell after the application stop is handled by the error trap while the shell is still running. `SIGKILL`, a power loss, or a killed SSH session is not handled. The pre-deploy dump remains on disk. Restore it only into a new database name, then point the env file at that name. Migrations are forward only. An older image can fail its health check on a schema the new image already committed. There is no automatic database restore and no zero-downtime deploy.
+
+### Artifact retention and cost
+
+Safe retention policy:
+
+- GitHub production artifact: 3 days.
+- Manual export artifact: 1 day.
+- Staging uploads on the VM: processed SHA files are removed after intake; other matching artifact names older than 3 days are swept. Failed or interrupted transfers are covered by that same age bound.
+- Docker images: keep the current and previous release images recorded in `release-state`. Do not run `docker system prune` from these scripts.
+- Frontend directories: keep the current symlink target and the previous release directory. Deploy does not delete them as part of cleanup.
+- PostgreSQL backups: keep according to `BACKUP_RETENTION_DAYS`. Staging cleanup does not touch backup dumps.
+- Image identity records under `/var/lib/son-yorum/image-ids/` are retained so a SHA cannot silently change image id.
+
+This pipeline does not add a bucket, a Cloud NAT, a public IPv4 address, or a self-hosted runner. GitHub's current billing for a public repository's Actions minutes and artifact storage is not restated here. The gzip image is the large object. Do not publish a floating tag to save a copy.
+
+### Known limits of this pipeline
+
+- The workflow file does not enable required reviewers. An environment created automatically on the first run has none.
+- The checksum is transfer integrity. The approved image still executes application code with the production database credentials.
+- Rebuilding the same commit can fail closed when the new image id differs from the persisted identity.
+- Archive validation reduces what reaches `docker load`, but `docker load` can still mutate the local image store if it runs. Protected current/previous release tags and `postgres:17-alpine` are restored when their previous image ids remain available. Other local tags are not tracked.
+- A failed load that deleted the only copy of a protected image cannot recreate that image from these scripts.
+- Missing SSH probe output is classified as transport failure, not application failure. A later runner-side local failure after the server already returned success does not roll back, because that rollback could target an unrelated or newer deployment.
+- Smoke probes assume port 3001.
+- The archive limits are 1 GiB compressed and 4 GiB uncompressed.
+- Host Nginx reload is process-wide.
+- A killed deploy after the application stop is not repaired by the error trap.
+- Phase B still depends on administrator-installed sudoers, trusted scripts, a dedicated deployment service account, and WIF binding that this repository does not configure.
+- The other site on the VM must keep working. This pipeline does not change its Nginx file. A bad Nginx reload can still affect it, which is why `nginx -t` runs first and a failed reload restores the previous Son Yorum release.
 
 ## Offline image mode
 
@@ -129,7 +363,7 @@ A `release-state` file written before modes were stored has no `current_mode` or
 
 `.env.production` and `release-state` are sourced. They are trusted administrative files. On the VM both are owned by root, mode 600. `/var/lib/son-yorum` is mode 700. The scripts refuse a file that is writable or readable by group or others, a symlink, or a file owned by another user. A root run requires root ownership.
 
-`deploy.sh` and `rollback.sh` share one `flock` on `/var/lib/son-yorum/deploy.lock`. Rollback does not take a second lock. A second deploy or rollback exits instead of waiting. The running process is stopped before the new one listens. This is not a zero-downtime deploy. Image rollback does not reverse database migrations. The pre-deploy dump remains on disk if the new process fails health checks, fails to start, or fails the release check. `release-state` is replaced only after the new process is healthy and the frontend symlink matches it.
+`deploy.sh` and `rollback.sh` share one `flock` on `/var/lib/son-yorum/deploy.lock`. `rollback.sh` takes that lock before it reads `release-state`, then executes `deploy.sh` in the same process. `deploy.sh` sees the open lock and does not lock again. A second deploy or rollback exits instead of waiting. The running process is stopped before the new one listens. This is not a zero-downtime deploy. Image rollback does not reverse database migrations. The pre-deploy dump remains on disk if the new process fails health checks, fails to start, or fails the release check. The dump is accepted only when it is a regular file of at least 5 bytes and begins with `PGDMP`. `release-state` is replaced only after the new process is healthy and the frontend symlink matches it. A failure after the application has been stopped restores the previous release when that restoration succeeds, and still exits non-zero. `ROLLBACK_FAILED` means the previous release was not restored. The database is not restored automatically.
 
 Copy the archive to the VM with IAP SCP. GitHub is not used from the VM.
 
@@ -370,14 +604,14 @@ A backup command is not evidence that the dump can be read. The verification rec
 3. Reads `/app/RELEASE` and `release.json`. The release id is a full lowercase commit SHA, or `local` only for a lab image. The files are staged and renamed into `releases/<id>/`. An existing directory for that id is left in place. The live directory is not deleted.
 4. In registry mode, records the registry digest when the image has one.
 5. Starts PostgreSQL if needed.
-6. Writes a pre-deploy dump and leaves that file in place if later steps fail.
-7. Stops the app with SIGTERM and a 30 second grace period, then starts the new container. Migrations run before the process listens. Each migration is one transaction. There is no down migration. The site is down for that stop and start.
-8. Requires `GET /health` on the loopback port to return `{"status":"ok"}`.
+6. Writes a pre-deploy dump and checks the custom-format header before the app is stopped. A missing or corrupt dump stops the deploy. The dump file stays in place if later steps fail.
+7. Records the previous frontend target and copies `release-state` to `.release-state.pre-deploy`. Then stops the app with SIGTERM and a 30 second grace period, and starts the new container. Migrations run before the process listens. Each migration is one transaction. There is no down migration. The site is down for that stop and start.
+8. Requires `GET /health` on the loopback port to return `{"status":"ok"}`. The request has a connect timeout and a total timeout, and the retry count is bounded.
 9. Checks `/app/RELEASE`, then replaces `current` with `mv -Tf` of a temporary symlink.
 10. Reloads Nginx unless `SKIP_NGINX_RELOAD=1`.
 11. Writes `release-state` only after those checks, including `current_mode` and `previous_mode`. A repeated deploy of the same image and mode keeps the previous release recorded for rollback. The first deploy creates this file; it does not need to exist beforehand.
 
-If the new process does not start, the health check fails, the release ids differ, or Nginx reload fails, the script starts the previously running image again when one was recorded and points `current` back at the previous frontend when the symlink had already moved. It does not restore the database. A migration that already committed stays committed. It does not claim zero downtime.
+If the new process does not start, the health check fails, the release ids differ, frontend activation fails, Nginx reload fails, or `release-state` cannot be replaced, the script starts the previously running image again when one was recorded and points `current` back at the previous frontend when the symlink had already moved. It then checks restored health, the backend release, the frontend release, and the restored `release-state`. `DEPLOYMENT_FAILED_RECOVERY_OK` still exits 1. `ROLLBACK_FAILED` means that restoration failed. It does not restore the database. A migration that already committed stays committed. It does not claim zero downtime. An unexpected command failure after the stop uses the same recovery. A `SIGKILL` does not.
 
 `deploy/rollback.sh` reads `/var/lib/son-yorum/release-state` and deploys `previous_image` with `previous_mode`. Offline rollback does not pull. The schema is not rolled back. If the old image cannot boot on the new schema, restore the pre-deploy dump into a new database and point the env file at it.
 
@@ -422,7 +656,13 @@ OBS-002 stays open until a real property shows the payload. Before enabling eith
 - One process. Horizontal scaling is unsupported.
 - Migrations are forward only. Image rollback does not undo them.
 - Deploy stops the current process before the new one listens. It is not zero-downtime.
+- A `SIGKILL` or a dropped SSH session after that stop is not repaired by the deploy error trap. The pre-deploy dump is still the recovery point, and it is restored only into a new database name.
+- Nginx reload is host-wide. `nginx -t` runs first. This deploy does not edit the other site's configuration.
 - Offline mode never pulls. A missing local image fails before the app is stopped.
+- The production workflow stays fail-closed until Phase B is installed and `SON_YORUM_DEPLOY_AUTHORIZATION=installed` is set. The workflow file does not enable required reviewers.
+- Phase B requires a dedicated deployment service account and WIF binding to the approved production environment. This repository does not create or edit GCP IAM or WIF.
+- An approved image runs application code and can read the production database credentials. The archive checksum does not prove who built the image.
+- A `sha-<commit>` tag can be replaced in GHCR unless the package has immutable tags. The publish guard refuses that replacement from these workflows. A rebuild of the same commit can fail closed when the persisted image identity differs.
 - The host-published proxy probe is the only peer measurement that can set `TRUSTED_PROXIES`. The gateway probe may fail while the port is bound to `127.0.0.1`.
 - A `SIGKILL` or a power loss does not extend pause clocks for the gap before the next boot.
 - The hand-rolled GA4 client can be ignored by Google. OBS-002 is open.

@@ -1,5 +1,35 @@
 # Son Yorum! proje durum raporu
 
+## Üretim CD güvenlik düzeltmeleri (15 Aralık 2026)
+
+Statik güvenlik incelemesindeki P0/P1 kusurları giderildi. Mimari korundu. Commit, push, birleştirme, üretim VM, GCP IAM/WIF ve canlı sır yok. Üretim onayı bekleniyor.
+
+- CD-BUG-001: Socket.IO yoklama URL’si `%q` ile tek uzak kabuk argümanı; gerçek `bash -c` argv regresyon testi var.
+- CD-BUG-002: `validate-image-archive.py` `docker load` öncesi arşivi doğrular; beklenen tek etiket, güvenli üyeler, özet tutarlılığı, boyut sınırları. Kısmi load sonrası korunan etiketler geri yazılır. Ayrı Docker entegrasyon testi var.
+- CD-BUG-003: `intake-archive.py` `O_NOFOLLOW` + `fstat` ile staging alır; checksum/metadata okunmaz. Yarış testleri var. Staging mod 700.
+- CD-BUG-004: CI sudoers örneğinden rollback kaldırıldı. Onaylı yerel arıza kurtarma `son-yorum-deploy` kilidi içinde. Runner rollback çağırmaz.
+- CD-BUG-005: Yerel SHA etiketi ve kalıcı kimlik load öncesi; atomik yazım; çakışan kimlik reddi.
+- CD-BUG-006: Staging temizliği, 3 gün artifact saklama, `docker system prune` yok; current/previous imaj, ön yüz ve PostgreSQL yedekleri korunur.
+- CD-BUG-007: SSH/IAP, eksik probe, genel bağlantı ve onaylı yerel arıza ayrıldı; eksik çıktı uygulama arızası sayılmaz.
+
+Aşama B: özel Son Yorum dağıtım servis hesabı ve onaylı `production` ortamına bağlı WIF gerekir. Bu depo IAM/WIF değiştirmez. Güvenilen betiklerin tümü (`intake-archive.py`, `validate-image-archive.py`, `lib.sh`, `deploy.sh`, `rollback.sh`, giriş noktaları) yeniden kurulmalıdır.
+
+## Üretim teslim hattı, Aşama A (14 Aralık 2026)
+
+Elle onaylanan bir teslim hattı eklendi. Oyun kuralı, şema, Nginx site dosyaları, IAM, güvenlik duvarı, DNS ve üretim ortam dosyaları duruyor. Üretim kurulumu yapılmadı. Google Cloud’a ve sanal makineye bağlanılmadı. Commit ve push yok. `son-yorum-deploy.tar.gz` sürüme alınmadı.
+
+`main` dalına push artık `ci.yml` dosyasını doğrudan başlatmaz. Kalite kapısı `production.yml` içinden bir kez çalışır. Çekme isteği, elle imaj dışa aktarma ve sürümlü yayın kendi çağrılarını korur. Yayın işi tek `linux/amd64` imaj kurar, GHCR’ye yalnız `sha-<commit>` basar, `latest` basmaz ve aynı imajı gzip ile dışa aktarır. Mevcut bir SHA etiketi farklı bir imajı gösteriyorsa basım durur. Artifact 3 gün tutulur. Elle dışa aktarma bir gün olarak kalır.
+
+Üretim işi `production` ortamını adlandırır. Bu satır zorunlu incelemeyi açmaz. `SON_YORUM_DEPLOY_AUTHORIZATION=installed` yazılmadan iş Google Cloud kimliği almaz. Ortam, incelemeci ve `main` dal sınırı elle kurulmalıdır. İş, onaydan sonra commit’in hâlâ `main` ucu olduğunu kontrol eder. `id-token: write` yalnız bu iştedir. Çekme isteği iş akışları üretim kimliği almaz. Eşzamanlılık çalışan üretimi iptal etmez. Bekleyen bir onay, daha yeni bir push ile yer değiştirebilir.
+
+Sunucu girişi `deploy/production-entry.sh` ve `deploy/production-rollback.sh` içindedir. Kurulum yolu `/usr/local/sbin/son-yorum-deploy` ve `/usr/local/sbin/son-yorum-rollback` olur. Depodaki kopya çalışmaz. CI kullanıcısı yalnız `son-yorum-deploy` için sudo alır; rollback yöneticiye aittir. Örnek sudoers kurulmadı. Giriş, staging arşivini fd tabanlı intake ile kök kontrollü alana kopyalar, arşivi `docker load` öncesi doğrular, sağlama toplamını aktarım bütünlüğü olarak denetler, imaj kimliğini kalıcı kaydeder, `linux/amd64` ve `/app/RELEASE` değerini üretim değişmeden doğrular. Sonra `deploy.sh` dosyasını `DEPLOY_MODE=offline` ile çağırır. Onaylı yerel arıza aynı kilit altında kurtarılır. Kayıtlı bir SHA için farklı imaj kimliği reddedilir. Sağlama toplamı imajın kimliğini kanıtlamaz. Onaylanan imaj uygulama kodunu çalıştırır ve veritabanı kimlik bilgilerine erişir.
+
+Yedek, uygulama durmadan önce `PGDMP` başlığıyla denetlenir. Önceki imaj ve ön yüz durur. Uygulama değiştikten sonra başarısız başlangıç, sağlık, sürüm, ön yüz, Nginx veya `release-state` yolu önceki sürümü geri yüklemeye çalışır. Geri yükleme sağlık, iki sürüm kimliği ve durum dosyasını doğrular. `DEPLOYMENT_FAILED_RECOVERY_OK` yine çıkış 1 döner. `ROLLBACK_FAILED` geri yüklemenin başarısız olduğunu ayırır. Veritabanı kendiliğinden geri yüklenmez. Migration geri alınmaz. `SIGKILL` veya güç kaybı hata kapanı tarafından onarılmaz. Nginx yenilemesi konak genelindedir ve önce `nginx -t` çalışır. Sıfır kesinti iddiası yoktur.
+
+Duman sınıfları yerel sağlık, genel HTTPS, genel ön yüz, `release.json`, Socket.IO yoklaması, eksik probe ve `notdepressed.dev` sonucunu ayırır. Geçici dış bağlantı, SSH/IAP kaybı veya diğer sitenin kapalı olması sağlıklı uygulamayı geri almaz. Runner rollback çağırmaz.
+
+Doğrulama (15 Aralık 2026, bu makine): ShellCheck temiz; `bash -n` temiz; `bash deploy/test/deploy-mode.test.sh` 39 geçti, 0 kaldı; `bash deploy/test/production-cd.test.sh` 35 geçti, 0 kaldı. `bash deploy/test/docker-archive.integration.sh` NOT RUN (özel `dockerd` için root gerekir): `sudo bash deploy/test/docker-archive.integration.sh`. `pnpm format:check`, `pnpm lint`, `pnpm typecheck` çıkış 0. `pnpm test` çıkış 0: engine 51 (7), content 7 (1), shared 10 (2), bots 8 (1), web 143 (27), server 104 (21); 59 dosya, 323 test. `pnpm build` çıkış 0. Canlı üretim VM/GCP yok. Aşama B yönetici komutları `docs/DEPLOYMENT_GUIDE.md` içindedir ve bu oturumda çalıştırılmadı.
+
 ## Çevrimdışı imaj kurulumu (14 Aralık 2026)
 
 GHCR’ye erişemeyen IPv6-only makine için ikinci bir kurulum yolu eklendi. Uygulama mimarisi, oyun kuralı, şema, Nginx site dosyaları ve bağımlılıklar duruyor. Üretim kurulumu yapılmadı. Otomatik commit yok.
