@@ -5,6 +5,13 @@ name: CI
 on:
   pull_request:
   workflow_call:
+    secrets:
+      DOCKERHUB_USERNAME:
+        description: Optional Docker Hub username for authenticated image pulls
+        required: false
+      DOCKERHUB_TOKEN:
+        description: Optional Docker Hub access token for authenticated image pulls
+        required: false
 
 permissions:
   contents: read
@@ -15,6 +22,9 @@ jobs:
     services:
       postgres:
         image: postgres:17-alpine
+        credentials:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
         env:
           POSTGRES_USER: son_yorum
           POSTGRES_PASSWORD: ci-only-password
