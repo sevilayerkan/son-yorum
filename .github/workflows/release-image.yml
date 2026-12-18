@@ -116,5 +116,4 @@ jobs:
           RELEASE_SHA: ${{ github.sha }}
           GHCR_USER: ${{ github.actor }}
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          BUILDX_CONFIG_DIGEST: ${{ fromJSON(steps.build.outputs.metadata)['containerimage.config.digest'] }}
         run: bash deploy/ci/push-immutable-tag.sh

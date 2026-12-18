@@ -662,9 +662,8 @@ publish_env() {
   export RELEASE_SHA="$SHA_A"
   export GHCR_USER="builder"
   export GHCR_TOKEN="super-secret-token"
-  export BUILDX_CONFIG_DIGEST="$PUBLISH_CONFIG_DIGEST"
   export REMOTE_TAG="ghcr.io/sevilayerkan/son-yorum:sha-${SHA_A}"
-  unset TAG_FILE ARCHIVE_DIR DIGEST_OUT || true
+  unset TAG_FILE ARCHIVE_DIR DIGEST_OUT BUILDX_CONFIG_DIGEST || true
 }
 
 test_publish_missing_tag() {
@@ -737,30 +736,34 @@ test_publish_conflict_does_not_push() {
   fi
 }
 
-test_publish_rejects_build_metadata_mismatch() {
+test_publish_ignores_caller_build_metadata() {
   install_registry_fakes
   publish_env
   export ARCHIVE_DIR="$WORK/export"
   export BUILDX_CONFIG_DIGEST="$IMAGE_B"
-  run_fail "$ROOT/deploy/ci/push-immutable-tag.sh" >/dev/null
-  grep -q "Config digest does not match" "$WORK/err"
+  export FAKE_REMOTE=same
+  "$ROOT/deploy/ci/push-immutable-tag.sh" >"$WORK/out" 2>"$WORK/err"
+  grep -q "config_digest=${PUBLISH_CONFIG_DIGEST}" "$WORK/out"
   [[ ! -f "$FAKE_DIR/pushed" ]]
 }
 
 test_publish_verifies_config_without_archive_dir() {
   install_registry_fakes
   publish_env
-  export BUILDX_CONFIG_DIGEST="$IMAGE_B"
-  run_fail "$ROOT/deploy/ci/push-immutable-tag.sh" >/dev/null
-  grep -q "Config digest does not match" "$WORK/err"
+  export FAKE_REMOTE=same
+  "$ROOT/deploy/ci/push-immutable-tag.sh" >"$WORK/out" 2>"$WORK/err"
+  grep -q "config_digest=${PUBLISH_CONFIG_DIGEST}" "$WORK/out"
   [[ ! -f "$FAKE_DIR/pushed" ]]
-  [[ ! -s "$CURL_LOG" ]]
+  [[ -s "$CURL_LOG" ]]
 }
 
-test_publish_callers_forward_config_digest() {
-  for workflow in production.yml release-image.yml; do
+test_publish_callers_avoid_build_metadata() {
+  for workflow in production.yml release-image.yml ghcr-cd-bug-015-integration.yml; do
     grep -q 'id: build' "$ROOT/.github/workflows/$workflow"
-    grep -q "BUILDX_CONFIG_DIGEST:.*containerimage.config.digest" "$ROOT/.github/workflows/$workflow"
+    if grep -Eq 'BUILDX_CONFIG_DIGEST:|containerimage\.config\.digest|fromJSON\(steps\..*\.outputs\.metadata' \
+      "$ROOT/.github/workflows/$workflow"; then
+      die "${workflow} still depends on Buildx config metadata"
+    fi
   done
   local caller_count=""
   caller_count="$(grep -R -E -l 'bash[[:space:]]+deploy/ci/push-immutable-tag.sh' "$ROOT/.github/workflows" | wc -l | tr -d ' ')"
@@ -791,7 +794,7 @@ test_labeled_ghcr_identity_workflow_is_isolated() {
   grep -Fqx "          username: \${{ secrets.DOCKERHUB_USERNAME }}" "$workflow"
   grep -Fqx "          password: \${{ secrets.DOCKERHUB_TOKEN }}" "$workflow"
   [[ "$(grep -c 'bash deploy/ci/push-immutable-tag.sh' "$workflow")" == "3" ]]
-  [[ "$(grep -c 'BUILDX_CONFIG_DIGEST:' "$workflow")" == "3" ]]
+  [[ "$(grep -c -- '--print-config-digest' "$workflow")" == "2" ]]
   [[ "$(grep -c '^          push: false$' "$workflow")" == "2" ]]
   [[ "$(grep -c '^          tags: |$' "$workflow")" == "2" ]]
   if grep -Eq 'pull_request_target|id-token:|gcloud|google-github-actions|--method[[:space:]]+DELETE|:latest' "$workflow"; then
@@ -1166,6 +1169,14 @@ test_archive_rejections_and_real_layouts() {
     --image-id "$ARCHIVE_IMAGE_ID" \
     --max-compressed 1073741824 \
     --max-uncompressed 4294967296
+  local derived_config=""
+  derived_config="$(python3 "$ROOT/deploy/validate-image-archive.py" \
+    --archive "$WORK/staging/son-yorum-${SHA_A}.tar.gz" \
+    --sha "$SHA_A" \
+    --print-config-digest \
+    --max-compressed 1073741824 \
+    --max-uncompressed 4294967296)"
+  [[ "$derived_config" == "$ARCHIVE_IMAGE_ID" ]]
   write_archive amd64 legacy huge huge-size
   if python3 "$ROOT/deploy/validate-image-archive.py" \
     --archive "$WORK/staging/son-yorum-${SHA_A}.tar.gz" \
@@ -1193,6 +1204,13 @@ test_archive_rejections_and_real_layouts() {
     --image-id "$ARCHIVE_IMAGE_ID" \
     --max-compressed 1073741824 \
     --max-uncompressed 4294967296
+  derived_config="$(python3 "$ROOT/deploy/validate-image-archive.py" \
+    --archive "$WORK/staging/son-yorum-${SHA_A}.tar.gz" \
+    --sha "$SHA_A" \
+    --print-config-digest \
+    --max-compressed 1073741824 \
+    --max-uncompressed 4294967296)"
+  [[ "$derived_config" == "$ARCHIVE_IMAGE_ID" ]]
   write_archive amd64 oci-nested docker29 none
   python3 "$ROOT/deploy/validate-image-archive.py" \
     --archive "$WORK/staging/son-yorum-${SHA_A}.tar.gz" \
@@ -1200,6 +1218,33 @@ test_archive_rejections_and_real_layouts() {
     --config-digest "$ARCHIVE_IMAGE_ID" \
     --max-compressed 1073741824 \
     --max-uncompressed 4294967296
+  derived_config="$(python3 "$ROOT/deploy/validate-image-archive.py" \
+    --archive "$WORK/staging/son-yorum-${SHA_A}.tar.gz" \
+    --sha "$SHA_A" \
+    --print-config-digest \
+    --max-compressed 1073741824 \
+    --max-uncompressed 4294967296)"
+  [[ "$derived_config" == "$ARCHIVE_IMAGE_ID" ]]
+  if python3 "$ROOT/deploy/validate-image-archive.py" \
+    --archive "$WORK/staging/son-yorum-${SHA_A}.tar.gz" \
+    --sha "$SHA_A" \
+    --config-digest "$IMAGE_B" \
+    --max-compressed 1073741824 \
+    --max-uncompressed 4294967296 >"$WORK/out" 2>"$WORK/err"; then
+    die "accepted an independently mismatched expected config digest"
+  fi
+  grep -q "inconsistent image configuration digest" "$WORK/err"
+  write_archive amd64 legacy print-bad bad-digest
+  if python3 "$ROOT/deploy/validate-image-archive.py" \
+    --archive "$WORK/staging/son-yorum-${SHA_A}.tar.gz" \
+    --sha "$SHA_A" \
+    --print-config-digest \
+    --max-compressed 1073741824 \
+    --max-uncompressed 4294967296 >"$WORK/out" 2>"$WORK/err"; then
+    die "printed a config digest for a cryptographically invalid archive"
+  fi
+  [[ ! -s "$WORK/out" ]]
+  grep -q "Config digest does not match" "$WORK/err"
   reject_oci() {
     mutate="$1"
     needle="$2"
@@ -1692,9 +1737,9 @@ run_test "publish missing tag" test_publish_missing_tag
 run_test "publish identical tag" test_publish_same_image_skips_push
 run_test "publish multiline Docker and OCI manifests" test_publish_multiline_docker_and_oci_manifests
 run_test "publish conflicting tag" test_publish_conflict_does_not_push
-run_test "publish rejects Buildx metadata mismatch" test_publish_rejects_build_metadata_mismatch
+run_test "publish ignores caller Buildx metadata" test_publish_ignores_caller_build_metadata
 run_test "publish verifies config without archive directory" test_publish_verifies_config_without_archive_dir
-run_test "publish callers forward config digest" test_publish_callers_forward_config_digest
+run_test "publish callers avoid Buildx metadata" test_publish_callers_avoid_build_metadata
 run_test "labeled GHCR identity workflow is isolated" test_labeled_ghcr_identity_workflow_is_isolated
 run_test "publish rejects latest" test_publish_rejects_latest
 run_test "publish rejects bad registry responses" test_publish_rejects_bad_registry_responses

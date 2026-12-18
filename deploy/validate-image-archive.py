@@ -548,11 +548,11 @@ def validate_index(
 def validate_members(
     archive: str,
     sha: str,
-    config_digest: str,
+    expected_config_digest: str | None,
     max_compressed: int,
     max_uncompressed: int,
     max_retained: int,
-) -> None:
+) -> str:
     if max_compressed < 1 or max_uncompressed < 1 or max_retained < 1:
         fail("Refusing an archive outside the size bound.")
     fd = open_nofollow(archive)
@@ -665,12 +665,13 @@ def validate_members(
     config_file = files.get(config_path)
     if config_file is None or config_file["data"] is None:
         fail("Refusing a malformed image manifest.")
-    expected_name = config_digest.split(":", 1)[1]
-    if config_path not in (f"{expected_name}.json", f"blobs/sha256/{expected_name}"):
+    config_name = config_path.removesuffix(".json") if config_path.endswith(".json") else config_path.rsplit("/", 1)[-1]
+    config_digest = f"sha256:{config_name}"
+    if expected_config_digest is not None and config_digest != expected_config_digest:
         fail("Refusing an archive with an inconsistent image configuration digest.")
     validate_config(config_file["data"], config_digest, normalized_layers, files)
 
-    known_ids = {expected_name}
+    known_ids = {config_name}
     for layer_path in normalized_layers:
         known_ids.add(files[layer_path]["sha256"])
         head = layer_path.split("/", 1)[0]
@@ -739,15 +740,17 @@ def validate_members(
         legacy_json = f"{directory}/json"
         if legacy_json in files and files[legacy_json]["data"] is not None:
             require_object(load_json(files[legacy_json]["data"], "image manifest"), "image manifest")
+    return config_digest
 
 
 def parse_args(argv: list[str]) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Validate a Son Yorum docker save archive.")
     parser.add_argument("--archive", required=True)
     parser.add_argument("--sha", required=True)
-    identity = parser.add_mutually_exclusive_group(required=True)
+    identity = parser.add_mutually_exclusive_group()
     identity.add_argument("--config-digest")
     identity.add_argument("--image-id", dest="legacy_image_id")
+    parser.add_argument("--print-config-digest", action="store_true")
     parser.add_argument("--max-compressed", required=True, type=int)
     parser.add_argument("--max-uncompressed", required=True, type=int)
     parser.add_argument(
@@ -764,15 +767,18 @@ def main(argv: list[str]) -> int:
     if SHA40.fullmatch(args.sha) is None:
         print("Refusing a commit SHA that is not 40 lowercase hex characters.", file=sys.stderr)
         return 1
-    config_digest = args.config_digest or args.legacy_image_id
-    if DIGEST.fullmatch(config_digest) is None:
+    expected_config_digest = args.config_digest or args.legacy_image_id
+    if expected_config_digest is None and not args.print_config_digest:
+        print("Refusing to validate an archive without an expected or requested config digest.", file=sys.stderr)
+        return 1
+    if expected_config_digest is not None and DIGEST.fullmatch(expected_config_digest) is None:
         print("Refusing a config digest that is not sha256 and 64 lowercase hex characters.", file=sys.stderr)
         return 1
     try:
-        validate_members(
+        config_digest = validate_members(
             args.archive,
             args.sha,
-            config_digest,
+            expected_config_digest,
             args.max_compressed,
             args.max_uncompressed,
             args.max_retained_metadata,
@@ -790,6 +796,8 @@ def main(argv: list[str]) -> int:
     except EOFError:
         print("Refusing an incomplete gzip stream.", file=sys.stderr)
         return 1
+    if args.print_config_digest:
+        print(config_digest)
     return 0
 
 

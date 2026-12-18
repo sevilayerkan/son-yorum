@@ -137,22 +137,35 @@ image_id="$("$REAL_DOCKER" image inspect --format '{{.Id}}' "$tag")"
 postgres_id="$("$REAL_DOCKER" image inspect --format '{{.Id}}' postgres:17-alpine)"
 "$REAL_DOCKER" save "$tag" | gzip -c >"$work/archive.tar.gz"
 config_path="$(gzip -dc "$work/archive.tar.gz" | tar -xOf - manifest.json | jq -er '.[0].Config')"
-config_digest="sha256:$(basename "$config_path" .json)"
+manifest_config_digest="sha256:$(basename "$config_path" .json)"
+if ! config_digest="$(python3 "$ROOT/deploy/validate-image-archive.py" \
+  --archive "$work/archive.tar.gz" \
+  --sha "$sha" \
+  --print-config-digest \
+  --max-compressed 1073741824 \
+  --max-uncompressed 4294967296 2>"$work/validate.err")"; then
+  cat "$work/validate.err" >&2
+  printf '%s\n' "validator rejected the archive produced by docker save" >&2
+  exit 1
+fi
+[[ "$config_digest" == "$manifest_config_digest" ]]
 if [[ "$STORE_MODE" == "containerd" ]]; then
   [[ "$image_id" != "$config_digest" ]]
 else
   [[ "$image_id" == "$config_digest" ]]
 fi
-if ! python3 "$ROOT/deploy/validate-image-archive.py" \
+if ! validated_again="$(python3 "$ROOT/deploy/validate-image-archive.py" \
   --archive "$work/archive.tar.gz" \
   --sha "$sha" \
   --config-digest "$config_digest" \
+  --print-config-digest \
   --max-compressed 1073741824 \
-  --max-uncompressed 4294967296 >"$work/validate.out" 2>"$work/validate.err"; then
+  --max-uncompressed 4294967296 2>"$work/validate.err")"; then
   cat "$work/validate.err" >&2
   printf '%s\n' "validator rejected the archive produced by docker save" >&2
   exit 1
 fi
+[[ "$validated_again" == "$config_digest" ]]
 
 "$REAL_DOCKER" image rm "$tag" >/dev/null
 gzip -dc "$work/archive.tar.gz" | "$REAL_DOCKER" load >/dev/null

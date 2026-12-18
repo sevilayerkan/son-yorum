@@ -11,7 +11,7 @@ Statik güvenlik incelemesindeki P0/P1 kusurları giderildi. Mimari korundu. Com
 - CD-BUG-005: Yerel SHA etiketi ve kalıcı kimlik load öncesi; atomik yazım; çakışan kimlik reddi.
 - CD-BUG-006: Staging temizliği, 3 gün artifact saklama, `docker system prune` yok; current/previous imaj, ön yüz ve PostgreSQL yedekleri korunur.
 - CD-BUG-007: SSH/IAP, eksik probe, genel bağlantı ve onaylı yerel arıza ayrıldı; eksik çıktı uygulama arızası sayılmaz.
-- CD-BUG-015: Buildx config digest, yerel Docker ID, registry manifest digest ve arşiv checksum’u ayrıldı. Registry ve store’lar arası kimlik config digest ile doğrulanır; classic ve Docker 29 containerd save/load entegrasyonları vardır.
+- CD-BUG-015/016: Doğrulanmış arşiv config digest’i, yerel Docker ID, registry manifest digest ve arşiv checksum’u ayrıldı. Registry ve store’lar arası kimlik config digest ile doğrulanır; classic ve Docker 29 containerd save/load entegrasyonları vardır.
 
 Aşama B: özel Son Yorum dağıtım servis hesabı ve onaylı `production` ortamına bağlı WIF gerekir. Bu depo IAM/WIF değiştirmez. Güvenilen betiklerin tümü (`intake-archive.py`, `validate-image-archive.py`, `lib.sh`, `deploy.sh`, `rollback.sh`, giriş noktaları) yeniden kurulmalıdır.
 

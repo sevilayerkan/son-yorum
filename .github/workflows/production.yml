@@ -100,7 +100,6 @@ jobs:
           RELEASE_SHA: ${{ github.sha }}
           GHCR_USER: ${{ github.actor }}
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          BUILDX_CONFIG_DIGEST: ${{ fromJSON(steps.build.outputs.metadata)['containerimage.config.digest'] }}
           ARCHIVE_DIR: ${{ runner.temp }}/image-export
         run: |
           docker version --format 'docker_client={{.Client.Version}} docker_server={{.Server.Version}}'

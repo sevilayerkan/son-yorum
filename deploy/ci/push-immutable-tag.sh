@@ -9,7 +9,6 @@ umask 077
 : "${RELEASE_SHA:?}"
 : "${GHCR_USER:?}"
 : "${GHCR_TOKEN:?}"
-: "${BUILDX_CONFIG_DIGEST:?}"
 
 if ! command -v jq >/dev/null 2>&1; then
   echo "jq is required to inspect registry responses." >&2
@@ -18,10 +17,6 @@ fi
 
 if [[ ! "$RELEASE_SHA" =~ ^[0-9a-f]{40}$ ]]; then
   echo "Refusing a commit SHA that is not 40 lowercase hex characters." >&2
-  exit 1
-fi
-if [[ ! "$BUILDX_CONFIG_DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]]; then
-  echo "Refusing a Buildx config digest that is not sha256 and 64 lowercase hex characters." >&2
   exit 1
 fi
 if [[ "$LOCAL_TAG" != *":sha-${RELEASE_SHA}" ]]; then
@@ -75,12 +70,18 @@ else
 fi
 sum=""
 docker save "$LOCAL_TAG" | gzip -c >"$archive"
-python3 "$root/deploy/validate-image-archive.py" \
-  --archive "$archive" \
-  --sha "$RELEASE_SHA" \
-  --config-digest "$BUILDX_CONFIG_DIGEST" \
-  --max-compressed 1073741824 \
-  --max-uncompressed 4294967296
+local_config_digest="$(
+  python3 "$root/deploy/validate-image-archive.py" \
+    --archive "$archive" \
+    --sha "$RELEASE_SHA" \
+    --print-config-digest \
+    --max-compressed 1073741824 \
+    --max-uncompressed 4294967296
+)"
+if [[ ! "$local_config_digest" =~ ^sha256:[0-9a-f]{64}$ ]]; then
+  echo "Validated archive did not provide a usable config digest." >&2
+  exit 1
+fi
 if [[ -n "${ARCHIVE_DIR:-}" ]]; then
   (
     cd "$ARCHIVE_DIR"
@@ -211,11 +212,11 @@ for index in "${!tags[@]}"; do
   if [[ "$kind" == "missing" ]]; then
     actions+=("push")
     digests+=("")
-  elif [[ "$kind" == "present" && "$config" == "$BUILDX_CONFIG_DIGEST" ]]; then
+  elif [[ "$kind" == "present" && "$config" == "$local_config_digest" ]]; then
     actions+=("keep")
     digests+=("$manifest")
   elif [[ "$kind" == "present" ]]; then
-    echo "Identity mismatch: local_config=${BUILDX_CONFIG_DIGEST} local_docker_id=${local_id} remote_config=${config} remote_manifest=${manifest}." >&2
+    echo "Identity mismatch: local_config=${local_config_digest} local_docker_id=${local_id} remote_config=${config} remote_manifest=${manifest}." >&2
     echo "Refusing to replace ${repos[$index]}:${tags[$index]} with a different image." >&2
     exit 1
   else
@@ -237,10 +238,10 @@ for index in "${!tags[@]}"; do
     rest="${result#* }"
     config="${rest%% *}"
     manifest="${rest#* }"
-    if [[ "$kind" == "present" && "$config" == "$BUILDX_CONFIG_DIGEST" ]]; then
+    if [[ "$kind" == "present" && "$config" == "$local_config_digest" ]]; then
       digests[index]="$manifest"
     else
-      echo "Identity mismatch: local_config=${BUILDX_CONFIG_DIGEST} local_docker_id=${local_id} remote_config=${config:-missing} remote_manifest=${manifest:-missing}." >&2
+      echo "Identity mismatch: local_config=${local_config_digest} local_docker_id=${local_id} remote_config=${config:-missing} remote_manifest=${manifest:-missing}." >&2
       echo "Pushed tag ${tags[$index]} does not match the local image." >&2
       exit 1
     fi
@@ -263,7 +264,7 @@ if [[ -n "${ARCHIVE_DIR:-}" ]]; then
     --arg release "$RELEASE_SHA" \
     --arg image_tag "son-yorum:sha-${RELEASE_SHA}" \
     --arg local_image_id "$local_id" \
-    --arg config_digest "$BUILDX_CONFIG_DIGEST" \
+    --arg config_digest "$local_config_digest" \
     --arg registry_manifest_digest "$sha_digest" \
     --arg archive_sha256 "$sum" \
     '{schema_version: 2, release: $release, image_tag: $image_tag, local_image_id: $local_image_id, config_digest: $config_digest, registry_manifest_digest: $registry_manifest_digest, archive_sha256: $archive_sha256, architecture: "amd64", platform: "linux/amd64"}' \
@@ -274,5 +275,5 @@ if [[ -n "${DIGEST_OUT:-}" ]]; then
   printf '%s\n' "$sha_digest" >"$DIGEST_OUT"
 fi
 printf 'local_image_id=%s\n' "$local_id"
-printf 'config_digest=%s\n' "$BUILDX_CONFIG_DIGEST"
+printf 'config_digest=%s\n' "$local_config_digest"
 printf 'registry_manifest_digest=%s\n' "$sha_digest"

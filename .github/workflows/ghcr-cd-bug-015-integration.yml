@@ -132,7 +132,6 @@ jobs:
           RELEASE_SHA: ${{ steps.names.outputs.release_sha }}
           GHCR_USER: ${{ github.actor }}
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          BUILDX_CONFIG_DIGEST: ${{ fromJSON(steps.build.outputs.metadata)['containerimage.config.digest'] }}
           ARCHIVE_DIR: ${{ runner.temp }}/image-export
         run: bash deploy/ci/push-immutable-tag.sh
 
@@ -173,26 +172,28 @@ jobs:
               exit 1
             }
 
-      - name: Verify Buildx archive and registry config digests
+      - name: Verify archive and registry config digests
         id: identity
         env:
           REMOTE_TAG: ${{ steps.names.outputs.remote }}
           RELEASE_SHA: ${{ steps.names.outputs.release_sha }}
-          BUILDX_CONFIG_DIGEST: ${{ fromJSON(steps.build.outputs.metadata)['containerimage.config.digest'] }}
           ARCHIVE_DIR: ${{ runner.temp }}/image-export
         run: |
           set -euo pipefail
           archive="${ARCHIVE_DIR}/son-yorum-${RELEASE_SHA}.tar.gz"
-          config_path="$(gzip -dc "$archive" | tar -xOf - manifest.json | jq -er '.[0].Config')"
-          archive_config="sha256:$(basename "$config_path" .json)"
+          archive_config="$(python3 deploy/validate-image-archive.py \
+            --archive "$archive" \
+            --sha "$RELEASE_SHA" \
+            --print-config-digest \
+            --max-compressed 1073741824 \
+            --max-uncompressed 4294967296)"
           metadata_config="$(jq -er '.config_digest' "${ARCHIVE_DIR}/release-meta.json")"
           registry_raw="${RUNNER_TEMP}/registry-manifest.json"
           docker buildx imagetools inspect --raw "$REMOTE_TAG" >"$registry_raw"
           registry_config="$(jq -er '.config.digest' "$registry_raw")"
-          if [ "$BUILDX_CONFIG_DIGEST" != "$archive_config" ] || \
-             [ "$BUILDX_CONFIG_DIGEST" != "$metadata_config" ] || \
-             [ "$BUILDX_CONFIG_DIGEST" != "$registry_config" ]; then
-            echo "Buildx, archive, metadata, and registry config digests differ." >&2
+          if [ "$archive_config" != "$metadata_config" ] || \
+             [ "$archive_config" != "$registry_config" ]; then
+            echo "Archive, metadata, and registry config digests differ." >&2
             exit 1
           fi
           registry_manifest_digest="$(jq -er '.registry_manifest_digest' "${ARCHIVE_DIR}/release-meta.json")"
@@ -203,6 +204,7 @@ jobs:
           registry_raw_sha="$(sha256sum "$registry_raw" | awk '{print $1}')"
           archive_bytes="$(stat -c '%s' "$archive")"
           {
+            echo "config_digest=${archive_config}"
             echo "registry_raw_sha=${registry_raw_sha}"
             echo "archive_bytes=${archive_bytes}"
           } >>"$GITHUB_OUTPUT"
@@ -214,7 +216,6 @@ jobs:
           RELEASE_SHA: ${{ steps.names.outputs.release_sha }}
           GHCR_USER: ${{ github.actor }}
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          BUILDX_CONFIG_DIGEST: ${{ fromJSON(steps.build.outputs.metadata)['containerimage.config.digest'] }}
           REMOTE_TAG: ${{ steps.names.outputs.remote }}
           EXPECTED_REGISTRY_RAW_SHA: ${{ steps.identity.outputs.registry_raw_sha }}
         run: |
@@ -262,13 +263,21 @@ jobs:
           RELEASE_SHA: ${{ steps.names.outputs.release_sha }}
           GHCR_USER: ${{ github.actor }}
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          ORIGINAL_CONFIG_DIGEST: ${{ fromJSON(steps.build.outputs.metadata)['containerimage.config.digest'] }}
-          BUILDX_CONFIG_DIGEST: ${{ fromJSON(steps.different.outputs.metadata)['containerimage.config.digest'] }}
+          ORIGINAL_CONFIG_DIGEST: ${{ steps.identity.outputs.config_digest }}
           REMOTE_TAG: ${{ steps.names.outputs.remote }}
           EXPECTED_REGISTRY_RAW_SHA: ${{ steps.identity.outputs.registry_raw_sha }}
         run: |
           set -euo pipefail
-          if [ "$BUILDX_CONFIG_DIGEST" = "$ORIGINAL_CONFIG_DIGEST" ]; then
+          different_archive="${RUNNER_TEMP}/different-image.tar.gz"
+          docker save "$LOCAL_TAG" | gzip -c >"$different_archive"
+          different_config_digest="$(python3 deploy/validate-image-archive.py \
+            --archive "$different_archive" \
+            --sha "$RELEASE_SHA" \
+            --print-config-digest \
+            --max-compressed 1073741824 \
+            --max-uncompressed 4294967296)"
+          rm -f -- "$different_archive"
+          if [ "$different_config_digest" = "$ORIGINAL_CONFIG_DIGEST" ]; then
             echo "The negative build did not produce a different config digest." >&2
             exit 1
           fi
@@ -307,7 +316,7 @@ jobs:
       - name: Summarize retained test storage
         env:
           REMOTE_TAG: ${{ steps.names.outputs.remote }}
-          CONFIG_DIGEST: ${{ fromJSON(steps.build.outputs.metadata)['containerimage.config.digest'] }}
+          CONFIG_DIGEST: ${{ steps.identity.outputs.config_digest }}
           ARCHIVE_BYTES: ${{ steps.identity.outputs.archive_bytes }}
         run: |
           set -euo pipefail
