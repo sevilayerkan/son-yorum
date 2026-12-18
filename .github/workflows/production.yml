@@ -76,6 +76,7 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
 
       - uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
+        id: build
         with:
           context: .
           push: false
@@ -100,7 +101,11 @@ jobs:
           GHCR_USER: ${{ github.actor }}
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           ARCHIVE_DIR: ${{ runner.temp }}/image-export
-        run: bash deploy/ci/push-immutable-tag.sh
+        run: |
+          docker version --format 'docker_client={{.Client.Version}} docker_server={{.Server.Version}}'
+          docker info --format 'docker_driver={{.Driver}} docker_driver_status={{json .DriverStatus}}'
+          docker image inspect --format 'local_image_id={{.Id}} descriptor={{json .Descriptor}}' "$LOCAL_TAG"
+          bash deploy/ci/push-immutable-tag.sh
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
