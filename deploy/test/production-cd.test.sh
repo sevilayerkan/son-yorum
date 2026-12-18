@@ -1219,6 +1219,37 @@ test_archive_rejections_and_real_layouts() {
     --max-compressed 1073741824 \
     --max-uncompressed 4294967296)"
   [[ "$derived_config" == "$ARCHIVE_IMAGE_ID" ]]
+  write_archive amd64 oci docker29-docker-v2 docker29-docker-media-types
+  derived_config="$(python3 "$ROOT/deploy/validate-image-archive.py" \
+    --archive "$WORK/staging/son-yorum-${SHA_A}.tar.gz" \
+    --sha "$SHA_A" \
+    --print-config-digest \
+    --max-compressed 1073741824 \
+    --max-uncompressed 4294967296)"
+  [[ "$derived_config" == "$ARCHIVE_IMAGE_ID" ]]
+  for optional_media_type in \
+    oci-index-media-type-absent \
+    oci-manifest-media-type-absent \
+    legacy-sidecar-optional-fields; do
+    write_archive amd64 oci "${optional_media_type}" "${optional_media_type}"
+    python3 "$ROOT/deploy/validate-image-archive.py" \
+      --archive "$WORK/staging/son-yorum-${SHA_A}.tar.gz" \
+      --sha "$SHA_A" \
+      --config-digest "$ARCHIVE_IMAGE_ID" \
+      --max-compressed 1073741824 \
+      --max-uncompressed 4294967296
+  done
+  for optional_nested_media_type in \
+    attestation-manifest-media-type-absent \
+    nested-index-media-type-absent; do
+    write_archive amd64 oci-nested "${optional_nested_media_type}" "${optional_nested_media_type}"
+    python3 "$ROOT/deploy/validate-image-archive.py" \
+      --archive "$WORK/staging/son-yorum-${SHA_A}.tar.gz" \
+      --sha "$SHA_A" \
+      --config-digest "$ARCHIVE_IMAGE_ID" \
+      --max-compressed 1073741824 \
+      --max-uncompressed 4294967296
+  done
   write_archive amd64 oci docker29-dual-tag-bad docker29-config-annotation-mismatch
   if python3 "$ROOT/deploy/validate-image-archive.py" \
     --archive "$WORK/staging/son-yorum-${SHA_A}.tar.gz" \
@@ -1277,16 +1308,26 @@ test_archive_rejections_and_real_layouts() {
     fi
     grep -q "$needle" "$WORK/err"
   }
-  reject_oci nested-depth "malformed image manifest"
+  reject_oci nested-depth "nested beyond the supported depth"
   reject_oci attestation-reference "not linked to the runnable image"
-  reject_oci attestation-platform "malformed image manifest"
-  reject_oci attestation-config-digest "malformed image manifest"
-  reject_oci attestation-config-size "malformed image manifest"
-  reject_oci attestation-layer-digest "malformed image manifest"
-  reject_oci attestation-layer-size "malformed image manifest"
+  reject_oci attestation-platform "invalid platform or config metadata"
+  reject_oci attestation-config-digest "attestation config descriptor that references a missing blob"
+  reject_oci attestation-config-size "attestation config descriptor whose size does not match its blob"
+  reject_oci attestation-layer-digest "attestation layer descriptor that references a missing blob"
+  reject_oci attestation-layer-size "attestation layer descriptor whose size does not match its blob"
   reject_oci oci-layer-digest "inconsistent layer descriptors"
-  reject_oci oci-layer-size "malformed image manifest"
-  reject_oci sidecar-digest "unreferenced or inconsistent OCI blobs"
+  reject_oci oci-layer-size "image layer descriptor whose size does not match its blob"
+  reject_oci sidecar-digest "filename does not match its digest"
+  reject_oci legacy-sidecar-platform "unexpected platform"
+  reject_oci oci-index-media-type-invalid "OCI index with an unsupported mediaType"
+  reject_oci oci-manifest-media-type-invalid "OCI image manifest with an inconsistent mediaType"
+  reject_oci config-media-type-invalid "image config descriptor with an inconsistent mediaType"
+  reject_oci layer-media-type-invalid "inconsistent layer descriptors"
+  reject_oci runnable-descriptor-media-type-absent "OCI index descriptor without a mediaType"
+  reject_oci runnable-descriptor-media-type-invalid "OCI index descriptor with an unsupported mediaType"
+  reject_oci runnable-descriptor-digest-invalid "index descriptor with an invalid digest"
+  reject_oci runnable-descriptor-size-invalid "index descriptor with an invalid size"
+  reject_oci runnable-descriptor-blob-size "index descriptor whose size does not match its blob"
   write_archive
   if python3 "$ROOT/deploy/validate-image-archive.py" \
     --archive "$WORK/staging/son-yorum-${SHA_A}.tar.gz" \

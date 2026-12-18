@@ -82,7 +82,16 @@ def huge_tar() -> bytes:
 
 
 def build(sha: str, arch: str, layout: str, salt: str, mutate: str) -> tuple[bytes, str]:
-    payload_size = 1_048_577 if mutate in ("docker29-config-annotation", "docker29-config-annotation-mismatch") else len(b"fixture-layer\n")
+    payload_size = (
+        1_048_577
+        if mutate
+        in (
+            "docker29-config-annotation",
+            "docker29-config-annotation-mismatch",
+            "docker29-docker-media-types",
+        )
+        else len(b"fixture-layer\n")
+    )
     layer, layer_hash = layer_bytes(payload_size)
     config, digest = config_bytes(arch, layer_hash, salt)
     image_id = f"sha256:{digest}"
@@ -113,11 +122,27 @@ def build(sha: str, arch: str, layout: str, salt: str, mutate: str) -> tuple[byt
         files.append((f"{legacy_dir}/VERSION", b"1.0\n"))
         files.append((f"{legacy_dir}/json", json.dumps({"id": legacy_dir}).encode("utf-8")))
     elif layout in ("oci", "oci-nested"):
+        docker_media_types = mutate == "docker29-docker-media-types"
+        manifest_media_type = (
+            "application/vnd.docker.distribution.manifest.v2+json"
+            if docker_media_types
+            else "application/vnd.oci.image.manifest.v1+json"
+        )
+        config_media_type = (
+            "application/vnd.docker.container.image.v1+json"
+            if docker_media_types
+            else "application/vnd.oci.image.config.v1+json"
+        )
+        layer_media_type = (
+            "application/vnd.docker.image.rootfs.diff.tar"
+            if docker_media_types
+            else "application/vnd.oci.image.layer.v1.tar"
+        )
         config_path = f"blobs/sha256/{digest}"
         layer_path = f"blobs/sha256/{layer_hash}"
         dirs.extend(["blobs", "blobs/sha256"])
         layer_descriptor = {
-            "mediaType": "application/vnd.oci.image.layer.v1.tar",
+            "mediaType": layer_media_type,
             "digest": f"sha256:{layer_hash}",
             "size": len(layer),
         }
@@ -127,18 +152,26 @@ def build(sha: str, arch: str, layout: str, salt: str, mutate: str) -> tuple[byt
             layer_descriptor["size"] = len(layer) + 1
         oci_manifest = {
             "schemaVersion": 2,
-            "mediaType": "application/vnd.oci.image.manifest.v1+json",
+            "mediaType": manifest_media_type,
             "config": {
-                "mediaType": "application/vnd.oci.image.config.v1+json",
+                "mediaType": config_media_type,
                 "digest": image_id,
                 "size": len(config),
             },
             "layers": [layer_descriptor],
         }
+        if mutate == "oci-manifest-media-type-absent":
+            oci_manifest.pop("mediaType")
+        if mutate == "oci-manifest-media-type-invalid":
+            oci_manifest["mediaType"] = "application/example.invalid"
+        if mutate == "config-media-type-invalid":
+            oci_manifest["config"]["mediaType"] = "application/example.invalid"
+        if mutate == "layer-media-type-invalid":
+            layer_descriptor["mediaType"] = "application/example.invalid"
         oci_bytes = json.dumps(oci_manifest, separators=(",", ":"), sort_keys=True).encode("utf-8")
         oci_digest = hashlib.sha256(oci_bytes).hexdigest()
         runnable_descriptor = {
-            "mediaType": "application/vnd.oci.image.manifest.v1+json",
+            "mediaType": manifest_media_type,
             "digest": f"sha256:{oci_digest}",
             "size": len(oci_bytes),
             "platform": {"architecture": "amd64", "os": "linux"},
@@ -147,16 +180,34 @@ def build(sha: str, arch: str, layout: str, salt: str, mutate: str) -> tuple[byt
                 "org.opencontainers.image.ref.name": f"sha-{sha}",
             },
         }
-        if mutate in ("docker29-config-annotation", "docker29-config-annotation-mismatch"):
+        if mutate in (
+            "docker29-config-annotation",
+            "docker29-config-annotation-mismatch",
+            "docker29-docker-media-types",
+        ):
             runnable_descriptor.pop("platform")
             runnable_descriptor["annotations"]["config.digest"] = image_id
         if mutate == "docker29-config-annotation-mismatch":
             runnable_descriptor["annotations"]["config.digest"] = f"sha256:{'6' * 64}"
+        if mutate == "runnable-descriptor-media-type-absent":
+            runnable_descriptor.pop("mediaType")
+        if mutate == "runnable-descriptor-media-type-invalid":
+            runnable_descriptor["mediaType"] = "application/example.invalid"
+        if mutate == "runnable-descriptor-digest-invalid":
+            runnable_descriptor["digest"] = "sha256:invalid"
+        if mutate == "runnable-descriptor-size-invalid":
+            runnable_descriptor["size"] = -1
+        if mutate == "runnable-descriptor-blob-size":
+            runnable_descriptor["size"] = len(oci_bytes) + 1
         index = {
             "schemaVersion": 2,
             "mediaType": "application/vnd.oci.image.index.v1+json",
             "manifests": [runnable_descriptor],
         }
+        if mutate == "oci-index-media-type-absent":
+            index.pop("mediaType")
+        if mutate == "oci-index-media-type-invalid":
+            index["mediaType"] = "application/example.invalid"
         if mutate == "second-image":
             index["manifests"].append(dict(runnable_descriptor))
         oci_files = [
@@ -185,6 +236,8 @@ def build(sha: str, arch: str, layout: str, salt: str, mutate: str) -> tuple[byt
                     }
                 ],
             }
+            if mutate == "attestation-manifest-media-type-absent":
+                attestation.pop("mediaType")
             if mutate == "attestation-config-digest":
                 attestation["config"]["digest"] = f"sha256:{'9' * 64}"
             if mutate == "attestation-config-size":
@@ -215,6 +268,8 @@ def build(sha: str, arch: str, layout: str, salt: str, mutate: str) -> tuple[byt
                 "mediaType": "application/vnd.oci.image.index.v1+json",
                 "manifests": [runnable_descriptor, attestation_descriptor],
             }
+            if mutate == "nested-index-media-type-absent":
+                nested.pop("mediaType")
             wrappers = 5 if mutate == "nested-depth" else 1
             for _ in range(wrappers):
                 nested_bytes = json.dumps(nested, separators=(",", ":"), sort_keys=True).encode("utf-8")
@@ -231,6 +286,10 @@ def build(sha: str, arch: str, layout: str, salt: str, mutate: str) -> tuple[byt
                         }
                     ],
                 }
+                if mutate == "nested-index-media-type-absent":
+                    nested.pop("mediaType")
+            if mutate == "oci-index-media-type-invalid":
+                nested["mediaType"] = "application/example.invalid"
             index = nested
             oci_files.extend(
                 [
@@ -252,6 +311,30 @@ def build(sha: str, arch: str, layout: str, salt: str, mutate: str) -> tuple[byt
                     sort_keys=True,
                 ).encode("utf-8")
                 oci_files.append((f"blobs/sha256/{'9' * 64}", sidecar))
+        if mutate in ("legacy-sidecar-optional-fields", "legacy-sidecar-platform"):
+            sidecars = [
+                {
+                    "id": "a" * 64,
+                    "created": "1970-01-01T00:00:00Z",
+                    "container_config": {},
+                    "os": "linux",
+                },
+                {
+                    "id": "b" * 64,
+                    "parent": "a" * 64,
+                    "created": "1970-01-01T00:00:01Z",
+                    "container_config": {},
+                    "config": {},
+                    "architecture": "amd64",
+                    "os": "linux",
+                },
+            ]
+            if mutate == "legacy-sidecar-platform":
+                sidecars[0]["architecture"] = "arm64"
+            for sidecar in sidecars:
+                sidecar_bytes = json.dumps(sidecar, separators=(",", ":"), sort_keys=True).encode("utf-8")
+                sidecar_digest = hashlib.sha256(sidecar_bytes).hexdigest()
+                oci_files.append((f"blobs/sha256/{sidecar_digest}", sidecar_bytes))
         oci_files.extend(
             [
                 ("oci-layout", b'{"imageLayoutVersion":"1.0.0"}\n'),
@@ -358,6 +441,20 @@ def main() -> int:
             "oci-layer-size",
             "docker29-config-annotation",
             "docker29-config-annotation-mismatch",
+            "docker29-docker-media-types",
+            "oci-index-media-type-absent",
+            "oci-index-media-type-invalid",
+            "oci-manifest-media-type-absent",
+            "oci-manifest-media-type-invalid",
+            "config-media-type-invalid",
+            "layer-media-type-invalid",
+            "runnable-descriptor-media-type-absent",
+            "runnable-descriptor-media-type-invalid",
+            "runnable-descriptor-digest-invalid",
+            "runnable-descriptor-size-invalid",
+            "runnable-descriptor-blob-size",
+            "attestation-manifest-media-type-absent",
+            "nested-index-media-type-absent",
             "attestation-reference",
             "attestation-platform",
             "attestation-config-digest",
@@ -366,6 +463,8 @@ def main() -> int:
             "attestation-layer-size",
             "nested-depth",
             "sidecar-digest",
+            "legacy-sidecar-optional-fields",
+            "legacy-sidecar-platform",
         ),
     )
     args = parser.parse_args()

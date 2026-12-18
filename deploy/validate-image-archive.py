@@ -33,6 +33,23 @@ READ_CHUNK = 64 * 1024
 PER_FILE_RETAIN = 1 * 1024 * 1024
 DEFAULT_RETAINED_METADATA = 16 * 1024 * 1024
 METADATA_FILES = frozenset({"manifest.json", "repositories", "oci-layout", "index.json"})
+OCI_INDEX_MEDIA_TYPE = "application/vnd.oci.image.index.v1+json"
+OCI_MANIFEST_MEDIA_TYPE = "application/vnd.oci.image.manifest.v1+json"
+OCI_CONFIG_MEDIA_TYPE = "application/vnd.oci.image.config.v1+json"
+OCI_LAYER_MEDIA_TYPES = frozenset(
+    {
+        "application/vnd.oci.image.layer.v1.tar",
+        "application/vnd.oci.image.layer.v1.tar+gzip",
+    }
+)
+DOCKER_MANIFEST_MEDIA_TYPE = "application/vnd.docker.distribution.manifest.v2+json"
+DOCKER_CONFIG_MEDIA_TYPE = "application/vnd.docker.container.image.v1+json"
+DOCKER_LAYER_MEDIA_TYPES = frozenset(
+    {
+        "application/vnd.docker.image.rootfs.diff.tar",
+        "application/vnd.docker.image.rootfs.diff.tar.gzip",
+    }
+)
 
 
 class ArchiveRejected(Exception):
@@ -341,7 +358,7 @@ def validate_config(config_bytes: bytes, config_digest: str, layers: list[str], 
     rootfs = config.get("rootfs")
     rootfs_object = require_object(rootfs, "image configuration")
     if rootfs_object.get("type") != "layers":
-        fail("Refusing a malformed image manifest.")
+        fail("Refusing an image configuration with an unsupported rootfs type.")
     diff_ids = rootfs_object.get("diff_ids")
     if not isinstance(diff_ids, list) or len(diff_ids) != len(layers) or not diff_ids:
         fail("Refusing an archive with an inconsistent image configuration digest.")
@@ -361,7 +378,7 @@ def validate_sources(sources: object) -> None:
     source_map = require_object(sources, "image manifest")
     for key, descriptor in source_map.items():
         if not isinstance(key, str) or not re.fullmatch(r"sha256:[0-9a-f]{64}", key):
-            fail("Refusing a malformed image manifest.")
+            fail("Refusing an image manifest with an invalid LayerSources digest.")
         body = require_object(descriptor, "image manifest")
         urls = body.get("URLs", body.get("urls", []))
         if urls:
@@ -396,47 +413,55 @@ def validate_legacy_blob_sidecars(names: set[str], files: dict[str, dict]) -> No
     seen_ids: set[str] = set()
     for name in names:
         if name != f"blobs/sha256/{files[name]['sha256']}":
-            fail("Refusing unreferenced or inconsistent OCI blobs.")
+            fail("Refusing a legacy layer metadata blob whose filename does not match its digest.")
         data = files[name]["data"]
         if data is None:
-            fail("Refusing unreferenced or inconsistent OCI blobs.")
+            fail("Refusing legacy layer metadata that exceeds the retained bound.")
         sidecar = require_object(load_json(data, "legacy layer metadata"), "legacy layer metadata")
         if not set(sidecar).issubset(allowed_keys):
-            fail("Refusing unreferenced or inconsistent OCI blobs.")
+            fail("Refusing legacy layer metadata with unexpected fields.")
         layer_id = sidecar.get("id")
         if not isinstance(layer_id, str) or HEX64.fullmatch(layer_id) is None:
-            fail("Refusing unreferenced or inconsistent OCI blobs.")
-        if layer_id in seen_ids or sidecar.get("architecture") != "amd64" or sidecar.get("os") != "linux":
-            fail("Refusing unreferenced or inconsistent OCI blobs.")
+            fail("Refusing legacy layer metadata with an invalid layer id.")
+        if layer_id in seen_ids:
+            fail("Refusing duplicate legacy layer metadata.")
+        architecture = sidecar.get("architecture")
+        if architecture not in (None, "amd64") or sidecar.get("os") != "linux":
+            fail("Refusing legacy layer metadata for an unexpected platform.")
         seen_ids.add(layer_id)
-        for config_key in ("container_config", "config"):
-            require_object(sidecar.get(config_key), "legacy layer metadata")
+        require_object(sidecar.get("container_config"), "legacy layer metadata")
+        if "config" in sidecar:
+            require_object(sidecar.get("config"), "legacy layer metadata")
         parent = sidecar.get("parent")
         if parent is not None and (
             not isinstance(parent, str) or HEX64.fullmatch(parent) is None
         ):
-            fail("Refusing unreferenced or inconsistent OCI blobs.")
+            fail("Refusing legacy layer metadata with an invalid parent id.")
 
 
 def descriptor_blob(
     item: dict,
     files: dict[str, dict],
     referenced_blobs: set[str],
+    context: str,
     require_data: bool = True,
 ) -> tuple[dict, bytes | None]:
     digest = item.get("digest")
     size = item.get("size")
-    if not isinstance(digest, str) or DIGEST.fullmatch(digest) is None or type(size) is not int or size < 0:
-        fail("Refusing a malformed image manifest.")
+    if not isinstance(digest, str) or DIGEST.fullmatch(digest) is None:
+        fail(f"Refusing an OCI {context} descriptor with an invalid digest.")
+    if type(size) is not int or size < 0:
+        fail(f"Refusing an OCI {context} descriptor with an invalid size.")
     blob_name = f"blobs/sha256/{digest.split(':', 1)[1]}"
     blob = files.get(blob_name)
-    if (
-        blob is None
-        or (require_data and blob["data"] is None)
-        or blob["size"] != size
-        or f"sha256:{blob['sha256']}" != digest
-    ):
-        fail("Refusing a malformed image manifest.")
+    if blob is None:
+        fail(f"Refusing an OCI {context} descriptor that references a missing blob.")
+    if require_data and blob["data"] is None:
+        fail(f"Refusing an OCI {context} descriptor whose metadata exceeds the retained bound.")
+    if blob["size"] != size:
+        fail(f"Refusing an OCI {context} descriptor whose size does not match its blob.")
+    if f"sha256:{blob['sha256']}" != digest:
+        fail(f"Refusing an OCI {context} descriptor whose digest does not match its blob.")
     referenced_blobs.add(blob_name)
     return blob, blob["data"]
 
@@ -456,31 +481,34 @@ def validate_index(
 
     def validate_attestation(manifest_data: bytes, reference_digest: str) -> None:
         manifest = require_object(load_json(manifest_data, "attestation manifest"), "attestation manifest")
-        if (
-            manifest.get("schemaVersion") != 2
-            or manifest.get("mediaType") != "application/vnd.oci.image.manifest.v1+json"
-        ):
-            fail("Refusing a malformed attestation manifest.")
+        if manifest.get("schemaVersion") != 2:
+            fail("Refusing an attestation manifest with an unsupported schemaVersion.")
+        manifest_media_type = manifest.get("mediaType")
+        if manifest_media_type not in (None, OCI_MANIFEST_MEDIA_TYPE):
+            fail("Refusing an attestation manifest with an unsupported mediaType.")
         config = require_object(manifest.get("config"), "attestation manifest")
         if config.get("mediaType") != "application/vnd.oci.empty.v1+json":
-            fail("Refusing a malformed attestation manifest.")
-        descriptor_blob(config, files, referenced_blobs)
+            fail("Refusing an attestation config descriptor with an unsupported mediaType.")
+        descriptor_blob(config, files, referenced_blobs, "attestation config")
         layers = manifest.get("layers")
         if not isinstance(layers, list) or not layers:
-            fail("Refusing a malformed attestation manifest.")
+            fail("Refusing an attestation manifest without layers.")
         for raw_layer in layers:
             layer = require_object(raw_layer, "attestation manifest")
             if layer.get("mediaType") != "application/vnd.in-toto+json":
-                fail("Refusing a malformed attestation manifest.")
-            descriptor_blob(layer, files, referenced_blobs)
+                fail("Refusing an attestation layer descriptor with an unsupported mediaType.")
+            descriptor_blob(layer, files, referenced_blobs, "attestation layer")
         attestations.append(reference_digest)
 
     def walk_index(index_data: bytes, depth: int) -> None:
         if depth > 3:
-            fail("Refusing a malformed image manifest.")
+            fail("Refusing an OCI index nested beyond the supported depth.")
         index = require_object(load_json(index_data, "image index"), "image index")
-        if index.get("schemaVersion") != 2 or index.get("mediaType") != "application/vnd.oci.image.index.v1+json":
-            fail("Refusing a malformed image manifest.")
+        if index.get("schemaVersion") != 2:
+            fail("Refusing an OCI index with an unsupported schemaVersion.")
+        index_media_type = index.get("mediaType")
+        if index_media_type not in (None, OCI_INDEX_MEDIA_TYPE):
+            fail("Refusing an OCI index with an unsupported mediaType.")
         manifests = index.get("manifests")
         if not isinstance(manifests, list) or not manifests:
             fail("Refusing an archive that does not contain exactly one image.")
@@ -488,28 +516,34 @@ def validate_index(
             item = require_object(raw_item, "image index")
             annotation_map = validate_annotations(item, sha)
             digest = item.get("digest")
-            if not isinstance(digest, str) or digest in visited:
-                fail("Refusing a malformed image manifest.")
+            if not isinstance(digest, str):
+                fail("Refusing an OCI index descriptor without a digest.")
+            if digest in visited:
+                fail("Refusing an OCI index descriptor with a repeated digest.")
             visited.add(digest)
-            _, blob_data = descriptor_blob(item, files, referenced_blobs)
             media_type = item.get("mediaType")
-            if media_type == "application/vnd.oci.image.index.v1+json":
+            if not isinstance(media_type, str):
+                fail("Refusing an OCI index descriptor without a mediaType.")
+            _, blob_data = descriptor_blob(item, files, referenced_blobs, "index")
+            if media_type == OCI_INDEX_MEDIA_TYPE:
                 if (
                     "vnd.docker.reference.type" in annotation_map
                     or "config.digest" in annotation_map
                     or item.get("platform") not in (None, {})
                 ):
-                    fail("Refusing a malformed image manifest.")
+                    fail("Refusing a nested OCI index descriptor with manifest-only metadata.")
                 walk_index(blob_data, depth + 1)
                 continue
-            if media_type != "application/vnd.oci.image.manifest.v1+json":
-                fail("Refusing a malformed image manifest.")
+            if media_type not in (OCI_MANIFEST_MEDIA_TYPE, DOCKER_MANIFEST_MEDIA_TYPE):
+                fail("Refusing an OCI index descriptor with an unsupported mediaType.")
             platform = item.get("platform", {})
             platform_map = require_object(platform, "image index") if platform else {}
             reference_type = annotation_map.get("vnd.docker.reference.type")
             if reference_type == "attestation-manifest":
+                if media_type != OCI_MANIFEST_MEDIA_TYPE:
+                    fail("Refusing a non-OCI attestation manifest descriptor.")
                 if "config.digest" in annotation_map or platform_map != {"architecture": "unknown", "os": "unknown"}:
-                    fail("Refusing a malformed image manifest.")
+                    fail("Refusing an attestation descriptor with invalid platform or config metadata.")
                 reference_digest = annotation_map.get("vnd.docker.reference.digest")
                 if reference_digest is None:
                     fail("Refusing a malformed attestation manifest.")
@@ -522,9 +556,22 @@ def validate_index(
             if platform_map not in ({}, {"architecture": "amd64", "os": "linux"}):
                 fail("Refusing an image that is not linux/amd64.")
             manifest = require_object(load_json(blob_data, "image manifest"), "image manifest")
-            if manifest.get("schemaVersion") != 2 or manifest.get("mediaType") != media_type:
-                fail("Refusing a malformed image manifest.")
+            if manifest.get("schemaVersion") != 2:
+                fail("Refusing an image manifest with an unsupported schemaVersion.")
+            manifest_media_type = manifest.get("mediaType")
+            if media_type == OCI_MANIFEST_MEDIA_TYPE:
+                if manifest_media_type not in (None, OCI_MANIFEST_MEDIA_TYPE):
+                    fail("Refusing an OCI image manifest with an inconsistent mediaType.")
+                expected_config_media_type = OCI_CONFIG_MEDIA_TYPE
+                expected_layer_media_types = OCI_LAYER_MEDIA_TYPES
+            else:
+                if manifest_media_type != DOCKER_MANIFEST_MEDIA_TYPE:
+                    fail("Refusing a Docker v2 image manifest with an inconsistent mediaType.")
+                expected_config_media_type = DOCKER_CONFIG_MEDIA_TYPE
+                expected_layer_media_types = DOCKER_LAYER_MEDIA_TYPES
             config = require_object(manifest.get("config"), "image manifest")
+            if config.get("mediaType") != expected_config_media_type:
+                fail("Refusing an image config descriptor with an inconsistent mediaType.")
             digest_value = config.get("digest")
             config_size = config.get("size")
             if digest_value != config_digest or type(config_size) is not int:
@@ -537,21 +584,18 @@ def validate_index(
             config_file = files.get(config_path_blob) or files.get(config_path_legacy)
             if config_file is None or config_file["size"] != config_size:
                 fail("Refusing an archive with an inconsistent image configuration digest.")
-            descriptor_blob(config, files, referenced_blobs)
+            descriptor_blob(config, files, referenced_blobs, "image config")
             oci_layers = manifest.get("layers")
             if not isinstance(oci_layers, list) or len(oci_layers) != len(manifest_layers):
                 fail("Refusing an archive with inconsistent layer descriptors.")
             for raw_layer, manifest_layer in zip(oci_layers, manifest_layers, strict=True):
                 layer = require_object(raw_layer, "image manifest")
-                if layer.get("mediaType") not in (
-                    "application/vnd.oci.image.layer.v1.tar",
-                    "application/vnd.oci.image.layer.v1.tar+gzip",
-                ):
+                if layer.get("mediaType") not in expected_layer_media_types:
                     fail("Refusing an archive with inconsistent layer descriptors.")
                 layer_digest = layer.get("digest")
                 if not isinstance(layer_digest, str) or manifest_layer != f"blobs/sha256/{layer_digest.split(':', 1)[-1]}":
                     fail("Refusing an archive with inconsistent layer descriptors.")
-                descriptor_blob(layer, files, referenced_blobs, require_data=False)
+                descriptor_blob(layer, files, referenced_blobs, "image layer", require_data=False)
             runnable.append(digest_value)
             runnable_descriptors.add(digest)
 
@@ -652,7 +696,7 @@ def validate_members(
 
     manifest_file = files.get("manifest.json")
     if manifest_file is None or manifest_file["data"] is None:
-        fail("Refusing a malformed image manifest.")
+        fail("Refusing an archive without a retained manifest.json file.")
     manifest = load_json(manifest_file["data"], "image manifest")
     if not isinstance(manifest, list) or len(manifest) != 1:
         fail("Refusing an archive that does not contain exactly one image.")
@@ -665,24 +709,24 @@ def validate_members(
     config_path = item.get("Config")
     layers = item.get("Layers")
     if not isinstance(config_path, str) or not isinstance(layers, list) or not layers:
-        fail("Refusing a malformed image manifest.")
+        fail("Refusing a manifest.json entry without a config path and non-empty layer list.")
     config_path = normalize_name(config_path)
     if not (CONFIG_FILE.fullmatch(config_path) or BLOB.fullmatch(config_path)):
         fail("Refusing an unsafe archive entry.")
     normalized_layers: list[str] = []
     for layer in layers:
         if not isinstance(layer, str):
-            fail("Refusing a malformed image manifest.")
+            fail("Refusing a manifest.json entry with a non-string layer path.")
         layer_path = normalize_name(layer)
         if not (LEGACY_LAYER.fullmatch(layer_path) or BLOB.fullmatch(layer_path)):
             fail("Refusing an unsafe archive entry.")
         if layer_path not in files:
-            fail("Refusing a malformed image manifest.")
+            fail("Refusing a manifest.json entry that references a missing layer.")
         normalized_layers.append(layer_path)
     validate_sources(item.get("LayerSources"))
     config_file = files.get(config_path)
     if config_file is None or config_file["data"] is None:
-        fail("Refusing a malformed image manifest.")
+        fail("Refusing a manifest.json entry that references a missing config.")
     config_name = config_path.removesuffix(".json") if config_path.endswith(".json") else config_path.rsplit("/", 1)[-1]
     config_digest = f"sha256:{config_name}"
     if expected_config_digest is not None and config_digest != expected_config_digest:
@@ -730,15 +774,15 @@ def validate_members(
     if "oci-layout" in files:
         layout_file = files["oci-layout"]
         if layout_file["data"] is None:
-            fail("Refusing a malformed image manifest.")
-        layout = require_object(load_json(layout_file["data"], "image manifest"), "image manifest")
+            fail("Refusing an OCI layout without retained oci-layout metadata.")
+        layout = require_object(load_json(layout_file["data"], "OCI layout"), "OCI layout")
         if layout != {"imageLayoutVersion": "1.0.0"}:
-            fail("Refusing a malformed image manifest.")
+            fail("Refusing an OCI layout with an unsupported imageLayoutVersion.")
     referenced_blobs = {path for path in (config_path, *normalized_layers) if path.startswith("blobs/")}
     if "index.json" in files:
         index_file = files["index.json"]
         if index_file["data"] is None:
-            fail("Refusing a malformed image manifest.")
+            fail("Refusing an OCI layout without retained index.json metadata.")
         referenced_blobs.update(validate_index(index_file["data"], sha, config_digest, normalized_layers, files))
     if uses_blobs:
         actual_blobs = {name for name in files if BLOB.fullmatch(name)}
@@ -754,7 +798,7 @@ def validate_members(
         if version_name in files:
             version = files[version_name]["data"]
             if version not in (b"1.0", b"1.0\n"):
-                fail("Refusing a malformed image manifest.")
+                fail("Refusing a legacy layer with an unsupported VERSION value.")
         legacy_json = f"{directory}/json"
         if legacy_json in files and files[legacy_json]["data"] is not None:
             require_object(load_json(files[legacy_json]["data"], "image manifest"), "image manifest")
