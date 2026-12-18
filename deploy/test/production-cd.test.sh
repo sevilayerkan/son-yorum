@@ -764,7 +764,39 @@ test_publish_callers_forward_config_digest() {
   done
   local caller_count=""
   caller_count="$(grep -R -E -l 'bash[[:space:]]+deploy/ci/push-immutable-tag.sh' "$ROOT/.github/workflows" | wc -l | tr -d ' ')"
-  [[ "$caller_count" == "2" ]]
+  [[ "$caller_count" == "3" ]]
+}
+
+test_labeled_ghcr_identity_workflow_is_isolated() {
+  local workflow="$ROOT/.github/workflows/ghcr-cd-bug-015-integration.yml"
+  [[ -f "$workflow" ]]
+  grep -q '^  pull_request:' "$workflow"
+  grep -q '^    types: \[labeled\]$' "$workflow"
+  if grep -Eq '^  (push|pull_request_target|schedule|workflow_dispatch):' "$workflow"; then
+    die "GHCR identity integration has an unsafe trigger"
+  fi
+  grep -q '^  contents: read$' "$workflow"
+  grep -q '^  packages: write$' "$workflow"
+  grep -q "github.event.label.name == 'integration:ghcr-cd-bug-015'" "$workflow"
+  grep -q "github.repository == 'sevilayerkan/son-yorum'" "$workflow"
+  grep -q "github.repository_owner == 'sevilayerkan'" "$workflow"
+  grep -q 'github.event.pull_request.head.repo.full_name == github.repository' "$workflow"
+  grep -q "github.event.pull_request.head.ref == 'fix/ci-image-identity'" "$workflow"
+  grep -q "github.event.pull_request.base.ref == 'main'" "$workflow"
+  grep -q 'TEST_PACKAGE: son-yorum-cd-bug-015-integration' "$workflow"
+  grep -q 'visibility == "private"' "$workflow"
+  grep -q 'the first immutable push will create it' "$workflow"
+  [[ "$(grep -Fc "repository.full_name == \$repo" "$workflow")" == "2" ]]
+  grep -q '^      - name: Log in to Docker Hub$' "$workflow"
+  grep -Fqx "          username: \${{ secrets.DOCKERHUB_USERNAME }}" "$workflow"
+  grep -Fqx "          password: \${{ secrets.DOCKERHUB_TOKEN }}" "$workflow"
+  [[ "$(grep -c 'bash deploy/ci/push-immutable-tag.sh' "$workflow")" == "3" ]]
+  [[ "$(grep -c 'BUILDX_CONFIG_DIGEST:' "$workflow")" == "3" ]]
+  [[ "$(grep -c '^          push: false$' "$workflow")" == "2" ]]
+  [[ "$(grep -c '^          tags: |$' "$workflow")" == "2" ]]
+  if grep -Eq 'pull_request_target|id-token:|gcloud|google-github-actions|--method[[:space:]]+DELETE|:latest' "$workflow"; then
+    die "GHCR identity integration has production, deletion, or floating-tag capability"
+  fi
 }
 
 test_publish_rejects_latest() {
@@ -1663,6 +1695,7 @@ run_test "publish conflicting tag" test_publish_conflict_does_not_push
 run_test "publish rejects Buildx metadata mismatch" test_publish_rejects_build_metadata_mismatch
 run_test "publish verifies config without archive directory" test_publish_verifies_config_without_archive_dir
 run_test "publish callers forward config digest" test_publish_callers_forward_config_digest
+run_test "labeled GHCR identity workflow is isolated" test_labeled_ghcr_identity_workflow_is_isolated
 run_test "publish rejects latest" test_publish_rejects_latest
 run_test "publish rejects bad registry responses" test_publish_rejects_bad_registry_responses
 run_test "smoke ok and unrelated site" test_smoke_ok_and_unrelated
