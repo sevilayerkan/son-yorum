@@ -111,10 +111,19 @@ def build(sha: str, arch: str, layout: str, salt: str, mutate: str) -> tuple[byt
         files.append((layer_path, stored_layer))
         files.append((f"{legacy_dir}/VERSION", b"1.0\n"))
         files.append((f"{legacy_dir}/json", json.dumps({"id": legacy_dir}).encode("utf-8")))
-    elif layout == "oci":
+    elif layout in ("oci", "oci-nested"):
         config_path = f"blobs/sha256/{digest}"
         layer_path = f"blobs/sha256/{layer_hash}"
         dirs.extend(["blobs", "blobs/sha256"])
+        layer_descriptor = {
+            "mediaType": "application/vnd.oci.image.layer.v1.tar",
+            "digest": f"sha256:{layer_hash}",
+            "size": len(layer),
+        }
+        if mutate == "oci-layer-digest":
+            layer_descriptor["digest"] = f"sha256:{'7' * 64}"
+        if mutate == "oci-layer-size":
+            layer_descriptor["size"] = len(layer) + 1
         oci_manifest = {
             "schemaVersion": 2,
             "mediaType": "application/vnd.oci.image.manifest.v1+json",
@@ -123,53 +132,129 @@ def build(sha: str, arch: str, layout: str, salt: str, mutate: str) -> tuple[byt
                 "digest": image_id,
                 "size": len(config),
             },
-            "layers": [
-                {
-                    "mediaType": "application/vnd.oci.image.layer.v1.tar",
-                    "digest": f"sha256:{layer_hash}",
-                    "size": len(layer),
-                }
-            ],
+            "layers": [layer_descriptor],
         }
         oci_bytes = json.dumps(oci_manifest, separators=(",", ":"), sort_keys=True).encode("utf-8")
         oci_digest = hashlib.sha256(oci_bytes).hexdigest()
-        extra = b'{"id":"v1-sidecar"}'
-        extra_digest = hashlib.sha256(extra).hexdigest()
+        runnable_descriptor = {
+            "mediaType": "application/vnd.oci.image.manifest.v1+json",
+            "digest": f"sha256:{oci_digest}",
+            "size": len(oci_bytes),
+            "platform": {"architecture": "amd64", "os": "linux"},
+            "annotations": {
+                "io.containerd.image.name": f"docker.io/library/son-yorum:sha-{sha}",
+                "org.opencontainers.image.ref.name": f"sha-{sha}",
+            },
+        }
         index = {
             "schemaVersion": 2,
             "mediaType": "application/vnd.oci.image.index.v1+json",
-            "manifests": [
-                {
-                    "mediaType": "application/vnd.oci.image.manifest.v1+json",
-                    "digest": f"sha256:{oci_digest}",
-                    "size": len(oci_bytes),
-                    "annotations": {
-                        "io.containerd.image.name": f"docker.io/library/son-yorum:sha-{sha}",
-                        "org.opencontainers.image.ref.name": f"sha-{sha}",
-                    },
-                }
-            ],
+            "manifests": [runnable_descriptor],
         }
         if mutate == "second-image":
-            index["manifests"].append(
-                {
-                    "mediaType": "application/vnd.oci.image.manifest.v1+json",
-                    "digest": f"sha256:{extra_digest}",
-                    "size": len(extra),
+            index["manifests"].append(dict(runnable_descriptor))
+        oci_files = [
+            (config_path, stored_config),
+            (layer_path, layer),
+            (f"blobs/sha256/{oci_digest}", oci_bytes),
+        ]
+        if layout == "oci-nested":
+            empty = b"{}"
+            empty_digest = hashlib.sha256(empty).hexdigest()
+            statement = b'{"predicateType":"https://example.invalid/fixture"}'
+            statement_digest = hashlib.sha256(statement).hexdigest()
+            attestation = {
+                "schemaVersion": 2,
+                "mediaType": "application/vnd.oci.image.manifest.v1+json",
+                "config": {
+                    "mediaType": "application/vnd.oci.empty.v1+json",
+                    "digest": f"sha256:{empty_digest}",
+                    "size": len(empty),
+                },
+                "layers": [
+                    {
+                        "mediaType": "application/vnd.in-toto+json",
+                        "digest": f"sha256:{statement_digest}",
+                        "size": len(statement),
+                    }
+                ],
+            }
+            if mutate == "attestation-config-digest":
+                attestation["config"]["digest"] = f"sha256:{'9' * 64}"
+            if mutate == "attestation-config-size":
+                attestation["config"]["size"] = len(empty) + 1
+            if mutate == "attestation-layer-digest":
+                attestation["layers"][0]["digest"] = f"sha256:{'9' * 64}"
+            if mutate == "attestation-layer-size":
+                attestation["layers"][0]["size"] = len(statement) + 1
+            attestation_bytes = json.dumps(attestation, separators=(",", ":"), sort_keys=True).encode("utf-8")
+            attestation_digest = hashlib.sha256(attestation_bytes).hexdigest()
+            reference_digest = f"sha256:{oci_digest}"
+            if mutate == "attestation-reference":
+                reference_digest = f"sha256:{'8' * 64}"
+            attestation_descriptor = {
+                "mediaType": "application/vnd.oci.image.manifest.v1+json",
+                "digest": f"sha256:{attestation_digest}",
+                "size": len(attestation_bytes),
+                "platform": {"architecture": "unknown", "os": "unknown"},
+                "annotations": {
+                    "vnd.docker.reference.digest": reference_digest,
+                    "vnd.docker.reference.type": "attestation-manifest",
+                },
+            }
+            if mutate == "attestation-platform":
+                attestation_descriptor["platform"] = {"architecture": "amd64", "os": "linux"}
+            nested = {
+                "schemaVersion": 2,
+                "mediaType": "application/vnd.oci.image.index.v1+json",
+                "manifests": [runnable_descriptor, attestation_descriptor],
+            }
+            wrappers = 5 if mutate == "nested-depth" else 1
+            for _ in range(wrappers):
+                nested_bytes = json.dumps(nested, separators=(",", ":"), sort_keys=True).encode("utf-8")
+                nested_digest = hashlib.sha256(nested_bytes).hexdigest()
+                oci_files.append((f"blobs/sha256/{nested_digest}", nested_bytes))
+                nested = {
+                    "schemaVersion": 2,
+                    "mediaType": "application/vnd.oci.image.index.v1+json",
+                    "manifests": [
+                        {
+                            "mediaType": "application/vnd.oci.image.index.v1+json",
+                            "digest": f"sha256:{nested_digest}",
+                            "size": len(nested_bytes),
+                        }
+                    ],
                 }
+            index = nested
+            oci_files.extend(
+                [
+                    (f"blobs/sha256/{attestation_digest}", attestation_bytes),
+                    (f"blobs/sha256/{empty_digest}", empty),
+                    (f"blobs/sha256/{statement_digest}", statement),
+                ]
             )
-        files.extend(
+            if mutate == "sidecar-digest":
+                sidecar = json.dumps(
+                    {
+                        "id": layer_hash,
+                        "container_config": {},
+                        "config": {},
+                        "architecture": "amd64",
+                        "os": "linux",
+                    },
+                    separators=(",", ":"),
+                    sort_keys=True,
+                ).encode("utf-8")
+                oci_files.append((f"blobs/sha256/{'9' * 64}", sidecar))
+        oci_files.extend(
             [
-                (config_path, stored_config),
-                (layer_path, layer),
-                (f"blobs/sha256/{oci_digest}", oci_bytes),
-                (f"blobs/sha256/{extra_digest}", extra),
                 ("oci-layout", b'{"imageLayoutVersion":"1.0.0"}\n'),
                 ("index.json", json.dumps(index, separators=(",", ":"), sort_keys=True).encode("utf-8")),
             ]
         )
+        files.extend(oci_files)
     else:
-        raise SystemExit("layout must be legacy or oci")
+        raise SystemExit("layout must be legacy, oci, or oci-nested")
 
     tags = [tag]
     if mutate == "extra-tag":
@@ -242,7 +327,7 @@ def main() -> int:
     parser.add_argument("--output", required=True)
     parser.add_argument("--sha", required=True)
     parser.add_argument("--arch", default="amd64")
-    parser.add_argument("--layout", default="legacy", choices=("legacy", "oci"))
+    parser.add_argument("--layout", default="legacy", choices=("legacy", "oci", "oci-nested"))
     parser.add_argument("--salt", default="fixture")
     parser.add_argument(
         "--mutate",
@@ -263,6 +348,16 @@ def main() -> int:
             "tar-padding",
             "gzip-layer",
             "truncated-gzip-layer",
+            "oci-layer-digest",
+            "oci-layer-size",
+            "attestation-reference",
+            "attestation-platform",
+            "attestation-config-digest",
+            "attestation-config-size",
+            "attestation-layer-digest",
+            "attestation-layer-size",
+            "nested-depth",
+            "sidecar-digest",
         ),
     )
     args = parser.parse_args()

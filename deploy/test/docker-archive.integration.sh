@@ -12,6 +12,12 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 STRICT="${SON_YORUM_INTEGRATION_STRICT:-0}"
+STORE_MODE="${SON_YORUM_IMAGE_STORE_MODE:-classic}"
+
+if [[ "$STORE_MODE" != "classic" && "$STORE_MODE" != "containerd" ]]; then
+  echo "SON_YORUM_IMAGE_STORE_MODE must be classic or containerd." >&2
+  exit 1
+fi
 
 not_run() {
   printf 'NOT RUN: %s\n' "$*" >&2
@@ -28,7 +34,7 @@ fi
 if [[ "$(id -u)" != "0" ]]; then
   not_run "requires root to start a private dockerd"
 fi
-for required_cmd in dockerd docker python3 gzip tar sha256sum flock; do
+for required_cmd in dockerd docker jq python3 gzip tar sha256sum flock; do
   if ! command -v "$required_cmd" >/dev/null 2>&1; then
     not_run "${required_cmd} is not installed"
   fi
@@ -59,7 +65,7 @@ unset DOCKER_HOST DOCKER_CONTEXT DOCKER_TLS_VERIFY DOCKER_CERT_PATH
 data_root="$(mktemp -d "${TMPDIR:-/tmp}/son-yorum-dockerd.XXXXXX")"
 sock="${data_root}/docker.sock"
 mkdir -p "${data_root}/root" "${data_root}/exec"
-dockerd \
+dockerd_args=(
   --data-root "${data_root}/root" \
   --exec-root "${data_root}/exec" \
   --host "unix://${sock}" \
@@ -67,8 +73,14 @@ dockerd \
   --iptables=false \
   --ip6tables=false \
   --ip-masq=false \
-  --bridge=none \
-  --storage-driver=vfs \
+  --bridge=none
+)
+if [[ "$STORE_MODE" == "containerd" ]]; then
+  dockerd_args+=(--feature containerd-snapshotter=true)
+else
+  dockerd_args+=(--storage-driver=vfs)
+fi
+dockerd "${dockerd_args[@]}" \
   >"${data_root}/dockerd.log" 2>&1 &
 dockerd_pid="$!"
 
@@ -89,6 +101,13 @@ if [[ "$ready" != "1" ]]; then
     tail -n 40 "${data_root}/dockerd.log" >&2 || true
   fi
   not_run "private dockerd did not become healthy"
+fi
+if [[ "$STORE_MODE" == "containerd" ]]; then
+  driver_status="$("$REAL_DOCKER" info --format '{{json .DriverStatus}}')"
+  if [[ "$driver_status" != *"io.containerd.snapshotter.v1"* ]]; then
+    echo "Private Docker daemon did not enable the containerd image store." >&2
+    exit 1
+  fi
 fi
 
 # Refuse to use the ambient host Docker socket; only the private daemon.
@@ -117,10 +136,17 @@ tar -C "$work/decoy" -cf "$work/decoy.tar" .
 image_id="$("$REAL_DOCKER" image inspect --format '{{.Id}}' "$tag")"
 postgres_id="$("$REAL_DOCKER" image inspect --format '{{.Id}}' postgres:17-alpine)"
 "$REAL_DOCKER" save "$tag" | gzip -c >"$work/archive.tar.gz"
+config_path="$(gzip -dc "$work/archive.tar.gz" | tar -xOf - manifest.json | jq -er '.[0].Config')"
+config_digest="sha256:$(basename "$config_path" .json)"
+if [[ "$STORE_MODE" == "containerd" ]]; then
+  [[ "$image_id" != "$config_digest" ]]
+else
+  [[ "$image_id" == "$config_digest" ]]
+fi
 if ! python3 "$ROOT/deploy/validate-image-archive.py" \
   --archive "$work/archive.tar.gz" \
   --sha "$sha" \
-  --image-id "$image_id" \
+  --config-digest "$config_digest" \
   --max-compressed 1073741824 \
   --max-uncompressed 4294967296 >"$work/validate.out" 2>"$work/validate.err"; then
   cat "$work/validate.err" >&2
@@ -143,7 +169,7 @@ python3 "$ROOT/deploy/test/build-fixture-archive.py" \
 if python3 "$ROOT/deploy/validate-image-archive.py" \
   --archive "$work/bad.tar.gz" \
   --sha "$sha" \
-  --image-id "$image_id" \
+  --config-digest "$config_digest" \
   --max-compressed 1073741824 \
   --max-uncompressed 4294967296 >"$work/bad.out" 2>"$work/bad.err"; then
   printf '%s\n' "validator accepted a traversal archive" >&2
@@ -186,14 +212,14 @@ export SON_YORUM_ENTRY_TEST=1
 export SON_YORUM_TEST_ROOT="$work"
 export SON_YORUM_TEST_DOCKER="$work/bin/docker"
 set +e
-bash "$ROOT/deploy/production-entry.sh" "$sha" "$sum" "$image_id" >"$work/entry.out" 2>"$work/entry.err"
+bash "$ROOT/deploy/production-entry.sh" "$sha" "$sum" "$config_digest" "$image_id" >"$work/entry.out" 2>"$work/entry.err"
 entry_status=$?
 set -e
 [[ "$entry_status" -ne 0 ]]
 grep -q "docker load failed" "$work/entry.err"
 [[ "$(wc -l <"$work/load-count" | tr -d ' ')" == "1" ]]
 [[ "$("$REAL_DOCKER" image inspect --format '{{.Id}}' postgres:17-alpine)" == "$postgres_id" ]]
-[[ "$(tr -d '\n' <"$work/state/image-ids/${sha}")" == "$image_id" ]]
+[[ "$(tr -d '\n' <"$work/state/config-digests/${sha}")" == "$config_digest" ]]
 
 printf 'other\n' >"$work/rootfs/app/OTHER"
 tar -C "$work/rootfs" -cf "$work/other.tar" .
@@ -201,15 +227,17 @@ tar -C "$work/rootfs" -cf "$work/other.tar" .
 other_id="$("$REAL_DOCKER" image inspect --format '{{.Id}}' "$tag")"
 [[ "$other_id" != "$image_id" ]]
 "$REAL_DOCKER" save "$tag" | gzip -c >"$work/staging/son-yorum-${sha}.tar.gz"
+other_config_path="$(gzip -dc "$work/staging/son-yorum-${sha}.tar.gz" | tar -xOf - manifest.json | jq -er '.[0].Config')"
+other_config_digest="sha256:$(basename "$other_config_path" .json)"
 other_sum="$(sha256sum "$work/staging/son-yorum-${sha}.tar.gz" | awk '{ print $1 }')"
 "$REAL_DOCKER" image rm "$tag" >/dev/null
 set +e
-bash "$ROOT/deploy/production-entry.sh" "$sha" "$other_sum" "$other_id" >"$work/entry2.out" 2>"$work/entry2.err"
+bash "$ROOT/deploy/production-entry.sh" "$sha" "$other_sum" "$other_config_digest" "$other_id" >"$work/entry2.out" 2>"$work/entry2.err"
 entry_status=$?
 set -e
 [[ "$entry_status" -ne 0 ]]
-grep -q "existing image id" "$work/entry2.err"
-[[ "$(tr -d '\n' <"$work/state/image-ids/${sha}")" == "$image_id" ]]
+grep -q "existing config digest" "$work/entry2.err"
+[[ "$(tr -d '\n' <"$work/state/config-digests/${sha}")" == "$config_digest" ]]
 [[ "$(wc -l <"$work/load-count" | tr -d ' ')" == "1" ]]
 [[ "$("$REAL_DOCKER" image inspect --format '{{.Id}}' postgres:17-alpine)" == "$postgres_id" ]]
 
@@ -217,4 +245,4 @@ grep -q "existing image id" "$work/entry2.err"
 # point DOCKER_HOST back away from the private socket. Private images stay private.
 private_images="$("$REAL_DOCKER" images -q)"
 [[ -n "$private_images" ]]
-printf 'docker archive integration passed\n'
+printf 'docker archive integration passed (%s store)\n' "$STORE_MODE"

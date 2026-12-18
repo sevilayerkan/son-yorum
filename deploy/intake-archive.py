@@ -358,6 +358,66 @@ def persist_identity(state_dir: str, sha: str, image_id: str) -> None:
         os.close(parent)
 
 
+def persist_config_identity(
+    state_dir: str, sha: str, config_digest: str, verified_legacy_image_id: str | None
+) -> None:
+    if SHA40.fullmatch(sha) is None:
+        fail("Refusing a commit SHA that is not 40 lowercase hex characters.")
+    if IMAGE_ID.fullmatch(config_digest) is None:
+        fail("Refusing an image identity that is not sha256 and 64 lowercase hex characters.")
+    if verified_legacy_image_id is not None and IMAGE_ID.fullmatch(verified_legacy_image_id) is None:
+        fail("Refusing an image identity that is not sha256 and 64 lowercase hex characters.")
+
+    legacy_dir = os.path.join(state_dir, "image-ids")
+    if os.path.exists(legacy_dir):
+        legacy_parent = open_directory(legacy_dir)
+        try:
+            legacy = read_identity(legacy_parent, sha)
+        finally:
+            os.close(legacy_parent)
+        independently_linked = {config_digest}
+        if verified_legacy_image_id is not None:
+            independently_linked.add(verified_legacy_image_id)
+        if legacy is not None and legacy not in independently_linked:
+            fail("Refusing to replace an existing image id for this commit.")
+
+    digest_dir = os.path.join(state_dir, "config-digests")
+    os.makedirs(digest_dir, mode=0o700, exist_ok=True)
+    parent = open_directory(digest_dir)
+    try:
+        st_dir = os.fstat(parent)
+        if stat.S_IMODE(st_dir.st_mode) & 0o077:
+            fail("Config identity directory must be mode 700.")
+        recorded = read_identity(parent, sha)
+        if recorded is not None:
+            if recorded != config_digest:
+                fail("Refusing to replace an existing config digest for this commit.")
+            return
+        tmp_name = f".{sha}.{os.getpid()}.tmp"
+        out = os.open(
+            tmp_name,
+            os.O_WRONLY | os.O_CREAT | os.O_EXCL | nofollow() | cloexec(),
+            0o600,
+            dir_fd=parent,
+        )
+        try:
+            os.write(out, (config_digest + "\n").encode("ascii"))
+            os.fsync(out)
+        finally:
+            os.close(out)
+        try:
+            os.link(tmp_name, sha, src_dir_fd=parent, dst_dir_fd=parent, follow_symlinks=False)
+        except FileExistsError:
+            os.unlink(tmp_name, dir_fd=parent)
+            if read_identity(parent, sha) != config_digest:
+                fail("Refusing to replace an existing config digest for this commit.")
+            return
+        os.unlink(tmp_name, dir_fd=parent)
+        os.fsync(parent)
+    finally:
+        os.close(parent)
+
+
 def parse_args(argv: list[str]) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Stage one Son Yorum archive safely.")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -391,6 +451,12 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
     identity.add_argument("--state-dir", required=True)
     identity.add_argument("--sha", required=True)
     identity.add_argument("--image-id", required=True)
+
+    config_identity = sub.add_parser("persist-config-identity")
+    config_identity.add_argument("--state-dir", required=True)
+    config_identity.add_argument("--sha", required=True)
+    config_identity.add_argument("--config-digest", required=True)
+    config_identity.add_argument("--verified-legacy-image-id")
     return parser.parse_args(argv)
 
 
@@ -409,6 +475,10 @@ def main(argv: list[str]) -> int:
             sweep(args.staging, args.max_age_days, args.protect_name)
         elif args.command == "persist-identity":
             persist_identity(args.state_dir, args.sha, args.image_id)
+        elif args.command == "persist-config-identity":
+            persist_config_identity(
+                args.state_dir, args.sha, args.config_digest, args.verified_legacy_image_id
+            )
         else:
             fail("Refusing an unknown intake command.")
     except IntakeRejected as exc:

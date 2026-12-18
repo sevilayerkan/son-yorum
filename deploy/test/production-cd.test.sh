@@ -10,6 +10,8 @@ IMAGE_A="sha256:$(printf '1%.0s' {1..64})"
 IMAGE_B="sha256:$(printf '2%.0s' {1..64})"
 MANIFEST_A="sha256:$(printf '3%.0s' {1..64})"
 SUM_OTHER="$(printf '4%.0s' {1..64})"
+DESCRIPTOR_A="sha256:$(printf '5%.0s' {1..64})"
+DESCRIPTOR_B="sha256:$(printf '6%.0s' {1..64})"
 
 passed=0
 failed=0
@@ -99,6 +101,9 @@ case "$cmd" in
     fi
     : >"${FAKE_DIR:?}/loaded"
     ;;
+  save)
+    gzip -dc "${FAKE_SAVE_ARCHIVE:?}"
+    ;;
   image)
     if [[ "$sub" == "rm" ]]; then
       : >"${FAKE_DIR:?}/removed-tag"
@@ -170,7 +175,7 @@ EOF
   cat >"$WORK/deploy.sh" <<EOF
 #!/usr/bin/env bash
 set -euo pipefail
-if [[ ! -s "$WORK/state/image-ids/${SHA_A}" ]]; then
+if [[ ! -s "$WORK/state/config-digests/${SHA_A}" ]]; then
   echo "image identity was not persisted before production mutation" >&2
   exit 1
 fi
@@ -214,7 +219,8 @@ write_archive() {
     --salt "$salt" \
     --mutate "$mutate")"
   ARCHIVE_SUM="$(sha256sum "$WORK/staging/son-yorum-${SHA_A}.tar.gz" | awk '{ print $1 }')"
-  export ARCHIVE_SUM ARCHIVE_IMAGE_ID
+  FAKE_SAVE_ARCHIVE="$WORK/staging/son-yorum-${SHA_A}.tar.gz"
+  export ARCHIVE_SUM ARCHIVE_IMAGE_ID FAKE_SAVE_ARCHIVE
 }
 
 entry_env() {
@@ -261,10 +267,101 @@ EOF
   grep -q '^load$' "$DOCKER_LOG" || grep -q '^load ' "$DOCKER_LOG"
   [[ "$(sed -n '1p' "$WORK/receipt")" == "son-yorum:sha-${SHA_A}" ]]
   [[ "$(sed -n '2p' "$WORK/receipt")" == "offline" ]]
-  [[ "$(tr -d '\n' <"$WORK/state/image-ids/${SHA_A}")" == "$ARCHIVE_IMAGE_ID" ]]
+  [[ "$(tr -d '\n' <"$WORK/state/config-digests/${SHA_A}")" == "$ARCHIVE_IMAGE_ID" ]]
   [[ ! -e "$WORK/rollback-receipt" ]]
   [[ "$(cat "$WORK/marker")" == "marker" ]]
   grep -q "Loaded son-yorum:sha-${SHA_A}" "$WORK/err"
+}
+
+test_entry_distinct_descriptor_and_config() {
+  new_work
+  install_entry_docker
+  write_archive amd64 oci descriptor-config
+  export EXPECTED_SHA="$SHA_A"
+  export FAKE_IMAGE_ID="$DESCRIPTOR_A"
+  run_entry "$SHA_A" "$ARCHIVE_SUM" "$ARCHIVE_IMAGE_ID" "$DESCRIPTOR_A"
+  [[ "$ARCHIVE_IMAGE_ID" != "$DESCRIPTOR_A" ]]
+  [[ "$(tr -d '\n' <"$WORK/state/config-digests/${SHA_A}")" == "$ARCHIVE_IMAGE_ID" ]]
+  grep -q '^load$' "$DOCKER_LOG" || grep -q '^load ' "$DOCKER_LOG"
+}
+
+test_entry_cross_store_descriptor_change() {
+  new_work
+  install_entry_docker
+  write_archive amd64 oci cross-store
+  export EXPECTED_SHA="$SHA_A"
+  export FAKE_IMAGE_ID="$DESCRIPTOR_B"
+  run_entry "$SHA_A" "$ARCHIVE_SUM" "$ARCHIVE_IMAGE_ID" "$DESCRIPTOR_A"
+  [[ "$ARCHIVE_IMAGE_ID" != "$DESCRIPTOR_A" && "$ARCHIVE_IMAGE_ID" != "$DESCRIPTOR_B" ]]
+  grep -q "save son-yorum:sha-${SHA_A}" "$DOCKER_LOG"
+  [[ "$(tr -d '\n' <"$WORK/state/config-digests/${SHA_A}")" == "$ARCHIVE_IMAGE_ID" ]]
+}
+
+test_entry_rejects_reported_id_bypass() {
+  new_work
+  install_entry_docker
+  write_archive amd64 oci expected
+  export EXPECTED_SHA="$SHA_A"
+  export FAKE_IMAGE_ID="$DESCRIPTOR_A"
+  local expected_config="$ARCHIVE_IMAGE_ID"
+  python3 "$ROOT/deploy/test/build-fixture-archive.py" \
+    --output "$WORK/wrong-save.tar.gz" \
+    --sha "$SHA_A" \
+    --layout oci \
+    --salt wrong-save >/dev/null
+  export FAKE_SAVE_ARCHIVE="$WORK/wrong-save.tar.gz"
+  run_fail "$ROOT/deploy/production-entry.sh" \
+    "$SHA_A" "$ARCHIVE_SUM" "$expected_config" "$DESCRIPTOR_A" >/dev/null
+  grep -q "Config digest does not match the loaded image" "$WORK/err"
+  assert_no_receipt
+
+  new_work
+  install_entry_docker
+  write_archive amd64 oci expected-existing
+  export EXPECTED_SHA="$SHA_A"
+  export FAKE_IMAGE_ID="$DESCRIPTOR_A"
+  export FAKE_PRELOAD_ID="$DESCRIPTOR_A"
+  expected_config="$ARCHIVE_IMAGE_ID"
+  python3 "$ROOT/deploy/test/build-fixture-archive.py" \
+    --output "$WORK/wrong-existing.tar.gz" \
+    --sha "$SHA_A" \
+    --layout oci \
+    --salt wrong-existing >/dev/null
+  export FAKE_SAVE_ARCHIVE="$WORK/wrong-existing.tar.gz"
+  run_fail "$ROOT/deploy/production-entry.sh" \
+    "$SHA_A" "$ARCHIVE_SUM" "$expected_config" "$DESCRIPTOR_A" >/dev/null
+  grep -q "local tag that already points at a different image" "$WORK/err"
+  [[ ! -f "$FAKE_DIR/loaded" ]]
+  assert_no_receipt
+}
+
+test_legacy_migration_requires_verified_link() {
+  new_work
+  install_entry_docker
+  write_archive amd64 oci legacy-unverified
+  export EXPECTED_SHA="$SHA_A"
+  export FAKE_IMAGE_ID="$DESCRIPTOR_A"
+  mkdir -p "$WORK/state/image-ids"
+  chmod 700 "$WORK/state/image-ids"
+  printf '%s\n' "$DESCRIPTOR_A" >"$WORK/state/image-ids/${SHA_A}"
+  chmod 600 "$WORK/state/image-ids/${SHA_A}"
+  run_fail "$ROOT/deploy/production-entry.sh" \
+    "$SHA_A" "$ARCHIVE_SUM" "$ARCHIVE_IMAGE_ID" "$DESCRIPTOR_A" >/dev/null
+  grep -q "existing image id" "$WORK/err"
+  [[ ! -f "$FAKE_DIR/loaded" ]]
+
+  new_work
+  install_entry_docker
+  write_archive amd64 oci legacy-verified
+  export EXPECTED_SHA="$SHA_A"
+  export FAKE_IMAGE_ID="$DESCRIPTOR_A"
+  export FAKE_PRELOAD_ID="$DESCRIPTOR_A"
+  mkdir -p "$WORK/state/image-ids"
+  chmod 700 "$WORK/state/image-ids"
+  printf '%s\n' "$DESCRIPTOR_A" >"$WORK/state/image-ids/${SHA_A}"
+  chmod 600 "$WORK/state/image-ids/${SHA_A}"
+  run_entry "$SHA_A" "$ARCHIVE_SUM" "$ARCHIVE_IMAGE_ID" "$DESCRIPTOR_B"
+  [[ "$(tr -d '\n' <"$WORK/state/config-digests/${SHA_A}")" == "$ARCHIVE_IMAGE_ID" ]]
 }
 
 test_missing_archive() {
@@ -291,7 +388,7 @@ test_invalid_sha() {
   new_work
   run_fail "$ROOT/deploy/production-entry.sh" "ABCDEF" "$SUM_OTHER" "$IMAGE_A" >/dev/null
   grep -q "40 lowercase hex" "$WORK/err"
-  run_fail "$ROOT/deploy/production-entry.sh" "$SHA_A" "$SUM_OTHER" "$IMAGE_A" "extra" >/dev/null
+  run_fail "$ROOT/deploy/production-entry.sh" "$SHA_A" "$SUM_OTHER" "$IMAGE_A" "$IMAGE_A" "extra" >/dev/null
   grep -q "Usage:" "$WORK/err"
 }
 
@@ -302,7 +399,7 @@ test_image_id_mismatch() {
   export EXPECTED_SHA="$SHA_A"
   export FAKE_IMAGE_ID="$IMAGE_B"
   run_fail "$ROOT/deploy/production-entry.sh" "$SHA_A" "$ARCHIVE_SUM" "$IMAGE_A" >/dev/null
-  grep -q "Image id does not match" "$WORK/err"
+  grep -q "Config digest does not match" "$WORK/err"
   if [[ -f "$FAKE_DIR/loaded" ]]; then
     die "docker load ran before the archive image id matched"
   fi
@@ -447,7 +544,7 @@ case "${1:-}" in
     : >"${FAKE_DIR:?}/pushed"
     ;;
   save)
-    printf 'saved-image'
+    gzip -dc "${FAKE_SAVE_ARCHIVE:?}"
     ;;
   *)
     echo "unexpected docker $*" >&2
@@ -484,7 +581,7 @@ if [[ "$url" == *"/token?"* ]]; then
 fi
 if [[ -f "${FAKE_DIR}/pushed" || "${FAKE_REMOTE:-missing}" == "same" ]]; then
   code="200 OK"
-  digest="${FAKE_IMAGE_ID:?}"
+  digest="${FAKE_CONFIG_DIGEST:?}"
   manifest="${FAKE_MANIFEST:?}"
 elif [[ "${FAKE_REMOTE:-missing}" == "conflict" ]]; then
   code="200 OK"
@@ -543,13 +640,21 @@ EOF
   export PATH="$WORK/bin:/usr/bin:/bin"
   export CURL_LOG="$WORK/curl.log"
   : >"$CURL_LOG"
-  export FAKE_IMAGE_ID="$IMAGE_A"
+  export FAKE_IMAGE_ID="$DESCRIPTOR_A"
   export FAKE_OTHER_ID="$IMAGE_B"
   export FAKE_MANIFEST="$MANIFEST_A"
   export FAKE_REMOTE=missing
   export FAKE_MANIFEST_KIND=docker
   export FAKE_DIGEST_HEADER=Docker-Content-Digest
   unset FAKE_OMIT_MANIFEST_DIGEST FAKE_TOKEN_MODE || true
+  export FAKE_SAVE_ARCHIVE="$WORK/publish-save.tar.gz"
+  PUBLISH_CONFIG_DIGEST="$(python3 "$ROOT/deploy/test/build-fixture-archive.py" \
+    --output "$FAKE_SAVE_ARCHIVE" \
+    --sha "$SHA_A" \
+    --layout oci \
+    --salt publish)"
+  export PUBLISH_CONFIG_DIGEST FAKE_SAVE_ARCHIVE
+  export FAKE_CONFIG_DIGEST="$PUBLISH_CONFIG_DIGEST"
 }
 
 publish_env() {
@@ -557,6 +662,7 @@ publish_env() {
   export RELEASE_SHA="$SHA_A"
   export GHCR_USER="builder"
   export GHCR_TOKEN="super-secret-token"
+  export BUILDX_CONFIG_DIGEST="$PUBLISH_CONFIG_DIGEST"
   export REMOTE_TAG="ghcr.io/sevilayerkan/son-yorum:sha-${SHA_A}"
   unset TAG_FILE ARCHIVE_DIR DIGEST_OUT || true
 }
@@ -568,15 +674,17 @@ test_publish_missing_tag() {
   export FAKE_REMOTE=missing
   "$ROOT/deploy/ci/push-immutable-tag.sh" >"$WORK/out" 2>"$WORK/err"
   [[ -f "$FAKE_DIR/pushed" ]]
-  grep -q "image_id=${IMAGE_A}" "$WORK/out"
-  grep -q "ghcr_digest=${MANIFEST_A}" "$WORK/out"
+  grep -q "local_image_id=${DESCRIPTOR_A}" "$WORK/out"
+  grep -q "config_digest=${PUBLISH_CONFIG_DIGEST}" "$WORK/out"
+  grep -q "registry_manifest_digest=${MANIFEST_A}" "$WORK/out"
   [[ -f "$ARCHIVE_DIR/son-yorum-${SHA_A}.tar.gz" ]]
   [[ -f "$ARCHIVE_DIR/release-meta.json" ]]
   if grep -q "super-secret-token" "$WORK/out" "$ARCHIVE_DIR/release-meta.json" "$CURL_LOG"; then
     die "registry token appeared in output"
   fi
-  grep -q "\"release\":\"${SHA_A}\"" "$ARCHIVE_DIR/release-meta.json"
-  grep -q "\"image_id\":\"${IMAGE_A}\"" "$ARCHIVE_DIR/release-meta.json"
+  jq -e --arg value "$SHA_A" '.release == $value and .schema_version == 2' "$ARCHIVE_DIR/release-meta.json" >/dev/null
+  jq -e --arg value "$DESCRIPTOR_A" '.local_image_id == $value' "$ARCHIVE_DIR/release-meta.json" >/dev/null
+  jq -e --arg value "$PUBLISH_CONFIG_DIGEST" '.config_digest == $value' "$ARCHIVE_DIR/release-meta.json" >/dev/null
   (
     cd "$ARCHIVE_DIR"
     sha256sum -c "son-yorum-${SHA_A}.tar.gz.sha256" >/dev/null
@@ -591,7 +699,7 @@ test_publish_same_image_skips_push() {
   if [[ -f "$FAKE_DIR/pushed" ]]; then
     die "an identical SHA tag was pushed again"
   fi
-  grep -q "ghcr_digest=${MANIFEST_A}" "$WORK/out"
+  grep -q "registry_manifest_digest=${MANIFEST_A}" "$WORK/out"
 }
 
 test_publish_multiline_docker_and_oci_manifests() {
@@ -600,7 +708,7 @@ test_publish_multiline_docker_and_oci_manifests() {
   export FAKE_REMOTE=same
   export FAKE_DIGEST_HEADER=dOcKeR-CoNtEnT-DiGeSt
   "$ROOT/deploy/ci/push-immutable-tag.sh" >"$WORK/out" 2>"$WORK/err"
-  grep -q "ghcr_digest=${MANIFEST_A}" "$WORK/out"
+  grep -q "registry_manifest_digest=${MANIFEST_A}" "$WORK/out"
   [[ ! -f "$FAKE_DIR/pushed" ]]
 
   install_registry_fakes
@@ -609,7 +717,7 @@ test_publish_multiline_docker_and_oci_manifests() {
   export FAKE_MANIFEST_KIND=oci
   export FAKE_DIGEST_HEADER=docker-content-digest
   "$ROOT/deploy/ci/push-immutable-tag.sh" >"$WORK/out" 2>"$WORK/err"
-  grep -q "ghcr_digest=${MANIFEST_A}" "$WORK/out"
+  grep -q "registry_manifest_digest=${MANIFEST_A}" "$WORK/out"
   [[ ! -f "$FAKE_DIR/pushed" ]]
 }
 
@@ -619,9 +727,44 @@ test_publish_conflict_does_not_push() {
   export FAKE_REMOTE=conflict
   run_fail "$ROOT/deploy/ci/push-immutable-tag.sh" >/dev/null
   grep -q "Refusing to replace" "$WORK/err"
+  grep -q "local_config=${PUBLISH_CONFIG_DIGEST}" "$WORK/err"
+  grep -q "local_docker_id=${DESCRIPTOR_A}" "$WORK/err"
+  if grep -q "super-secret-token" "$WORK/err"; then
+    die "registry credential appeared in identity diagnostics"
+  fi
   if [[ -f "$FAKE_DIR/pushed" ]]; then
     die "a conflicting SHA tag was pushed"
   fi
+}
+
+test_publish_rejects_build_metadata_mismatch() {
+  install_registry_fakes
+  publish_env
+  export ARCHIVE_DIR="$WORK/export"
+  export BUILDX_CONFIG_DIGEST="$IMAGE_B"
+  run_fail "$ROOT/deploy/ci/push-immutable-tag.sh" >/dev/null
+  grep -q "Config digest does not match" "$WORK/err"
+  [[ ! -f "$FAKE_DIR/pushed" ]]
+}
+
+test_publish_verifies_config_without_archive_dir() {
+  install_registry_fakes
+  publish_env
+  export BUILDX_CONFIG_DIGEST="$IMAGE_B"
+  run_fail "$ROOT/deploy/ci/push-immutable-tag.sh" >/dev/null
+  grep -q "Config digest does not match" "$WORK/err"
+  [[ ! -f "$FAKE_DIR/pushed" ]]
+  [[ ! -s "$CURL_LOG" ]]
+}
+
+test_publish_callers_forward_config_digest() {
+  for workflow in production.yml release-image.yml; do
+    grep -q 'id: build' "$ROOT/.github/workflows/$workflow"
+    grep -q "BUILDX_CONFIG_DIGEST:.*containerimage.config.digest" "$ROOT/.github/workflows/$workflow"
+  done
+  local caller_count=""
+  caller_count="$(grep -R -E -l 'bash[[:space:]]+deploy/ci/push-immutable-tag.sh' "$ROOT/.github/workflows" | wc -l | tr -d ' ')"
+  [[ "$caller_count" == "2" ]]
 }
 
 test_publish_rejects_latest() {
@@ -837,7 +980,7 @@ write_remote_artifact() {
   )
   local sum=""
   sum="$(awk '{ print $1 }' "$dir/son-yorum-${SHA_A}.tar.gz.sha256")"
-  printf '%s\n' "{\"release\":\"${SHA_A}\",\"image_id\":\"${IMAGE_A}\",\"archive_sha256\":\"${sum}\",\"architecture\":\"amd64\"}" \
+  printf '%s\n' "{\"schema_version\":2,\"release\":\"${SHA_A}\",\"local_image_id\":\"${DESCRIPTOR_A}\",\"config_digest\":\"${IMAGE_A}\",\"registry_manifest_digest\":\"${MANIFEST_A}\",\"archive_sha256\":\"${sum}\",\"architecture\":\"amd64\"}" \
     >"$dir/release-meta.json"
 }
 
@@ -880,6 +1023,7 @@ test_remote_success_and_failures() {
   "$ROOT/deploy/ci/remote-deploy.sh" >"$WORK/out" 2>"$WORK/err"
   grep -q "personal-host-01:/opt/staging/son-yorum/" "$GCLOUD_LOG"
   grep -q "sudo -- /usr/local/sbin/son-yorum-deploy ${SHA_A} " "$GCLOUD_LOG"
+  grep -q "${IMAGE_A} ${DESCRIPTOR_A}" "$GCLOUD_LOG"
   grep -q "ConnectTimeout=20" "$GCLOUD_LOG"
   if grep -q "son-yorum-rollback" "$GCLOUD_LOG" "$ROOT/deploy/ci/remote-deploy.sh"; then
     die "the runner can still invoke rollback"
@@ -978,7 +1122,7 @@ test_archive_rejections_and_real_layouts() {
   reject_one traversal "unsafe archive entry"
   reject_one symlink "unsafe archive entry"
   reject_one hardlink "unsafe archive entry"
-  reject_one bad-digest "Image id does not match"
+  reject_one bad-digest "Config digest does not match"
   reject_one remote-layer "remote layer"
   reject_one absolute "unsafe archive entry"
   reject_one parent "parent image"
@@ -1017,6 +1161,37 @@ test_archive_rejections_and_real_layouts() {
     --image-id "$ARCHIVE_IMAGE_ID" \
     --max-compressed 1073741824 \
     --max-uncompressed 4294967296
+  write_archive amd64 oci-nested docker29 none
+  python3 "$ROOT/deploy/validate-image-archive.py" \
+    --archive "$WORK/staging/son-yorum-${SHA_A}.tar.gz" \
+    --sha "$SHA_A" \
+    --config-digest "$ARCHIVE_IMAGE_ID" \
+    --max-compressed 1073741824 \
+    --max-uncompressed 4294967296
+  reject_oci() {
+    mutate="$1"
+    needle="$2"
+    write_archive amd64 oci-nested "mut-${mutate}" "$mutate"
+    if python3 "$ROOT/deploy/validate-image-archive.py" \
+      --archive "$WORK/staging/son-yorum-${SHA_A}.tar.gz" \
+      --sha "$SHA_A" \
+      --config-digest "$ARCHIVE_IMAGE_ID" \
+      --max-compressed 1073741824 \
+      --max-uncompressed 4294967296 >"$WORK/out" 2>"$WORK/err"; then
+      die "accepted OCI mutation ${mutate}"
+    fi
+    grep -q "$needle" "$WORK/err"
+  }
+  reject_oci nested-depth "malformed image manifest"
+  reject_oci attestation-reference "not linked to the runnable image"
+  reject_oci attestation-platform "malformed image manifest"
+  reject_oci attestation-config-digest "malformed image manifest"
+  reject_oci attestation-config-size "malformed image manifest"
+  reject_oci attestation-layer-digest "malformed image manifest"
+  reject_oci attestation-layer-size "malformed image manifest"
+  reject_oci oci-layer-digest "inconsistent layer descriptors"
+  reject_oci oci-layer-size "malformed image manifest"
+  reject_oci sidecar-digest "unreferenced or inconsistent OCI blobs"
   write_archive
   if python3 "$ROOT/deploy/validate-image-archive.py" \
     --archive "$WORK/staging/son-yorum-${SHA_A}.tar.gz" \
@@ -1238,7 +1413,7 @@ test_identity_conflict_and_retry() {
   cat >"$WORK/deploy.sh" <<EOF
 #!/usr/bin/env bash
 set -euo pipefail
-if [[ ! -s "$WORK/state/image-ids/${SHA_A}" ]]; then
+if [[ ! -s "$WORK/state/config-digests/${SHA_A}" ]]; then
   echo "image identity was not persisted before production mutation" >&2
   exit 1
 fi
@@ -1249,7 +1424,7 @@ EOF
   export EXPECTED_SHA="$SHA_A"
   export FAKE_IMAGE_ID="$first"
   run_fail "$ROOT/deploy/production-entry.sh" "$SHA_A" "$ARCHIVE_SUM" "$first" >/dev/null
-  [[ "$(tr -d '\n' <"$WORK/state/image-ids/${SHA_A}")" == "$first" ]]
+  [[ "$(tr -d '\n' <"$WORK/state/config-digests/${SHA_A}")" == "$first" ]]
   [[ ! -e "$WORK/rollback-receipt" ]]
   rm -f "$FAKE_DIR/loaded"
   : >"$DOCKER_LOG"
@@ -1258,13 +1433,13 @@ EOF
   export FAKE_IMAGE_ID="$ARCHIVE_IMAGE_ID"
   run_fail "$ROOT/deploy/production-entry.sh" "$SHA_A" "$ARCHIVE_SUM" "$ARCHIVE_IMAGE_ID" >/dev/null
   grep -q "existing image id" "$WORK/err"
-  [[ "$(tr -d '\n' <"$WORK/state/image-ids/${SHA_A}")" == "$first" ]]
+  [[ "$(tr -d '\n' <"$WORK/state/config-digests/${SHA_A}")" == "$first" ]]
   [[ ! -f "$FAKE_DIR/loaded" ]]
   install_entry_docker
   write_archive amd64 legacy salt-one
   [[ "$ARCHIVE_IMAGE_ID" == "$first" ]]
   run_entry "$SHA_A" "$ARCHIVE_SUM" "$ARCHIVE_IMAGE_ID"
-  [[ "$(tr -d '\n' <"$WORK/state/image-ids/${SHA_A}")" == "$first" ]]
+  [[ "$(tr -d '\n' <"$WORK/state/config-digests/${SHA_A}")" == "$first" ]]
 }
 
 test_identity_symlink_and_local_tag() {
@@ -1320,7 +1495,7 @@ test_recovery_holds_the_deployment_lock() {
   run_fail "$ROOT/deploy/production-entry.sh" "$SHA_A" "$ARCHIVE_SUM" "$ARCHIVE_IMAGE_ID" >/dev/null
   grep -q "DEPLOYMENT_FAILED_RECOVERY_OK" "$WORK/err"
   [[ "$(cat "$WORK/rollback-receipt")" == "rollback" ]]
-  [[ -s "$WORK/state/image-ids/${SHA_A}" ]]
+  [[ -s "$WORK/state/config-digests/${SHA_A}" ]]
   cat >"$WORK/rollback.sh" <<'EOF'
 #!/usr/bin/env bash
 exit 1
@@ -1373,6 +1548,11 @@ test_staging_cleanup_and_retention() {
   grep -q 'retention-days: 3' "$ROOT/.github/workflows/production.yml"
   grep -q 'retention-days: 1' "$ROOT/.github/workflows/export-image.yml"
   grep -q '/usr/local/sbin/son-yorum-deploy' "$ROOT/deploy/son-yorum-deploy.sudoers.example"
+  grep -q '^DEPLOY_USER ALL=(root) NOPASSWD: /usr/local/sbin/son-yorum-deploy$' \
+    "$ROOT/deploy/son-yorum-deploy.sudoers.example"
+  if grep -q '/usr/local/sbin/son-yorum-deploy ""' "$ROOT/deploy/son-yorum-deploy.sudoers.example"; then
+    die "sudoers restricts the entrypoint to zero arguments"
+  fi
   if grep -E '^[[:space:]]*[^#].*son-yorum-rollback' "$ROOT/deploy/son-yorum-deploy.sudoers.example"; then
     die "the CI sudoers example still authorizes rollback"
   fi
@@ -1438,6 +1618,20 @@ test_remote_corrupt_artifact() {
   [[ ! -s "$GCLOUD_LOG" ]]
 }
 
+test_remote_legacy_metadata() {
+  new_work
+  install_gcloud
+  install_smoke_curl
+  write_remote_artifact
+  export PATH="$WORK/bin:/usr/bin:/bin"
+  jq '{release, image_id: .config_digest, archive_sha256, architecture}' \
+    "$WORK/artifact/release-meta.json" >"$WORK/artifact/release-meta.legacy.json"
+  mv "$WORK/artifact/release-meta.legacy.json" "$WORK/artifact/release-meta.json"
+  remote_env
+  "$ROOT/deploy/ci/remote-deploy.sh" >"$WORK/out" 2>"$WORK/err"
+  grep -q "${IMAGE_A} ${IMAGE_A}" "$GCLOUD_LOG"
+}
+
 for required_cmd in flock jq python3 sha256sum timeout gzip; do
   if ! command -v "$required_cmd" >/dev/null 2>&1; then
     echo "${required_cmd} is required" >&2
@@ -1446,6 +1640,10 @@ for required_cmd in flock jq python3 sha256sum timeout gzip; do
 done
 
 run_test "entrypoint success" test_entry_success
+run_test "entrypoint distinct descriptor and config" test_entry_distinct_descriptor_and_config
+run_test "entrypoint cross-store descriptor change" test_entry_cross_store_descriptor_change
+run_test "entrypoint rejects caller-reported id bypass" test_entry_rejects_reported_id_bypass
+run_test "legacy migration requires verified linkage" test_legacy_migration_requires_verified_link
 run_test "missing archive" test_missing_archive
 run_test "corrupt checksum" test_corrupt_checksum
 run_test "invalid commit sha" test_invalid_sha
@@ -1462,6 +1660,9 @@ run_test "publish missing tag" test_publish_missing_tag
 run_test "publish identical tag" test_publish_same_image_skips_push
 run_test "publish multiline Docker and OCI manifests" test_publish_multiline_docker_and_oci_manifests
 run_test "publish conflicting tag" test_publish_conflict_does_not_push
+run_test "publish rejects Buildx metadata mismatch" test_publish_rejects_build_metadata_mismatch
+run_test "publish verifies config without archive directory" test_publish_verifies_config_without_archive_dir
+run_test "publish callers forward config digest" test_publish_callers_forward_config_digest
 run_test "publish rejects latest" test_publish_rejects_latest
 run_test "publish rejects bad registry responses" test_publish_rejects_bad_registry_responses
 run_test "smoke ok and unrelated site" test_smoke_ok_and_unrelated
@@ -1470,6 +1671,7 @@ run_test "smoke confirmed local failure" test_smoke_confirmed_local_failure
 run_test "remote deploy stays closed" test_remote_refuses_without_authorization
 run_test "remote deploy success and smoke classes" test_remote_success_and_failures
 run_test "remote corrupt artifact" test_remote_corrupt_artifact
+run_test "remote legacy metadata" test_remote_legacy_metadata
 run_test "socket probe is one argument" test_socket_url_is_one_remote_argument
 run_test "archive rejection and layouts" test_archive_rejections_and_real_layouts
 run_test "intake fifo does not block" test_intake_fifo_does_not_block

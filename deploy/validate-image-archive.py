@@ -22,7 +22,7 @@ import zlib
 
 HEX64 = re.compile(r"^[0-9a-f]{64}$")
 SHA40 = re.compile(r"^[0-9a-f]{40}$")
-IMAGE_ID = re.compile(r"^sha256:[0-9a-f]{64}$")
+DIGEST = re.compile(r"^sha256:[0-9a-f]{64}$")
 LEGACY_LAYER = re.compile(r"^[0-9a-f]{64}/layer\.tar$")
 BLOB = re.compile(r"^blobs/sha256/[0-9a-f]{64}$")
 CONFIG_FILE = re.compile(r"^[0-9a-f]{64}\.json$")
@@ -304,10 +304,34 @@ def annotation_allowed(value: str, sha: str) -> bool:
     return True
 
 
-def validate_config(config_bytes: bytes, image_id: str, layers: list[str], files: dict[str, dict]) -> None:
+def validate_annotations(item: dict, sha: str) -> dict[str, str]:
+    annotations = item.get("annotations", {})
+    annotation_map = require_object(annotations, "image index") if annotations else {}
+    allowed_names = {"io.containerd.image.name", "org.opencontainers.image.ref.name"}
+    allowed_reference = {"vnd.docker.reference.digest", "vnd.docker.reference.type"}
+    for key, value in annotation_map.items():
+        if not isinstance(key, str) or not isinstance(value, str):
+            fail("Refusing an unexpected image reference in the archive index.")
+        if key in allowed_names:
+            if not annotation_allowed(value, sha):
+                fail("Refusing an unexpected image reference in the archive index.")
+        elif key == "vnd.docker.reference.digest":
+            if DIGEST.fullmatch(value) is None:
+                fail("Refusing an unexpected image reference in the archive index.")
+        elif key == "vnd.docker.reference.type":
+            if value != "attestation-manifest":
+                fail("Refusing an unexpected image reference in the archive index.")
+        elif key in allowed_reference:
+            fail("Refusing an unexpected image reference in the archive index.")
+        else:
+            fail("Refusing an unexpected image reference in the archive index.")
+    return annotation_map
+
+
+def validate_config(config_bytes: bytes, config_digest: str, layers: list[str], files: dict[str, dict]) -> None:
     digest = hashlib.sha256(config_bytes).hexdigest()
-    if f"sha256:{digest}" != image_id:
-        fail("Image id does not match the archive configuration.")
+    if f"sha256:{digest}" != config_digest:
+        fail("Config digest does not match the archive configuration.")
     config = require_object(load_json(config_bytes, "image configuration"), "image configuration")
     if config.get("architecture") != "amd64" or config.get("os") != "linux":
         fail("Refusing an image that is not linux/amd64.")
@@ -355,43 +379,176 @@ def validate_repositories(data: bytes, sha: str, known_ids: set[str]) -> None:
         fail("Refusing a malformed repositories file.")
 
 
-def validate_index(data: bytes, sha: str, image_id: str, files: dict[str, dict]) -> None:
-    index = require_object(load_json(data, "image index"), "image index")
-    if index.get("schemaVersion") != 2:
-        fail("Refusing a malformed image manifest.")
-    manifests = index.get("manifests")
-    if not isinstance(manifests, list) or len(manifests) != 1:
-        fail("Refusing an archive that does not contain exactly one image.")
-    item = require_object(manifests[0], "image index")
+def validate_legacy_blob_sidecars(names: set[str], files: dict[str, dict]) -> None:
+    allowed_keys = {
+        "id",
+        "parent",
+        "comment",
+        "created",
+        "container_config",
+        "config",
+        "architecture",
+        "os",
+    }
+    seen_ids: set[str] = set()
+    for name in names:
+        if name != f"blobs/sha256/{files[name]['sha256']}":
+            fail("Refusing unreferenced or inconsistent OCI blobs.")
+        data = files[name]["data"]
+        if data is None:
+            fail("Refusing unreferenced or inconsistent OCI blobs.")
+        sidecar = require_object(load_json(data, "legacy layer metadata"), "legacy layer metadata")
+        if not set(sidecar).issubset(allowed_keys):
+            fail("Refusing unreferenced or inconsistent OCI blobs.")
+        layer_id = sidecar.get("id")
+        if not isinstance(layer_id, str) or HEX64.fullmatch(layer_id) is None:
+            fail("Refusing unreferenced or inconsistent OCI blobs.")
+        if layer_id in seen_ids or sidecar.get("architecture") != "amd64" or sidecar.get("os") != "linux":
+            fail("Refusing unreferenced or inconsistent OCI blobs.")
+        seen_ids.add(layer_id)
+        for config_key in ("container_config", "config"):
+            require_object(sidecar.get(config_key), "legacy layer metadata")
+        parent = sidecar.get("parent")
+        if parent is not None and (
+            not isinstance(parent, str) or HEX64.fullmatch(parent) is None
+        ):
+            fail("Refusing unreferenced or inconsistent OCI blobs.")
+
+
+def descriptor_blob(
+    item: dict, files: dict[str, dict], referenced_blobs: set[str]
+) -> tuple[dict, bytes]:
     digest = item.get("digest")
-    if not isinstance(digest, str) or not re.fullmatch(r"sha256:[0-9a-f]{64}", digest):
+    size = item.get("size")
+    if not isinstance(digest, str) or DIGEST.fullmatch(digest) is None or type(size) is not int or size < 0:
         fail("Refusing a malformed image manifest.")
     blob_name = f"blobs/sha256/{digest.split(':', 1)[1]}"
     blob = files.get(blob_name)
-    if blob is None or blob["data"] is None:
+    if blob is None or blob["data"] is None or blob["size"] != size or f"sha256:{blob['sha256']}" != digest:
         fail("Refusing a malformed image manifest.")
-    annotations = item.get("annotations", {})
-    if annotations:
-        annotation_map = require_object(annotations, "image index")
-        for value in annotation_map.values():
-            if not isinstance(value, str) or not annotation_allowed(value, sha):
+    referenced_blobs.add(blob_name)
+    return blob, blob["data"]
+
+
+def validate_index(
+    data: bytes,
+    sha: str,
+    config_digest: str,
+    manifest_layers: list[str],
+    files: dict[str, dict],
+) -> set[str]:
+    runnable: list[str] = []
+    runnable_descriptors: set[str] = set()
+    attestations: list[str] = []
+    visited: set[str] = set()
+    referenced_blobs: set[str] = set()
+
+    def validate_attestation(manifest_data: bytes, reference_digest: str) -> None:
+        manifest = require_object(load_json(manifest_data, "attestation manifest"), "attestation manifest")
+        if (
+            manifest.get("schemaVersion") != 2
+            or manifest.get("mediaType") != "application/vnd.oci.image.manifest.v1+json"
+        ):
+            fail("Refusing a malformed attestation manifest.")
+        config = require_object(manifest.get("config"), "attestation manifest")
+        if config.get("mediaType") != "application/vnd.oci.empty.v1+json":
+            fail("Refusing a malformed attestation manifest.")
+        descriptor_blob(config, files, referenced_blobs)
+        layers = manifest.get("layers")
+        if not isinstance(layers, list) or not layers:
+            fail("Refusing a malformed attestation manifest.")
+        for raw_layer in layers:
+            layer = require_object(raw_layer, "attestation manifest")
+            if layer.get("mediaType") != "application/vnd.in-toto+json":
+                fail("Refusing a malformed attestation manifest.")
+            descriptor_blob(layer, files, referenced_blobs)
+        attestations.append(reference_digest)
+
+    def walk_index(index_data: bytes, depth: int) -> None:
+        if depth > 3:
+            fail("Refusing a malformed image manifest.")
+        index = require_object(load_json(index_data, "image index"), "image index")
+        if index.get("schemaVersion") != 2 or index.get("mediaType") != "application/vnd.oci.image.index.v1+json":
+            fail("Refusing a malformed image manifest.")
+        manifests = index.get("manifests")
+        if not isinstance(manifests, list) or not manifests:
+            fail("Refusing an archive that does not contain exactly one image.")
+        for raw_item in manifests:
+            item = require_object(raw_item, "image index")
+            annotation_map = validate_annotations(item, sha)
+            digest = item.get("digest")
+            if not isinstance(digest, str) or digest in visited:
+                fail("Refusing a malformed image manifest.")
+            visited.add(digest)
+            _, blob_data = descriptor_blob(item, files, referenced_blobs)
+            media_type = item.get("mediaType")
+            if media_type == "application/vnd.oci.image.index.v1+json":
+                if "vnd.docker.reference.type" in annotation_map or item.get("platform") not in (None, {}):
+                    fail("Refusing a malformed image manifest.")
+                walk_index(blob_data, depth + 1)
+                continue
+            if media_type != "application/vnd.oci.image.manifest.v1+json":
+                fail("Refusing a malformed image manifest.")
+            platform = item.get("platform", {})
+            platform_map = require_object(platform, "image index") if platform else {}
+            reference_type = annotation_map.get("vnd.docker.reference.type")
+            if reference_type == "attestation-manifest":
+                if platform_map != {"architecture": "unknown", "os": "unknown"}:
+                    fail("Refusing a malformed image manifest.")
+                reference_digest = annotation_map.get("vnd.docker.reference.digest")
+                if reference_digest is None:
+                    fail("Refusing a malformed attestation manifest.")
+                validate_attestation(blob_data, reference_digest)
+                continue
+            if "vnd.docker.reference.digest" in annotation_map:
                 fail("Refusing an unexpected image reference in the archive index.")
-    oci = require_object(load_json(blob["data"], "image manifest"), "image manifest")
-    config = require_object(oci.get("config"), "image manifest")
-    if config.get("digest") != image_id:
-        fail("Refusing an archive with an inconsistent image configuration digest.")
-    config_size = config.get("size")
-    config_path_legacy = f"{image_id.split(':', 1)[1]}.json"
-    config_path_blob = f"blobs/sha256/{image_id.split(':', 1)[1]}"
-    config_file = files.get(config_path_blob) or files.get(config_path_legacy)
-    if config_file is None or not isinstance(config_size, int) or config_file["size"] != config_size:
-        fail("Refusing an archive with an inconsistent image configuration digest.")
+            # docker save may omit the runnable descriptor platform. The
+            # config blob below remains authoritative and must be linux/amd64.
+            if platform_map not in ({}, {"architecture": "amd64", "os": "linux"}):
+                fail("Refusing an image that is not linux/amd64.")
+            manifest = require_object(load_json(blob_data, "image manifest"), "image manifest")
+            if manifest.get("schemaVersion") != 2 or manifest.get("mediaType") != media_type:
+                fail("Refusing a malformed image manifest.")
+            config = require_object(manifest.get("config"), "image manifest")
+            digest_value = config.get("digest")
+            config_size = config.get("size")
+            if digest_value != config_digest or type(config_size) is not int:
+                fail("Refusing an archive with an inconsistent image configuration digest.")
+            config_path_legacy = f"{config_digest.split(':', 1)[1]}.json"
+            config_path_blob = f"blobs/sha256/{config_digest.split(':', 1)[1]}"
+            config_file = files.get(config_path_blob) or files.get(config_path_legacy)
+            if config_file is None or config_file["size"] != config_size:
+                fail("Refusing an archive with an inconsistent image configuration digest.")
+            descriptor_blob(config, files, referenced_blobs)
+            oci_layers = manifest.get("layers")
+            if not isinstance(oci_layers, list) or len(oci_layers) != len(manifest_layers):
+                fail("Refusing an archive with inconsistent layer descriptors.")
+            for raw_layer, manifest_layer in zip(oci_layers, manifest_layers, strict=True):
+                layer = require_object(raw_layer, "image manifest")
+                if layer.get("mediaType") not in (
+                    "application/vnd.oci.image.layer.v1.tar",
+                    "application/vnd.oci.image.layer.v1.tar+gzip",
+                ):
+                    fail("Refusing an archive with inconsistent layer descriptors.")
+                layer_digest = layer.get("digest")
+                if not isinstance(layer_digest, str) or manifest_layer != f"blobs/sha256/{layer_digest.split(':', 1)[-1]}":
+                    fail("Refusing an archive with inconsistent layer descriptors.")
+                descriptor_blob(layer, files, referenced_blobs)
+            runnable.append(digest_value)
+            runnable_descriptors.add(digest)
+
+    walk_index(data, 0)
+    if runnable != [config_digest]:
+        fail("Refusing an archive that does not contain exactly one image.")
+    if any(reference not in runnable_descriptors for reference in attestations):
+        fail("Refusing an attestation that is not linked to the runnable image.")
+    return referenced_blobs
 
 
 def validate_members(
     archive: str,
     sha: str,
-    image_id: str,
+    config_digest: str,
     max_compressed: int,
     max_uncompressed: int,
     max_retained: int,
@@ -508,10 +665,10 @@ def validate_members(
     config_file = files.get(config_path)
     if config_file is None or config_file["data"] is None:
         fail("Refusing a malformed image manifest.")
-    expected_name = image_id.split(":", 1)[1]
+    expected_name = config_digest.split(":", 1)[1]
     if config_path not in (f"{expected_name}.json", f"blobs/sha256/{expected_name}"):
         fail("Refusing an archive with an inconsistent image configuration digest.")
-    validate_config(config_file["data"], image_id, normalized_layers, files)
+    validate_config(config_file["data"], config_digest, normalized_layers, files)
 
     known_ids = {expected_name}
     for layer_path in normalized_layers:
@@ -558,11 +715,18 @@ def validate_members(
         layout = require_object(load_json(layout_file["data"], "image manifest"), "image manifest")
         if layout != {"imageLayoutVersion": "1.0.0"}:
             fail("Refusing a malformed image manifest.")
+    referenced_blobs = {path for path in (config_path, *normalized_layers) if path.startswith("blobs/")}
     if "index.json" in files:
         index_file = files["index.json"]
         if index_file["data"] is None:
             fail("Refusing a malformed image manifest.")
-        validate_index(index_file["data"], sha, image_id, files)
+        referenced_blobs.update(validate_index(index_file["data"], sha, config_digest, normalized_layers, files))
+    if uses_blobs:
+        actual_blobs = {name for name in files if BLOB.fullmatch(name)}
+        missing_blobs = referenced_blobs - actual_blobs
+        if missing_blobs:
+            fail("Refusing unreferenced or inconsistent OCI blobs.")
+        validate_legacy_blob_sidecars(actual_blobs - referenced_blobs, files)
     for layer_path in normalized_layers:
         if not layer_path.endswith("/layer.tar"):
             continue
@@ -581,7 +745,9 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Validate a Son Yorum docker save archive.")
     parser.add_argument("--archive", required=True)
     parser.add_argument("--sha", required=True)
-    parser.add_argument("--image-id", required=True)
+    identity = parser.add_mutually_exclusive_group(required=True)
+    identity.add_argument("--config-digest")
+    identity.add_argument("--image-id", dest="legacy_image_id")
     parser.add_argument("--max-compressed", required=True, type=int)
     parser.add_argument("--max-uncompressed", required=True, type=int)
     parser.add_argument(
@@ -598,14 +764,15 @@ def main(argv: list[str]) -> int:
     if SHA40.fullmatch(args.sha) is None:
         print("Refusing a commit SHA that is not 40 lowercase hex characters.", file=sys.stderr)
         return 1
-    if IMAGE_ID.fullmatch(args.image_id) is None:
-        print("Refusing an image id that is not sha256 and 64 lowercase hex characters.", file=sys.stderr)
+    config_digest = args.config_digest or args.legacy_image_id
+    if DIGEST.fullmatch(config_digest) is None:
+        print("Refusing a config digest that is not sha256 and 64 lowercase hex characters.", file=sys.stderr)
         return 1
     try:
         validate_members(
             args.archive,
             args.sha,
-            args.image_id,
+            config_digest,
             args.max_compressed,
             args.max_uncompressed,
             args.max_retained_metadata,
