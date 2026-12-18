@@ -1211,6 +1211,24 @@ test_archive_rejections_and_real_layouts() {
     --max-compressed 1073741824 \
     --max-uncompressed 4294967296)"
   [[ "$derived_config" == "$ARCHIVE_IMAGE_ID" ]]
+  write_archive amd64 oci docker29-dual-tag docker29-config-annotation
+  derived_config="$(python3 "$ROOT/deploy/validate-image-archive.py" \
+    --archive "$WORK/staging/son-yorum-${SHA_A}.tar.gz" \
+    --sha "$SHA_A" \
+    --print-config-digest \
+    --max-compressed 1073741824 \
+    --max-uncompressed 4294967296)"
+  [[ "$derived_config" == "$ARCHIVE_IMAGE_ID" ]]
+  write_archive amd64 oci docker29-dual-tag-bad docker29-config-annotation-mismatch
+  if python3 "$ROOT/deploy/validate-image-archive.py" \
+    --archive "$WORK/staging/son-yorum-${SHA_A}.tar.gz" \
+    --sha "$SHA_A" \
+    --print-config-digest \
+    --max-compressed 1073741824 \
+    --max-uncompressed 4294967296 >"$WORK/out" 2>"$WORK/err"; then
+    die "accepted a mismatched Docker 29 config.digest annotation"
+  fi
+  grep -q "inconsistent image configuration digest" "$WORK/err"
   write_archive amd64 oci-nested docker29 none
   python3 "$ROOT/deploy/validate-image-archive.py" \
     --archive "$WORK/staging/son-yorum-${SHA_A}.tar.gz" \

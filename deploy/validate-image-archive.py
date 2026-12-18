@@ -321,6 +321,9 @@ def validate_annotations(item: dict, sha: str) -> dict[str, str]:
         elif key == "vnd.docker.reference.type":
             if value != "attestation-manifest":
                 fail("Refusing an unexpected image reference in the archive index.")
+        elif key == "config.digest":
+            if DIGEST.fullmatch(value) is None:
+                fail("Refusing an unexpected image reference in the archive index.")
         elif key in allowed_reference:
             fail("Refusing an unexpected image reference in the archive index.")
         else:
@@ -416,15 +419,23 @@ def validate_legacy_blob_sidecars(names: set[str], files: dict[str, dict]) -> No
 
 
 def descriptor_blob(
-    item: dict, files: dict[str, dict], referenced_blobs: set[str]
-) -> tuple[dict, bytes]:
+    item: dict,
+    files: dict[str, dict],
+    referenced_blobs: set[str],
+    require_data: bool = True,
+) -> tuple[dict, bytes | None]:
     digest = item.get("digest")
     size = item.get("size")
     if not isinstance(digest, str) or DIGEST.fullmatch(digest) is None or type(size) is not int or size < 0:
         fail("Refusing a malformed image manifest.")
     blob_name = f"blobs/sha256/{digest.split(':', 1)[1]}"
     blob = files.get(blob_name)
-    if blob is None or blob["data"] is None or blob["size"] != size or f"sha256:{blob['sha256']}" != digest:
+    if (
+        blob is None
+        or (require_data and blob["data"] is None)
+        or blob["size"] != size
+        or f"sha256:{blob['sha256']}" != digest
+    ):
         fail("Refusing a malformed image manifest.")
     referenced_blobs.add(blob_name)
     return blob, blob["data"]
@@ -483,7 +494,11 @@ def validate_index(
             _, blob_data = descriptor_blob(item, files, referenced_blobs)
             media_type = item.get("mediaType")
             if media_type == "application/vnd.oci.image.index.v1+json":
-                if "vnd.docker.reference.type" in annotation_map or item.get("platform") not in (None, {}):
+                if (
+                    "vnd.docker.reference.type" in annotation_map
+                    or "config.digest" in annotation_map
+                    or item.get("platform") not in (None, {})
+                ):
                     fail("Refusing a malformed image manifest.")
                 walk_index(blob_data, depth + 1)
                 continue
@@ -493,7 +508,7 @@ def validate_index(
             platform_map = require_object(platform, "image index") if platform else {}
             reference_type = annotation_map.get("vnd.docker.reference.type")
             if reference_type == "attestation-manifest":
-                if platform_map != {"architecture": "unknown", "os": "unknown"}:
+                if "config.digest" in annotation_map or platform_map != {"architecture": "unknown", "os": "unknown"}:
                     fail("Refusing a malformed image manifest.")
                 reference_digest = annotation_map.get("vnd.docker.reference.digest")
                 if reference_digest is None:
@@ -514,6 +529,9 @@ def validate_index(
             config_size = config.get("size")
             if digest_value != config_digest or type(config_size) is not int:
                 fail("Refusing an archive with an inconsistent image configuration digest.")
+            annotated_config = annotation_map.get("config.digest")
+            if annotated_config is not None and annotated_config != digest_value:
+                fail("Refusing an archive with an inconsistent image configuration digest.")
             config_path_legacy = f"{config_digest.split(':', 1)[1]}.json"
             config_path_blob = f"blobs/sha256/{config_digest.split(':', 1)[1]}"
             config_file = files.get(config_path_blob) or files.get(config_path_legacy)
@@ -533,7 +551,7 @@ def validate_index(
                 layer_digest = layer.get("digest")
                 if not isinstance(layer_digest, str) or manifest_layer != f"blobs/sha256/{layer_digest.split(':', 1)[-1]}":
                     fail("Refusing an archive with inconsistent layer descriptors.")
-                descriptor_blob(layer, files, referenced_blobs)
+                descriptor_blob(layer, files, referenced_blobs, require_data=False)
             runnable.append(digest_value)
             runnable_descriptors.add(digest)
 

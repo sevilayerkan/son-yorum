@@ -16,10 +16,10 @@ import json
 import tarfile
 
 
-def layer_bytes() -> tuple[bytes, str]:
+def layer_bytes(payload_size: int = len(b"fixture-layer\n")) -> tuple[bytes, str]:
     buffer = io.BytesIO()
     with tarfile.open(fileobj=buffer, mode="w") as layer:
-        payload = b"fixture-layer\n"
+        payload = (b"fixture-layer\n" * ((payload_size // len(b"fixture-layer\n")) + 1))[:payload_size]
         info = tarfile.TarInfo("fixture.txt")
         info.size = len(payload)
         info.mtime = 0
@@ -82,7 +82,8 @@ def huge_tar() -> bytes:
 
 
 def build(sha: str, arch: str, layout: str, salt: str, mutate: str) -> tuple[bytes, str]:
-    layer, layer_hash = layer_bytes()
+    payload_size = 1_048_577 if mutate in ("docker29-config-annotation", "docker29-config-annotation-mismatch") else len(b"fixture-layer\n")
+    layer, layer_hash = layer_bytes(payload_size)
     config, digest = config_bytes(arch, layer_hash, salt)
     image_id = f"sha256:{digest}"
     tag = f"son-yorum:sha-{sha}"
@@ -146,6 +147,11 @@ def build(sha: str, arch: str, layout: str, salt: str, mutate: str) -> tuple[byt
                 "org.opencontainers.image.ref.name": f"sha-{sha}",
             },
         }
+        if mutate in ("docker29-config-annotation", "docker29-config-annotation-mismatch"):
+            runnable_descriptor.pop("platform")
+            runnable_descriptor["annotations"]["config.digest"] = image_id
+        if mutate == "docker29-config-annotation-mismatch":
+            runnable_descriptor["annotations"]["config.digest"] = f"sha256:{'6' * 64}"
         index = {
             "schemaVersion": 2,
             "mediaType": "application/vnd.oci.image.index.v1+json",
@@ -350,6 +356,8 @@ def main() -> int:
             "truncated-gzip-layer",
             "oci-layer-digest",
             "oci-layer-size",
+            "docker29-config-annotation",
+            "docker29-config-annotation-mismatch",
             "attestation-reference",
             "attestation-platform",
             "attestation-config-digest",
