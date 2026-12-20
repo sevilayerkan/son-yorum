@@ -31,12 +31,16 @@ fi
 tag_file="${TAG_FILE:-}"
 owned_tag_file=""
 secret_dir=""
+verification_dir=""
 cleanup() {
   if [[ -n "$secret_dir" ]]; then
     rm -rf -- "$secret_dir"
   fi
   if [[ -n "$owned_tag_file" ]]; then
     rm -f -- "$owned_tag_file"
+  fi
+  if [[ -n "$verification_dir" ]]; then
+    rm -rf -- "$verification_dir"
   fi
 }
 trap cleanup EXIT
@@ -50,10 +54,72 @@ if [[ -z "$tag_file" ]]; then
   printf '%s\n' "$REMOTE_TAG" >"$tag_file"
 fi
 
+declare -a remotes=()
+declare -a repos=()
+declare -a tags=()
+while IFS= read -r remote || [[ -n "$remote" ]]; do
+  [[ -z "$remote" ]] && continue
+  if [[ "$remote" == *:latest || "$remote" != ghcr.io/*:* ]]; then
+    echo "Refusing a floating or non-GHCR tag." >&2
+    exit 1
+  fi
+  if [[ ! "$remote" =~ ^ghcr\.io/([a-z0-9][a-z0-9._-]*/[a-z0-9][a-z0-9._-]*):([A-Za-z0-9._-]{1,128})$ ]]; then
+    echo "Refusing remote tag ${remote}." >&2
+    exit 1
+  fi
+  if [[ "${BASH_REMATCH[2]}" == *..* ]]; then
+    echo "Refusing remote tag ${remote}." >&2
+    exit 1
+  fi
+  remotes+=("$remote")
+  repos+=("${BASH_REMATCH[1]}")
+  tags+=("${BASH_REMATCH[2]}")
+done <"$tag_file"
+
+if [[ "${#tags[@]}" -eq 0 ]]; then
+  echo "No image tags were provided." >&2
+  exit 1
+fi
+
 local_id="$(docker image inspect --format '{{.Id}}' "$LOCAL_TAG")"
 if [[ ! "$local_id" =~ ^sha256:[0-9a-f]{64}$ ]]; then
   echo "Local image id is not a sha256 digest." >&2
   exit 1
+fi
+
+root="$(cd "$(dirname "$0")/../.." && pwd)"
+if [[ -n "${ARCHIVE_DIR:-}" ]]; then
+  mkdir -p "$ARCHIVE_DIR"
+  archive="${ARCHIVE_DIR}/son-yorum-${RELEASE_SHA}.tar.gz"
+else
+  verification_dir="$(mktemp -d)"
+  archive="${verification_dir}/son-yorum-${RELEASE_SHA}.tar.gz"
+fi
+sum=""
+docker save "$LOCAL_TAG" | gzip -c >"$archive"
+declare -a archive_reference_args=()
+for remote in "${remotes[@]}"; do
+  archive_reference_args+=(--allowed-image-reference "$remote")
+done
+local_config_digest="$(
+  python3 "$root/deploy/validate-image-archive.py" \
+    --archive "$archive" \
+    --sha "$RELEASE_SHA" \
+    --print-config-digest \
+    --max-compressed 1073741824 \
+    --max-uncompressed 4294967296 \
+    "${archive_reference_args[@]}"
+)"
+if [[ ! "$local_config_digest" =~ ^sha256:[0-9a-f]{64}$ ]]; then
+  echo "Validated archive did not provide a usable config digest." >&2
+  exit 1
+fi
+if [[ -n "${ARCHIVE_DIR:-}" ]]; then
+  (
+    cd "$ARCHIVE_DIR"
+    sha256sum "son-yorum-${RELEASE_SHA}.tar.gz" >"son-yorum-${RELEASE_SHA}.tar.gz.sha256"
+  )
+  sum="$(awk 'NR==1 { print $1 }' "${archive}.sha256")"
 fi
 
 secret_dir="$(mktemp -d)"
@@ -139,31 +205,6 @@ inspect_remote() {
   printf 'present %s %s\n' "$config" "$manifest"
 }
 
-declare -a repos=()
-declare -a tags=()
-while IFS= read -r remote || [[ -n "$remote" ]]; do
-  [[ -z "$remote" ]] && continue
-  if [[ "$remote" == *:latest || "$remote" != ghcr.io/*:* ]]; then
-    echo "Refusing a floating or non-GHCR tag." >&2
-    exit 1
-  fi
-  if [[ ! "$remote" =~ ^ghcr\.io/([a-z0-9][a-z0-9._-]*/[a-z0-9][a-z0-9._-]*):([A-Za-z0-9._-]{1,128})$ ]]; then
-    echo "Refusing remote tag ${remote}." >&2
-    exit 1
-  fi
-  if [[ "${BASH_REMATCH[2]}" == *..* ]]; then
-    echo "Refusing remote tag ${remote}." >&2
-    exit 1
-  fi
-  repos+=("${BASH_REMATCH[1]}")
-  tags+=("${BASH_REMATCH[2]}")
-done <"$tag_file"
-
-if [[ "${#tags[@]}" -eq 0 ]]; then
-  echo "No image tags were provided." >&2
-  exit 1
-fi
-
 fetch_token "${repos[0]}"
 
 declare -a actions=()
@@ -178,10 +219,11 @@ for index in "${!tags[@]}"; do
   if [[ "$kind" == "missing" ]]; then
     actions+=("push")
     digests+=("")
-  elif [[ "$kind" == "present" && "$config" == "$local_id" ]]; then
+  elif [[ "$kind" == "present" && "$config" == "$local_config_digest" ]]; then
     actions+=("keep")
     digests+=("$manifest")
   elif [[ "$kind" == "present" ]]; then
+    echo "Identity mismatch: local_config=${local_config_digest} local_docker_id=${local_id} remote_config=${config} remote_manifest=${manifest}." >&2
     echo "Refusing to replace ${repos[$index]}:${tags[$index]} with a different image." >&2
     exit 1
   else
@@ -203,9 +245,10 @@ for index in "${!tags[@]}"; do
     rest="${result#* }"
     config="${rest%% *}"
     manifest="${rest#* }"
-    if [[ "$kind" == "present" && "$config" == "$local_id" ]]; then
+    if [[ "$kind" == "present" && "$config" == "$local_config_digest" ]]; then
       digests[index]="$manifest"
     else
+      echo "Identity mismatch: local_config=${local_config_digest} local_docker_id=${local_id} remote_config=${config:-missing} remote_manifest=${manifest:-missing}." >&2
       echo "Pushed tag ${tags[$index]} does not match the local image." >&2
       exit 1
     fi
@@ -224,20 +267,20 @@ if [[ -z "$sha_digest" ]]; then
 fi
 
 if [[ -n "${ARCHIVE_DIR:-}" ]]; then
-  mkdir -p "$ARCHIVE_DIR"
-  archive="${ARCHIVE_DIR}/son-yorum-${RELEASE_SHA}.tar.gz"
-  docker save "$LOCAL_TAG" | gzip -c >"$archive"
-  (
-    cd "$ARCHIVE_DIR"
-    sha256sum "son-yorum-${RELEASE_SHA}.tar.gz" >"son-yorum-${RELEASE_SHA}.tar.gz.sha256"
-  )
-  sum="$(awk 'NR==1 { print $1 }' "${archive}.sha256")"
-  printf '%s\n' "{\"release\":\"${RELEASE_SHA}\",\"image_tag\":\"son-yorum:sha-${RELEASE_SHA}\",\"image_id\":\"${local_id}\",\"ghcr_digest\":\"${sha_digest}\",\"archive_sha256\":\"${sum}\",\"architecture\":\"amd64\",\"platform\":\"linux/amd64\"}" \
+  jq -n \
+    --arg release "$RELEASE_SHA" \
+    --arg image_tag "son-yorum:sha-${RELEASE_SHA}" \
+    --arg local_image_id "$local_id" \
+    --arg config_digest "$local_config_digest" \
+    --arg registry_manifest_digest "$sha_digest" \
+    --arg archive_sha256 "$sum" \
+    '{schema_version: 2, release: $release, image_tag: $image_tag, local_image_id: $local_image_id, config_digest: $config_digest, registry_manifest_digest: $registry_manifest_digest, archive_sha256: $archive_sha256, architecture: "amd64", platform: "linux/amd64"}' \
     >"${ARCHIVE_DIR}/release-meta.json"
 fi
 
 if [[ -n "${DIGEST_OUT:-}" ]]; then
   printf '%s\n' "$sha_digest" >"$DIGEST_OUT"
 fi
-printf 'image_id=%s\n' "$local_id"
-printf 'ghcr_digest=%s\n' "$sha_digest"
+printf 'local_image_id=%s\n' "$local_id"
+printf 'config_digest=%s\n' "$local_config_digest"
+printf 'registry_manifest_digest=%s\n' "$sha_digest"

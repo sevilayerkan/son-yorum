@@ -65,11 +65,32 @@ if [[ ! "$sum" =~ ^[0-9a-f]{64}$ ]]; then
   exit 1
 fi
 
-meta_release="$(sed -n 's/.*"release":"\([0-9a-f]\{40\}\)".*/\1/p' "$meta")"
-meta_image="$(sed -n 's/.*"image_id":"\(sha256:[0-9a-f]\{64\}\)".*/\1/p' "$meta")"
-meta_sum="$(sed -n 's/.*"archive_sha256":"\([0-9a-f]\{64\}\)".*/\1/p' "$meta")"
-if [[ "$meta_release" != "$COMMIT_SHA" || "$meta_sum" != "$sum" || ! "$meta_image" =~ ^sha256:[0-9a-f]{64}$ ]]; then
+if ! command -v jq >/dev/null 2>&1; then
+  echo "jq is required to validate release metadata." >&2
+  exit 1
+fi
+meta_schema="$(jq -er '.schema_version // 1' "$meta" 2>/dev/null || true)"
+meta_release="$(jq -er '.release | select(type == "string")' "$meta" 2>/dev/null || true)"
+meta_sum="$(jq -er '.archive_sha256 | select(type == "string")' "$meta" 2>/dev/null || true)"
+if [[ "$meta_schema" == "2" ]]; then
+  meta_config="$(jq -er '.config_digest | select(type == "string")' "$meta" 2>/dev/null || true)"
+  meta_local_id="$(jq -er '.local_image_id | select(type == "string")' "$meta" 2>/dev/null || true)"
+  meta_registry="$(jq -er '.registry_manifest_digest | select(type == "string")' "$meta" 2>/dev/null || true)"
+elif [[ "$meta_schema" == "1" ]]; then
+  meta_config="$(jq -er '.image_id | select(type == "string")' "$meta" 2>/dev/null || true)"
+  meta_local_id="$meta_config"
+  meta_registry="$(jq -er '.ghcr_digest // empty' "$meta" 2>/dev/null || true)"
+else
+  meta_config=""
+  meta_local_id=""
+  meta_registry=""
+fi
+if [[ "$meta_release" != "$COMMIT_SHA" || "$meta_sum" != "$sum" || ! "$meta_config" =~ ^sha256:[0-9a-f]{64}$ || ! "$meta_local_id" =~ ^sha256:[0-9a-f]{64}$ ]]; then
   echo "Release metadata does not match the archive." >&2
+  exit 1
+fi
+if [[ "$meta_schema" == "2" && ! "$meta_registry" =~ ^sha256:[0-9a-f]{64}$ ]]; then
+  echo "Release metadata does not include a registry manifest digest." >&2
   exit 1
 fi
 
@@ -135,7 +156,7 @@ cleanup() {
 trap cleanup EXIT
 
 deploy_status=0
-run_gcloud_ssh 1200 "sudo -- /usr/local/sbin/son-yorum-deploy ${COMMIT_SHA} ${sum} ${meta_image}" \
+run_gcloud_ssh 1200 "sudo -- /usr/local/sbin/son-yorum-deploy ${COMMIT_SHA} ${sum} ${meta_config} ${meta_local_id}" \
   >"$probe_dir/deploy.out" 2>"$probe_dir/deploy.err" || deploy_status=$?
 deploy_combined="$(cat "$probe_dir/deploy.out" "$probe_dir/deploy.err" 2>/dev/null || true)"
 if [[ "$deploy_combined" == *"DEPLOY_RESULT=confirmed-application-failure"* ]]; then

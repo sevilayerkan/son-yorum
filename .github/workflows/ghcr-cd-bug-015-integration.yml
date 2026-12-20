@@ -1,0 +1,331 @@
+# Label-gated, non-production GHCR identity verification for CD-BUG-015.
+# A missing private test package is created by the first immutable image push.
+name: GHCR identity integration
+
+on:
+  pull_request:
+    types: [labeled]
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: ghcr-identity-integration-${{ github.run_id }}-${{ github.run_attempt }}
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    if: >-
+      github.event.action == 'labeled' &&
+      github.event.label.name == 'integration:ghcr-cd-bug-015' &&
+      github.repository == 'sevilayerkan/son-yorum' &&
+      github.repository_owner == 'sevilayerkan' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.head.ref == 'fix/ci-image-identity' &&
+      github.event.pull_request.base.ref == 'main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      TEST_PACKAGE: son-yorum-cd-bug-015-integration
+    steps:
+      - name: Check existing private test package access
+        id: package
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          owner_type="$(curl --fail --silent --show-error \
+            -H "Accept: application/vnd.github+json" \
+            -H "Authorization: Bearer ${GH_TOKEN}" \
+            -H "X-GitHub-Api-Version: 2022-11-28" \
+            "${GITHUB_API_URL}/users/${GITHUB_REPOSITORY_OWNER}" | jq -er '.type')"
+          case "$owner_type" in
+            Organization) package_url="${GITHUB_API_URL}/orgs/${GITHUB_REPOSITORY_OWNER}/packages/container/${TEST_PACKAGE}" ;;
+            User) package_url="${GITHUB_API_URL}/users/${GITHUB_REPOSITORY_OWNER}/packages/container/${TEST_PACKAGE}" ;;
+            *) echo "Unsupported repository owner type." >&2; exit 1 ;;
+          esac
+          package_json="${RUNNER_TEMP}/package.json"
+          status="$(curl --silent --show-error --max-redirs 0 \
+            -H "Accept: application/vnd.github+json" \
+            -H "Authorization: Bearer ${GH_TOKEN}" \
+            -H "X-GitHub-Api-Version: 2022-11-28" \
+            --output "$package_json" --write-out '%{http_code}' "$package_url")"
+          case "$status" in
+            200)
+              jq -e --arg repo "$GITHUB_REPOSITORY" \
+                '.visibility == "private" and .repository.full_name == $repo' "$package_json" >/dev/null || {
+                  echo "The existing GHCR test package must be private and linked to this repository." >&2
+                  exit 1
+                }
+              echo "preexisting=true" >>"$GITHUB_OUTPUT"
+              ;;
+            404)
+              echo "The isolated package does not exist yet; the first immutable push will create it."
+              echo "preexisting=false" >>"$GITHUB_OUTPUT"
+              ;;
+            *)
+              echo "Unable to verify the isolated GHCR test package (HTTP ${status})." >&2
+              exit 1
+              ;;
+          esac
+
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Derive unique immutable test names
+        id: names
+        run: |
+          set -euo pipefail
+          release_sha="$(printf '%s' "${GITHUB_REPOSITORY}:${GITHUB_RUN_ID}:${GITHUB_RUN_ATTEMPT}" | sha256sum | cut -c1-40)"
+          owner="$(printf '%s' "$GITHUB_REPOSITORY_OWNER" | tr '[:upper:]' '[:lower:]')"
+          remote="ghcr.io/${owner}/${TEST_PACKAGE}:sha-${release_sha}"
+          local="son-yorum:sha-${release_sha}"
+          printf '%s\n' "$remote" >"$RUNNER_TEMP/image-tags"
+          {
+            echo "release_sha=${release_sha}"
+            echo "remote=${remote}"
+            echo "local=${local}"
+          } >>"$GITHUB_OUTPUT"
+
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
+        with:
+          driver: docker
+
+      - name: Log in to Docker Hub
+        uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
+        with:
+          registry: docker.io
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build production-format test image
+        id: build
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
+        with:
+          context: .
+          push: false
+          load: true
+          provenance: false
+          sbom: false
+          platforms: linux/amd64
+          tags: |
+            ${{ steps.names.outputs.local }}
+            ${{ steps.names.outputs.remote }}
+          build-args: |
+            RELEASE_ID=${{ steps.names.outputs.release_sha }}
+            IMAGE_SOURCE=${{ github.server_url }}/${{ github.repository }}
+            VITE_GA_MEASUREMENT_ID=${{ vars.VITE_GA_MEASUREMENT_ID }}
+            VITE_CF_BEACON=${{ vars.VITE_CF_WEB_ANALYTICS_TOKEN }}
+
+      - name: Publish once with immutable script
+        env:
+          TAG_FILE: ${{ runner.temp }}/image-tags
+          LOCAL_TAG: ${{ steps.names.outputs.local }}
+          RELEASE_SHA: ${{ steps.names.outputs.release_sha }}
+          GHCR_USER: ${{ github.actor }}
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ARCHIVE_DIR: ${{ runner.temp }}/image-export
+        run: bash deploy/ci/push-immutable-tag.sh
+
+      - name: Verify private package creation and repository association
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          owner_type="$(curl --fail --silent --show-error \
+            -H "Accept: application/vnd.github+json" \
+            -H "Authorization: Bearer ${GH_TOKEN}" \
+            -H "X-GitHub-Api-Version: 2022-11-28" \
+            "${GITHUB_API_URL}/users/${GITHUB_REPOSITORY_OWNER}" | jq -er '.type')"
+          case "$owner_type" in
+            Organization) package_url="${GITHUB_API_URL}/orgs/${GITHUB_REPOSITORY_OWNER}/packages/container/${TEST_PACKAGE}" ;;
+            User) package_url="${GITHUB_API_URL}/users/${GITHUB_REPOSITORY_OWNER}/packages/container/${TEST_PACKAGE}" ;;
+            *) echo "Unsupported repository owner type." >&2; exit 1 ;;
+          esac
+          package_json="${RUNNER_TEMP}/created-package.json"
+          for attempt in 1 2 3 4 5; do
+            status="$(curl --silent --show-error --max-redirs 0 \
+              -H "Accept: application/vnd.github+json" \
+              -H "Authorization: Bearer ${GH_TOKEN}" \
+              -H "X-GitHub-Api-Version: 2022-11-28" \
+              --output "$package_json" --write-out '%{http_code}' "$package_url")"
+            if [ "$status" = "200" ]; then
+              break
+            fi
+            if [ "$status" != "404" ] || [ "$attempt" = "5" ]; then
+              echo "Unable to verify the created GHCR test package (HTTP ${status})." >&2
+              exit 1
+            fi
+            sleep 2
+          done
+          jq -e --arg repo "$GITHUB_REPOSITORY" \
+            '.visibility == "private" and .repository.full_name == $repo' "$package_json" >/dev/null || {
+              echo "The GHCR test package is not private and linked to this repository." >&2
+              exit 1
+            }
+
+      - name: Verify archive and registry config digests
+        id: identity
+        env:
+          REMOTE_TAG: ${{ steps.names.outputs.remote }}
+          RELEASE_SHA: ${{ steps.names.outputs.release_sha }}
+          ARCHIVE_DIR: ${{ runner.temp }}/image-export
+        run: |
+          set -euo pipefail
+          archive="${ARCHIVE_DIR}/son-yorum-${RELEASE_SHA}.tar.gz"
+          archive_config="$(python3 deploy/validate-image-archive.py \
+            --archive "$archive" \
+            --sha "$RELEASE_SHA" \
+            --print-config-digest \
+            --max-compressed 1073741824 \
+            --max-uncompressed 4294967296)"
+          metadata_config="$(jq -er '.config_digest' "${ARCHIVE_DIR}/release-meta.json")"
+          registry_raw="${RUNNER_TEMP}/registry-manifest.json"
+          docker buildx imagetools inspect --raw "$REMOTE_TAG" >"$registry_raw"
+          registry_config="$(jq -er '.config.digest' "$registry_raw")"
+          if [ "$archive_config" != "$metadata_config" ] || \
+             [ "$archive_config" != "$registry_config" ]; then
+            echo "Archive, metadata, and registry config digests differ." >&2
+            exit 1
+          fi
+          registry_manifest_digest="$(jq -er '.registry_manifest_digest' "${ARCHIVE_DIR}/release-meta.json")"
+          if ! printf '%s' "$registry_manifest_digest" | grep -Eq '^sha256:[0-9a-f]{64}$'; then
+            echo "Release metadata does not contain a registry manifest digest." >&2
+            exit 1
+          fi
+          registry_raw_sha="$(sha256sum "$registry_raw" | awk '{print $1}')"
+          archive_bytes="$(stat -c '%s' "$archive")"
+          {
+            echo "config_digest=${archive_config}"
+            echo "registry_raw_sha=${registry_raw_sha}"
+            echo "archive_bytes=${archive_bytes}"
+          } >>"$GITHUB_OUTPUT"
+
+      - name: Verify same-image retry is a no-op
+        env:
+          TAG_FILE: ${{ runner.temp }}/image-tags
+          LOCAL_TAG: ${{ steps.names.outputs.local }}
+          RELEASE_SHA: ${{ steps.names.outputs.release_sha }}
+          GHCR_USER: ${{ github.actor }}
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REMOTE_TAG: ${{ steps.names.outputs.remote }}
+          EXPECTED_REGISTRY_RAW_SHA: ${{ steps.identity.outputs.registry_raw_sha }}
+        run: |
+          set -euo pipefail
+          real_docker="$(command -v docker)"
+          shim="${RUNNER_TEMP}/no-push-same"
+          mkdir -p "$shim"
+          cat >"$shim/docker" <<'SH'
+          #!/usr/bin/env bash
+          set -euo pipefail
+          if [ "${1:-}" = "push" ]; then
+            echo "Same-image retry attempted docker push." >&2
+            exit 97
+          fi
+          exec "${REAL_DOCKER_BIN:?}" "$@"
+          SH
+          chmod 700 "$shim/docker"
+          REAL_DOCKER_BIN="$real_docker" PATH="$shim:$PATH" bash deploy/ci/push-immutable-tag.sh
+          actual="$(docker buildx imagetools inspect --raw "$REMOTE_TAG" | sha256sum | awk '{print $1}')"
+          [ "$actual" = "$EXPECTED_REGISTRY_RAW_SHA" ]
+
+      - name: Build a deliberately different local image
+        id: different
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
+        with:
+          context: .
+          push: false
+          load: true
+          provenance: false
+          sbom: false
+          platforms: linux/amd64
+          tags: |
+            ${{ steps.names.outputs.local }}
+            ${{ steps.names.outputs.remote }}
+          build-args: |
+            RELEASE_ID=${{ steps.names.outputs.release_sha }}-different
+            IMAGE_SOURCE=${{ github.server_url }}/${{ github.repository }}
+            VITE_GA_MEASUREMENT_ID=${{ vars.VITE_GA_MEASUREMENT_ID }}
+            VITE_CF_BEACON=${{ vars.VITE_CF_WEB_ANALYTICS_TOKEN }}
+
+      - name: Verify different-image retry is rejected before push
+        env:
+          TAG_FILE: ${{ runner.temp }}/image-tags
+          LOCAL_TAG: ${{ steps.names.outputs.local }}
+          RELEASE_SHA: ${{ steps.names.outputs.release_sha }}
+          GHCR_USER: ${{ github.actor }}
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ORIGINAL_CONFIG_DIGEST: ${{ steps.identity.outputs.config_digest }}
+          REMOTE_TAG: ${{ steps.names.outputs.remote }}
+          EXPECTED_REGISTRY_RAW_SHA: ${{ steps.identity.outputs.registry_raw_sha }}
+        run: |
+          set -euo pipefail
+          different_archive="${RUNNER_TEMP}/different-image.tar.gz"
+          docker save "$LOCAL_TAG" | gzip -c >"$different_archive"
+          different_config_digest="$(python3 deploy/validate-image-archive.py \
+            --archive "$different_archive" \
+            --sha "$RELEASE_SHA" \
+            --print-config-digest \
+            --max-compressed 1073741824 \
+            --max-uncompressed 4294967296)"
+          rm -f -- "$different_archive"
+          if [ "$different_config_digest" = "$ORIGINAL_CONFIG_DIGEST" ]; then
+            echo "The negative build did not produce a different config digest." >&2
+            exit 1
+          fi
+          real_docker="$(command -v docker)"
+          shim="${RUNNER_TEMP}/no-push-different"
+          marker="${RUNNER_TEMP}/unexpected-push"
+          mkdir -p "$shim"
+          cat >"$shim/docker" <<'SH'
+          #!/usr/bin/env bash
+          set -euo pipefail
+          if [ "${1:-}" = "push" ]; then
+            : >"${PUSH_MARKER:?}"
+            echo "Conflicting retry reached docker push." >&2
+            exit 97
+          fi
+          exec "${REAL_DOCKER_BIN:?}" "$@"
+          SH
+          chmod 700 "$shim/docker"
+          set +e
+          REAL_DOCKER_BIN="$real_docker" PUSH_MARKER="$marker" PATH="$shim:$PATH" \
+            bash deploy/ci/push-immutable-tag.sh >"${RUNNER_TEMP}/conflict.out" 2>"${RUNNER_TEMP}/conflict.err"
+          status=$?
+          set -e
+          if [ "$status" -eq 0 ] || ! grep -q 'Refusing to replace' "${RUNNER_TEMP}/conflict.err"; then
+            cat "${RUNNER_TEMP}/conflict.err" >&2
+            echo "Conflicting image was not rejected by the immutable publish guard." >&2
+            exit 1
+          fi
+          if [ -e "$marker" ]; then
+            echo "Conflicting retry invoked docker push." >&2
+            exit 1
+          fi
+          actual="$(docker buildx imagetools inspect --raw "$REMOTE_TAG" | sha256sum | awk '{print $1}')"
+          [ "$actual" = "$EXPECTED_REGISTRY_RAW_SHA" ]
+
+      - name: Summarize retained test storage
+        env:
+          REMOTE_TAG: ${{ steps.names.outputs.remote }}
+          CONFIG_DIGEST: ${{ steps.identity.outputs.config_digest }}
+          ARCHIVE_BYTES: ${{ steps.identity.outputs.archive_bytes }}
+        run: |
+          set -euo pipefail
+          {
+            echo "### GHCR CD-BUG-015 integration"
+            echo "- Private package: \`${TEST_PACKAGE}\`"
+            echo "- Immutable retained tag: \`${REMOTE_TAG}\`"
+            echo "- Verified config digest: \`${CONFIG_DIGEST}\`"
+            echo "- Local compressed archive bytes: \`${ARCHIVE_BYTES}\`"
+            echo "- Exactly one image was pushed; retry images were not pushed. Registry layer deduplication may reduce billed storage."
+            echo "- This workflow never deletes or overwrites the retained tag."
+          } >>"$GITHUB_STEP_SUMMARY"

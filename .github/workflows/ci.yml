@@ -72,4 +72,5 @@ jobs:
           command -v dockerd
           command -v docker
           command -v python3
-          sudo env SON_YORUM_INTEGRATION_STRICT=1 bash deploy/test/docker-archive.integration.sh
+          sudo env SON_YORUM_INTEGRATION_STRICT=1 SON_YORUM_IMAGE_STORE_MODE=classic bash deploy/test/docker-archive.integration.sh
+          sudo env SON_YORUM_INTEGRATION_STRICT=1 SON_YORUM_IMAGE_STORE_MODE=containerd bash deploy/test/docker-archive.integration.sh

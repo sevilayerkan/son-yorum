@@ -10,7 +10,8 @@ umask 077
 deploy_result="rejected"
 sha=""
 checksum=""
-image_id=""
+config_digest=""
+reported_runner_local_id=""
 work=""
 archive_device=""
 archive_inode=""
@@ -165,14 +166,15 @@ run_python() {
   fi
 }
 
-if [[ "$#" -ne 3 ]]; then
-  echo "Usage: son-yorum-deploy <40-hex-sha> <archive-sha256> <image-id>" >&2
+if [[ "$#" -ne 3 && "$#" -ne 4 ]]; then
+  echo "Usage: son-yorum-deploy <40-hex-sha> <archive-sha256> <config-digest> <runner-local-image-id>" >&2
   exit 1
 fi
 
 sha="$1"
 checksum="$2"
-image_id="$3"
+config_digest="$3"
+reported_runner_local_id="${4:-$config_digest}"
 
 assert_regular_lib() {
   local file="$1"
@@ -188,10 +190,14 @@ assert_regular_lib "$ENTRY_LIB"
 source "$ENTRY_LIB"
 assert_production_sha "$sha"
 assert_sha256_hex "$checksum" "an archive checksum that is not 64 lowercase hex characters"
-assert_docker_image_id "$image_id"
+assert_docker_image_id "$config_digest"
+# Retained only for metadata/CLI compatibility. It is never trusted as proof
+# of either the existing image or the image loaded into this Docker store.
+assert_docker_image_id "$reported_runner_local_id"
 assert_trusted_script "$ENTRY_LIB"
 assert_trusted_script "$INTAKE_PY"
 assert_trusted_script "$VALIDATE_PY"
+trusted_production_reference="ghcr.io/sevilayerkan/son-yorum:sha-${sha}"
 
 if [[ -L "$AUTH_FILE" || ! -f "$AUTH_FILE" ]]; then
   echo "Deploy authorization is not installed." >&2
@@ -287,7 +293,8 @@ fi
 if ! run_python "$VALIDATE_PY" \
   --archive "$work/archive.tar.gz" \
   --sha "$sha" \
-  --image-id "$image_id" \
+  --config-digest "$config_digest" \
+  --allowed-image-reference "$trusted_production_reference" \
   --max-compressed "$ARCHIVE_MAX_BYTES" \
   --max-uncompressed "$ARCHIVE_MAX_UNCOMPRESSED_BYTES"; then
   exit 1
@@ -295,17 +302,33 @@ fi
 
 tag="son-yorum:sha-${sha}"
 existing_id=""
+verified_legacy_id=""
 if existing_id="$("$DOCKER_BIN" image inspect --format '{{.Id}}' "$tag" 2>/dev/null)"; then
-  if [[ "$existing_id" != "$image_id" ]]; then
+  existing_archive="$work/existing.tar.gz"
+  if ! "$DOCKER_BIN" save "$tag" | "$GZIP_BIN" -c >"$existing_archive" || ! run_python "$VALIDATE_PY" \
+    --archive "$existing_archive" \
+    --sha "$sha" \
+    --config-digest "$config_digest" \
+    --allowed-image-reference "$trusted_production_reference" \
+    --max-compressed "$ARCHIVE_MAX_BYTES" \
+    --max-uncompressed "$ARCHIVE_MAX_UNCOMPRESSED_BYTES"; then
     echo "Refusing a local tag that already points at a different image." >&2
     exit 1
   fi
+  rm -f -- "$existing_archive"
+  verified_legacy_id="$existing_id"
 fi
 
-if ! run_python "$INTAKE_PY" persist-identity \
-  --state-dir "$STATE_DIR" \
-  --sha "$sha" \
-  --image-id "$image_id"; then
+identity_args=(
+  persist-config-identity
+  --state-dir "$STATE_DIR"
+  --sha "$sha"
+  --config-digest "$config_digest"
+)
+if [[ -n "$verified_legacy_id" ]]; then
+  identity_args+=(--verified-legacy-image-id "$verified_legacy_id")
+fi
+if ! run_python "$INTAKE_PY" "${identity_args[@]}"; then
   exit 1
 fi
 
@@ -424,13 +447,20 @@ if (( load_lines != 1 )); then
   reject_loaded_image "Refusing unexpected docker load output."
 fi
 
-loaded_id="$("$DOCKER_BIN" image inspect --format '{{.Id}}' "$tag")"
 loaded_arch="$("$DOCKER_BIN" image inspect --format '{{.Architecture}}' "$tag")"
 loaded_os="$("$DOCKER_BIN" image inspect --format '{{.Os}}' "$tag")"
 loaded_tags="$("$DOCKER_BIN" image inspect --format '{{json .RepoTags}}' "$tag")"
-if [[ "$loaded_id" != "$image_id" ]]; then
-  reject_loaded_image "Image id does not match the loaded image."
+loaded_archive="$work/loaded.tar.gz"
+if ! "$DOCKER_BIN" save "$tag" | "$GZIP_BIN" -c >"$loaded_archive" || ! run_python "$VALIDATE_PY" \
+  --archive "$loaded_archive" \
+  --sha "$sha" \
+  --config-digest "$config_digest" \
+  --allowed-image-reference "$trusted_production_reference" \
+  --max-compressed "$ARCHIVE_MAX_BYTES" \
+  --max-uncompressed "$ARCHIVE_MAX_UNCOMPRESSED_BYTES"; then
+  reject_loaded_image "Config digest does not match the loaded image."
 fi
+rm -f -- "$loaded_archive"
 if [[ "$loaded_arch" != "amd64" || "$loaded_os" != "linux" ]]; then
   reject_loaded_image "Refusing an image that is not linux/amd64."
 fi
