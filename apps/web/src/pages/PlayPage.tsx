@@ -1755,6 +1755,13 @@ export function PlayPage() {
                             instanceId: card.instanceId,
                           }).then(launchSpecialFlight);
                           return;
+                        case 'verify':
+                          snapshotSpecial(card.instanceId, true);
+                          void send('game:attackRespond', {
+                            action: 'verify',
+                            instanceId: card.instanceId,
+                          }).then(launchSpecialFlight);
+                          return;
                         case 'play-special':
                           snapshotSpecial(
                             card.instanceId,

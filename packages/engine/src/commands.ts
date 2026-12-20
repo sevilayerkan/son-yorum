@@ -19,7 +19,7 @@ export type GameCommand =
   | {
       type: 'respondAttack';
       actorId: string;
-      action: 'accept' | 'redirect' | 'shield';
+      action: 'accept' | 'redirect' | 'shield' | 'verify';
       instanceId?: string;
       targetId?: string;
     }

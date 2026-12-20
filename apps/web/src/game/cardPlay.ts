@@ -22,6 +22,7 @@ export type CardAction =
   | { kind: 'reselect' }
   | { kind: 'redirect' }
   | { kind: 'shield' }
+  | { kind: 'verify' }
   | { kind: 'ignore'; because: 'comment-not-now' | 'keyboard-on' | 'special-not-now' };
 
 export interface CardClick {
@@ -54,6 +55,7 @@ export function interpretCardClick(click: CardClick): CardAction {
     return { kind: 'redirect' };
   }
   if (click.respondAttack && click.effectId === 'shield') return { kind: 'shield' };
+  if (click.respondAttack && click.effectId === 'verified') return { kind: 'verify' };
   if (click.playable && click.resolvedEffect !== null) {
     return { kind: 'play-special', needsChooser: CHOOSER_EFFECTS.has(click.resolvedEffect) };
   }

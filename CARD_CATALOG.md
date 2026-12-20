@@ -17,7 +17,7 @@
 | unfollow | Takipten çık | 4 | Hamle. Seçilen bir kart hedefe verilir |
 | hacked | Hesap çalındı | 2 | Hamle. Kalan eller değişir |
 | note | Topluluk notu | 3 | Hamle. Kilitli yorum sahibine geri verilir |
-| verified | Mavi tik | 4 | Hamle. Bu tweette hedefli özel kart işlemez |
+| verified | Mavi tik | 4 | Hamle ve reaksiyon. Bu tweette hedefli özel kart işlemez; saldırıya cevapta cezayı aynen sıradaki uygun oyuncuya geçirir |
 | reverse | U dönüşü | 3 | Hamle. Yönü çevirir; iki rakipte sırayı da atlatır |
 | flood | Flood | 3 | Yorum desteği. İki yorum ayrı ayrı yarışır |
 

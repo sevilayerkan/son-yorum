@@ -533,3 +533,57 @@ describe('simulated matches', () => {
     expect(failures).toEqual([]);
   }, 30_000);
 });
+
+describe('bot Mavi tik reaction', () => {
+  it('passes an attack on with Mavi tik, including as its last card', () => {
+    for (const difficulty of ['normal', 'hard'] as const) {
+      for (const lastCard of [false, true]) {
+        const state = deal(3, 5);
+        prepare(state, 'p2', 'verified');
+        const verified = state.hands.p2?.find((id) => state.cards[id]?.effectId === 'verified');
+        if (verified === undefined) throw new Error('verified');
+        if (lastCard) {
+          state.discardPile.push(...(state.hands.p2 ?? []).filter((id) => id !== verified));
+          state.hands.p2 = [verified];
+        }
+        const attack = Object.values(state.cards).find((card) => card.effectId === 'attack_four');
+        if (attack === undefined) throw new Error('attack');
+        for (const id of Object.keys(state.hands)) {
+          state.hands[id] = (state.hands[id] ?? []).filter((card) => card !== attack.instanceId);
+        }
+        state.drawPile = state.drawPile.filter((card) => card !== attack.instanceId);
+        state.discardPile = state.discardPile.filter((card) => card !== attack.instanceId);
+        state.turnPlayerId = 'p1';
+        state.pendingAttack = {
+          initiatorId: 'p1',
+          targetId: 'p2',
+          total: 4,
+          cardIds: [attack.instanceId],
+          resumeAfterId: 'p1',
+          latestAttack: 'attack_four',
+        };
+        state.attackStartedAt = 0;
+        const obs = observeBot(state, 'p2', contentOf(catalog()));
+        expect(obs.playableSpecialIds).toContain(verified);
+        const command = chooseBotCommand(obs, difficulty, mulberry32(9));
+        expect(command).toEqual({
+          type: 'respondAttack',
+          actorId: 'p2',
+          action: 'verify',
+          instanceId: verified,
+        });
+        if (command === null) throw new Error('no command');
+        const result = reduce(state, command, { now: 1 });
+        if (!result.ok) throw new Error(result.error.code);
+        expect(checkInvariants(result.state)).toEqual([]);
+        expect(result.state.pendingAttack).toMatchObject({ targetId: 'p3', total: 4 });
+        if (lastCard) {
+          expect(result.state.players.p2?.status).toBe('finished');
+          expect(result.state.players.p2?.rank).toBe(1);
+        } else {
+          expect(result.state.verified).toContain('p2');
+        }
+      }
+    }
+  });
+});

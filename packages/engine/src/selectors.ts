@@ -244,6 +244,7 @@ function playableSpecials(state: GameState, playerId: string): string[] {
       const effect = effectOf(state, id);
       return (
         effect === 'shield' ||
+        effect === 'verified' ||
         effect === 'attack_two' ||
         effect === 'attack_four' ||
         effect === 'retweet'

@@ -108,6 +108,13 @@ function attackCommand(obs: BotObservation, difficulty: BotDifficulty, rng: BotR
   const actorId = obs.selfId;
   const accept: GameCommand = { type: 'respondAttack', actorId, action: 'accept' };
   const shield = obs.hand.find((card) => card.effectId === 'shield');
+  const verified = obs.hand.find(
+    (card) => card.effectId === 'verified' && obs.playableSpecialIds.includes(card.instanceId),
+  );
+  const verify: GameCommand | null =
+    verified === undefined
+      ? null
+      : { type: 'respondAttack', actorId, action: 'verify', instanceId: verified.instanceId };
   const stack = obs.hand.find(
     (card) =>
       card.effectId === 'attack_two' ||
@@ -134,6 +141,7 @@ function attackCommand(obs: BotObservation, difficulty: BotDifficulty, rng: BotR
         targetId: victim.id,
       };
     }
+    if (verify && rng.next() < 0.5) return verify;
     return accept;
   }
 
@@ -156,7 +164,7 @@ function attackCommand(obs: BotObservation, difficulty: BotDifficulty, rng: BotR
       };
     }
   }
-  return accept;
+  return verify ?? accept;
 }
 
 function confirmCommand(obs: BotObservation, difficulty: BotDifficulty, rng: BotRng): GameCommand {

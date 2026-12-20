@@ -149,6 +149,15 @@ export function openKeyboardDraft(
   openKeyboardWindow(state, now);
 }
 
+function hasLegalTarget(
+  state: GameState,
+  actorId: string,
+  effect: SpecialEffectId,
+  context: CommandContext,
+): boolean {
+  return state.seatOrder.some((id) => validTarget(state, actorId, id, effect, context) === 'ok');
+}
+
 function commentsInHand(state: GameState, playerId: string, except: string): string[] {
   return handOf(state, playerId).filter((id) => id !== except && isComment(state, id));
 }
@@ -196,7 +205,23 @@ export function beginSpecial(
       viaRetweet,
       targetId: null,
     });
-    remember(state, effect);
+    // The transfer is skipped, so it did not resolve and Retweet memory stays as it was.
+    endTurn(state, context, events);
+    return undefined;
+  }
+  if (lastCard && needsTarget(effect) && !hasLegalTarget(state, actorId, effect, context)) {
+    // Last card finishes regardless of type. With nobody to target, the effect is skipped,
+    // so it did not resolve and permanent Retweet memory stays as it was.
+    removeFromHand(state, actorId, [instanceId]);
+    discardCards(state, [instanceId]);
+    markPlayed(state, viaRetweet ? 'retweet' : effect);
+    events.push({
+      type: 'specialPlayed',
+      playerId: actorId,
+      effectId: effect,
+      viaRetweet,
+      targetId: null,
+    });
     endTurn(state, context, events);
     return undefined;
   }
@@ -390,7 +415,7 @@ function commitTarget(
   } else if (effect === 'hacked') {
     if (!lastCard) swapHands(state, actorId, targetId, events);
   }
-  remember(state, effect);
+  if (!(lastCard && (effect === 'dm' || effect === 'hacked'))) remember(state, effect);
   endTurn(state, context, events);
   return undefined;
 }
@@ -430,8 +455,8 @@ function commitEdit(
   }
   const hand = handOf(state, actorId);
   const others = hand.filter((id) => id !== instanceId);
-  if (unique.length > 0 && others.length === 0)
-    return engineError('INVALID_SELECTION', 'No other cards');
+  const lone = others.length === 0;
+  if (unique.length > 0 && lone) return engineError('INVALID_SELECTION', 'No other cards');
   clearChoice(state);
   removeFromHand(state, actorId, [instanceId, ...unique]);
   discardCards(state, [instanceId, ...unique]);
@@ -443,12 +468,12 @@ function commitEdit(
     viaRetweet,
     targetId: null,
   });
-  const emptied = handOf(state, actorId).length === 0;
-  if (!emptied && unique.length > 0) {
+  if (unique.length > 0) {
     giveDrawnCount(state, actorId, unique.length, 'edit', events);
   }
   events.push({ type: 'cardsEdited', playerId: actorId, count: unique.length });
-  remember(state, 'edit');
+  // A lone last-card Edit replaces nothing, so it did not resolve.
+  if (!lone) remember(state, 'edit');
   endTurn(state, context, events);
   return undefined;
 }
@@ -485,7 +510,7 @@ function commitUnfollow(
     viaRetweet,
     targetId,
   });
-  remember(state, 'unfollow');
+  if (!lastCard) remember(state, 'unfollow');
   endTurn(state, context, events);
   return undefined;
 }
@@ -638,6 +663,64 @@ export function shieldAttack(
   markPlayed(state, 'shield');
   events.push({ type: 'attackShielded', playerId: actorId });
   resumeAfter(state, attack.resumeAfterId, context, events);
+  return undefined;
+}
+
+/**
+ * Mavi tik as a reaction: protects the target for this tweet and passes the whole chain, unchanged,
+ * to the next eligible seat in the current direction. With nobody eligible the chain is cancelled.
+ * Neither outcome is a resolved chain, so Retweet memory is untouched here.
+ */
+export function verifyAttack(
+  state: GameState,
+  actorId: string,
+  instanceId: string,
+  context: CommandContext,
+  events: GameEvent[],
+): EngineError | undefined {
+  const attack = state.pendingAttack;
+  if (attack === null) return engineError('NO_PENDING_ATTACK', 'No attack');
+  if (!inHand(state, actorId, instanceId)) return engineError('CARD_NOT_IN_HAND', 'Mavi tik');
+  if (effectOf(state, instanceId) !== 'verified') {
+    return engineError('CARD_NOT_PLAYABLE', 'Not Mavi tik');
+  }
+  removeFromHand(state, actorId, [instanceId]);
+  discardCards(state, [instanceId]);
+  markPlayed(state, 'verified');
+  if (!state.verified.includes(actorId)) state.verified.push(actorId);
+  let nextId: string | null = null;
+  let cursor = actorId;
+  for (let guard = 0; guard < state.seatOrder.length; guard++) {
+    cursor = seatAfter(state, cursor);
+    if (cursor === actorId) break;
+    if (validTarget(state, actorId, cursor, attack.latestAttack, context) === 'ok') {
+      nextId = cursor;
+      break;
+    }
+  }
+  events.push({
+    type: 'specialPlayed',
+    playerId: actorId,
+    effectId: 'verified',
+    viaRetweet: false,
+    targetId: nextId,
+  });
+  events.push({ type: 'statusApplied', status: 'verified', playerId: actorId, round: state.round });
+  if (nextId === null) {
+    discardCards(state, attack.cardIds);
+    state.pendingAttack = null;
+    resumeAfter(state, attack.resumeAfterId, context, events);
+    return undefined;
+  }
+  attack.targetId = nextId;
+  state.attackStartedAt = context.now;
+  events.push({
+    type: 'attackChanged',
+    initiatorId: attack.initiatorId,
+    targetId: nextId,
+    total: attack.total,
+  });
+  finishEmptyHands(state, context, events);
   return undefined;
 }
 
