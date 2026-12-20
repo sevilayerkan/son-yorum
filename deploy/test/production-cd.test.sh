@@ -273,6 +273,65 @@ EOF
   grep -q "Loaded son-yorum:sha-${SHA_A}" "$WORK/err"
 }
 
+test_entry_production_registry_annotations() {
+  new_work
+  install_entry_docker
+  write_archive amd64 oci production-annotations docker29-production-annotations
+  export FAKE_PRELOAD_ID="$DESCRIPTOR_A"
+  export FAKE_IMAGE_ID="$DESCRIPTOR_A"
+  run_entry "$SHA_A" "$ARCHIVE_SUM" "$ARCHIVE_IMAGE_ID" "$DESCRIPTOR_A"
+  [[ "$(grep -c "^save son-yorum:sha-${SHA_A}$" "$DOCKER_LOG")" == 2 ]]
+  [[ "$(sed -n '1p' "$WORK/receipt")" == "son-yorum:sha-${SHA_A}" ]]
+  [[ "$(grep -Fc -- "--allowed-image-reference \"\$trusted_production_reference\"" "$ROOT/deploy/production-entry.sh")" == 3 ]]
+  grep -Fq "trusted_production_reference=\"ghcr.io/sevilayerkan/son-yorum:sha-\${sha}\"" \
+    "$ROOT/deploy/production-entry.sh"
+
+  new_work
+  install_entry_docker
+  write_archive amd64 oci unrelated-incoming docker29-post-push-annotations
+  run_fail "$ROOT/deploy/production-entry.sh" \
+    "$SHA_A" "$ARCHIVE_SUM" "$ARCHIVE_IMAGE_ID" >/dev/null
+  grep -q "unexpected image reference" "$WORK/err"
+  assert_no_receipt
+
+  new_work
+  install_entry_docker
+  write_archive amd64 oci shared-annotations docker29-production-annotations
+  local expected_config="$ARCHIVE_IMAGE_ID"
+  python3 "$ROOT/deploy/test/build-fixture-archive.py" \
+    --output "$WORK/unrelated-save.tar.gz" \
+    --sha "$SHA_A" \
+    --layout oci \
+    --salt shared-annotations \
+    --mutate docker29-post-push-annotations >/dev/null
+  export FAKE_SAVE_ARCHIVE="$WORK/unrelated-save.tar.gz"
+  export FAKE_PRELOAD_ID="$DESCRIPTOR_A"
+  export FAKE_IMAGE_ID="$DESCRIPTOR_A"
+  run_fail "$ROOT/deploy/production-entry.sh" \
+    "$SHA_A" "$ARCHIVE_SUM" "$expected_config" "$DESCRIPTOR_A" >/dev/null
+  grep -q "unexpected image reference" "$WORK/err"
+  grep -q "Refusing a local tag that already points at a different image" "$WORK/err"
+  assert_no_receipt
+
+  new_work
+  install_entry_docker
+  write_archive amd64 oci shared-loaded-annotations docker29-production-annotations
+  expected_config="$ARCHIVE_IMAGE_ID"
+  python3 "$ROOT/deploy/test/build-fixture-archive.py" \
+    --output "$WORK/unrelated-save.tar.gz" \
+    --sha "$SHA_A" \
+    --layout oci \
+    --salt shared-loaded-annotations \
+    --mutate docker29-post-push-annotations >/dev/null
+  export FAKE_SAVE_ARCHIVE="$WORK/unrelated-save.tar.gz"
+  export FAKE_IMAGE_ID="$DESCRIPTOR_A"
+  run_fail "$ROOT/deploy/production-entry.sh" \
+    "$SHA_A" "$ARCHIVE_SUM" "$expected_config" "$DESCRIPTOR_A" >/dev/null
+  grep -q "unexpected image reference" "$WORK/err"
+  grep -q "Config digest does not match the loaded image" "$WORK/err"
+  assert_no_receipt
+}
+
 test_entry_distinct_descriptor_and_config() {
   new_work
   install_entry_docker
@@ -693,6 +752,15 @@ test_publish_missing_tag() {
 test_publish_same_image_skips_push() {
   install_registry_fakes
   publish_env
+  export REMOTE_TAG="ghcr.io/sevilayerkan/son-yorum-cd-bug-015-integration:sha-${SHA_A}"
+  PUBLISH_CONFIG_DIGEST="$(python3 "$ROOT/deploy/test/build-fixture-archive.py" \
+    --output "$FAKE_SAVE_ARCHIVE" \
+    --sha "$SHA_A" \
+    --layout oci \
+    --salt publish-after-push \
+    --mutate docker29-post-push-annotations)"
+  export PUBLISH_CONFIG_DIGEST
+  export FAKE_CONFIG_DIGEST="$PUBLISH_CONFIG_DIGEST"
   export FAKE_REMOTE=same
   "$ROOT/deploy/ci/push-immutable-tag.sh" >"$WORK/out" 2>"$WORK/err"
   if [[ -f "$FAKE_DIR/pushed" ]]; then
@@ -1219,6 +1287,36 @@ test_archive_rejections_and_real_layouts() {
     --max-compressed 1073741824 \
     --max-uncompressed 4294967296)"
   [[ "$derived_config" == "$ARCHIVE_IMAGE_ID" ]]
+  local post_push_reference="ghcr.io/sevilayerkan/son-yorum-cd-bug-015-integration:sha-${SHA_A}"
+  write_archive amd64 oci docker29-post-push docker29-post-push-annotations
+  if python3 "$ROOT/deploy/validate-image-archive.py" \
+    --archive "$WORK/staging/son-yorum-${SHA_A}.tar.gz" \
+    --sha "$SHA_A" \
+    --print-config-digest \
+    --max-compressed 1073741824 \
+    --max-uncompressed 4294967296 >"$WORK/out" 2>"$WORK/err"; then
+    die "accepted post-push registry annotations without an exact allowed reference"
+  fi
+  grep -q "unexpected image reference" "$WORK/err"
+  derived_config="$(python3 "$ROOT/deploy/validate-image-archive.py" \
+    --archive "$WORK/staging/son-yorum-${SHA_A}.tar.gz" \
+    --sha "$SHA_A" \
+    --print-config-digest \
+    --max-compressed 1073741824 \
+    --max-uncompressed 4294967296 \
+    --allowed-image-reference "$post_push_reference")"
+  [[ "$derived_config" == "$ARCHIVE_IMAGE_ID" ]]
+  if python3 "$ROOT/deploy/validate-image-archive.py" \
+    --archive "$WORK/staging/son-yorum-${SHA_A}.tar.gz" \
+    --sha "$SHA_A" \
+    --print-config-digest \
+    --max-compressed 1073741824 \
+    --max-uncompressed 4294967296 \
+    --allowed-image-reference "ghcr.io/sevilayerkan/other-package:sha-${SHA_A}" \
+    >"$WORK/out" 2>"$WORK/err"; then
+    die "accepted post-push registry annotations for a different repository"
+  fi
+  grep -q "unexpected image reference" "$WORK/err"
   write_archive amd64 oci docker29-docker-v2 docker29-docker-media-types
   derived_config="$(python3 "$ROOT/deploy/validate-image-archive.py" \
     --archive "$WORK/staging/son-yorum-${SHA_A}.tar.gz" \
@@ -1776,6 +1874,7 @@ for required_cmd in flock jq python3 sha256sum timeout gzip; do
 done
 
 run_test "entrypoint success" test_entry_success
+run_test "entrypoint production registry annotations" test_entry_production_registry_annotations
 run_test "entrypoint distinct descriptor and config" test_entry_distinct_descriptor_and_config
 run_test "entrypoint cross-store descriptor change" test_entry_cross_store_descriptor_change
 run_test "entrypoint rejects caller-reported id bypass" test_entry_rejects_reported_id_bypass

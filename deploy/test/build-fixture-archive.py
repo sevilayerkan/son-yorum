@@ -89,6 +89,8 @@ def build(sha: str, arch: str, layout: str, salt: str, mutate: str) -> tuple[byt
             "docker29-config-annotation",
             "docker29-config-annotation-mismatch",
             "docker29-docker-media-types",
+            "docker29-post-push-annotations",
+            "docker29-production-annotations",
         )
         else len(b"fixture-layer\n")
     )
@@ -184,11 +186,25 @@ def build(sha: str, arch: str, layout: str, salt: str, mutate: str) -> tuple[byt
             "docker29-config-annotation",
             "docker29-config-annotation-mismatch",
             "docker29-docker-media-types",
+            "docker29-post-push-annotations",
+            "docker29-production-annotations",
         ):
             runnable_descriptor.pop("platform")
             runnable_descriptor["annotations"]["config.digest"] = image_id
         if mutate == "docker29-config-annotation-mismatch":
             runnable_descriptor["annotations"]["config.digest"] = f"sha256:{'6' * 64}"
+        if mutate in (
+            "docker29-post-push-annotations",
+            "docker29-production-annotations",
+        ):
+            repository = (
+                "sevilayerkan/son-yorum"
+                if mutate == "docker29-production-annotations"
+                else "sevilayerkan/son-yorum-cd-bug-015-integration"
+            )
+            runnable_descriptor["annotations"][
+                "containerd.io/distribution.source.ghcr.io"
+            ] = repository
         if mutate == "runnable-descriptor-media-type-absent":
             runnable_descriptor.pop("mediaType")
         if mutate == "runnable-descriptor-media-type-invalid":
@@ -442,6 +458,8 @@ def main() -> int:
             "docker29-config-annotation",
             "docker29-config-annotation-mismatch",
             "docker29-docker-media-types",
+            "docker29-post-push-annotations",
+            "docker29-production-annotations",
             "oci-index-media-type-absent",
             "oci-index-media-type-invalid",
             "oci-manifest-media-type-absent",

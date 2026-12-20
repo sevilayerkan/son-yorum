@@ -54,6 +54,33 @@ if [[ -z "$tag_file" ]]; then
   printf '%s\n' "$REMOTE_TAG" >"$tag_file"
 fi
 
+declare -a remotes=()
+declare -a repos=()
+declare -a tags=()
+while IFS= read -r remote || [[ -n "$remote" ]]; do
+  [[ -z "$remote" ]] && continue
+  if [[ "$remote" == *:latest || "$remote" != ghcr.io/*:* ]]; then
+    echo "Refusing a floating or non-GHCR tag." >&2
+    exit 1
+  fi
+  if [[ ! "$remote" =~ ^ghcr\.io/([a-z0-9][a-z0-9._-]*/[a-z0-9][a-z0-9._-]*):([A-Za-z0-9._-]{1,128})$ ]]; then
+    echo "Refusing remote tag ${remote}." >&2
+    exit 1
+  fi
+  if [[ "${BASH_REMATCH[2]}" == *..* ]]; then
+    echo "Refusing remote tag ${remote}." >&2
+    exit 1
+  fi
+  remotes+=("$remote")
+  repos+=("${BASH_REMATCH[1]}")
+  tags+=("${BASH_REMATCH[2]}")
+done <"$tag_file"
+
+if [[ "${#tags[@]}" -eq 0 ]]; then
+  echo "No image tags were provided." >&2
+  exit 1
+fi
+
 local_id="$(docker image inspect --format '{{.Id}}' "$LOCAL_TAG")"
 if [[ ! "$local_id" =~ ^sha256:[0-9a-f]{64}$ ]]; then
   echo "Local image id is not a sha256 digest." >&2
@@ -70,13 +97,18 @@ else
 fi
 sum=""
 docker save "$LOCAL_TAG" | gzip -c >"$archive"
+declare -a archive_reference_args=()
+for remote in "${remotes[@]}"; do
+  archive_reference_args+=(--allowed-image-reference "$remote")
+done
 local_config_digest="$(
   python3 "$root/deploy/validate-image-archive.py" \
     --archive "$archive" \
     --sha "$RELEASE_SHA" \
     --print-config-digest \
     --max-compressed 1073741824 \
-    --max-uncompressed 4294967296
+    --max-uncompressed 4294967296 \
+    "${archive_reference_args[@]}"
 )"
 if [[ ! "$local_config_digest" =~ ^sha256:[0-9a-f]{64}$ ]]; then
   echo "Validated archive did not provide a usable config digest." >&2
@@ -172,31 +204,6 @@ inspect_remote() {
   fi
   printf 'present %s %s\n' "$config" "$manifest"
 }
-
-declare -a repos=()
-declare -a tags=()
-while IFS= read -r remote || [[ -n "$remote" ]]; do
-  [[ -z "$remote" ]] && continue
-  if [[ "$remote" == *:latest || "$remote" != ghcr.io/*:* ]]; then
-    echo "Refusing a floating or non-GHCR tag." >&2
-    exit 1
-  fi
-  if [[ ! "$remote" =~ ^ghcr\.io/([a-z0-9][a-z0-9._-]*/[a-z0-9][a-z0-9._-]*):([A-Za-z0-9._-]{1,128})$ ]]; then
-    echo "Refusing remote tag ${remote}." >&2
-    exit 1
-  fi
-  if [[ "${BASH_REMATCH[2]}" == *..* ]]; then
-    echo "Refusing remote tag ${remote}." >&2
-    exit 1
-  fi
-  repos+=("${BASH_REMATCH[1]}")
-  tags+=("${BASH_REMATCH[2]}")
-done <"$tag_file"
-
-if [[ "${#tags[@]}" -eq 0 ]]; then
-  echo "No image tags were provided." >&2
-  exit 1
-fi
 
 fetch_token "${repos[0]}"
 

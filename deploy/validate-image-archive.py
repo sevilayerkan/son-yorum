@@ -23,6 +23,10 @@ import zlib
 HEX64 = re.compile(r"^[0-9a-f]{64}$")
 SHA40 = re.compile(r"^[0-9a-f]{40}$")
 DIGEST = re.compile(r"^sha256:[0-9a-f]{64}$")
+GHCR_REFERENCE = re.compile(
+    r"^ghcr\.io/([a-z0-9][a-z0-9._-]*/[a-z0-9][a-z0-9._-]*):([A-Za-z0-9._-]{1,128})$"
+)
+GHCR_SOURCE_ANNOTATION = "containerd.io/distribution.source.ghcr.io"
 LEGACY_LAYER = re.compile(r"^[0-9a-f]{64}/layer\.tar$")
 BLOB = re.compile(r"^blobs/sha256/[0-9a-f]{64}$")
 CONFIG_FILE = re.compile(r"^[0-9a-f]{64}\.json$")
@@ -308,20 +312,25 @@ def parent_dirs(path: str) -> list[str]:
     return dirs
 
 
-def annotation_allowed(value: str, sha: str) -> bool:
+def annotation_allowed(value: str, sha: str, allowed_references: frozenset[str]) -> bool:
     allowed = {
         f"sha-{sha}",
         f"son-yorum:sha-{sha}",
         f"docker.io/library/son-yorum:sha-{sha}",
     }
-    if value in allowed:
+    if value in allowed or value in allowed_references:
         return True
     if "/" in value or ":" in value:
         return False
     return True
 
 
-def validate_annotations(item: dict, sha: str) -> dict[str, str]:
+def validate_annotations(
+    item: dict,
+    sha: str,
+    allowed_references: frozenset[str],
+    allowed_ghcr_sources: frozenset[str],
+) -> dict[str, str]:
     annotations = item.get("annotations", {})
     annotation_map = require_object(annotations, "image index") if annotations else {}
     allowed_names = {"io.containerd.image.name", "org.opencontainers.image.ref.name"}
@@ -330,7 +339,10 @@ def validate_annotations(item: dict, sha: str) -> dict[str, str]:
         if not isinstance(key, str) or not isinstance(value, str):
             fail("Refusing an unexpected image reference in the archive index.")
         if key in allowed_names:
-            if not annotation_allowed(value, sha):
+            if not annotation_allowed(value, sha, allowed_references):
+                fail("Refusing an unexpected image reference in the archive index.")
+        elif key == GHCR_SOURCE_ANNOTATION:
+            if value not in allowed_ghcr_sources:
                 fail("Refusing an unexpected image reference in the archive index.")
         elif key == "vnd.docker.reference.digest":
             if DIGEST.fullmatch(value) is None:
@@ -472,6 +484,8 @@ def validate_index(
     config_digest: str,
     manifest_layers: list[str],
     files: dict[str, dict],
+    allowed_references: frozenset[str],
+    allowed_ghcr_sources: frozenset[str],
 ) -> set[str]:
     runnable: list[str] = []
     runnable_descriptors: set[str] = set()
@@ -514,7 +528,12 @@ def validate_index(
             fail("Refusing an archive that does not contain exactly one image.")
         for raw_item in manifests:
             item = require_object(raw_item, "image index")
-            annotation_map = validate_annotations(item, sha)
+            annotation_map = validate_annotations(
+                item,
+                sha,
+                allowed_references,
+                allowed_ghcr_sources,
+            )
             digest = item.get("digest")
             if not isinstance(digest, str):
                 fail("Refusing an OCI index descriptor without a digest.")
@@ -614,6 +633,8 @@ def validate_members(
     max_compressed: int,
     max_uncompressed: int,
     max_retained: int,
+    allowed_references: frozenset[str],
+    allowed_ghcr_sources: frozenset[str],
 ) -> str:
     if max_compressed < 1 or max_uncompressed < 1 or max_retained < 1:
         fail("Refusing an archive outside the size bound.")
@@ -783,7 +804,17 @@ def validate_members(
         index_file = files["index.json"]
         if index_file["data"] is None:
             fail("Refusing an OCI layout without retained index.json metadata.")
-        referenced_blobs.update(validate_index(index_file["data"], sha, config_digest, normalized_layers, files))
+        referenced_blobs.update(
+            validate_index(
+                index_file["data"],
+                sha,
+                config_digest,
+                normalized_layers,
+                files,
+                allowed_references,
+                allowed_ghcr_sources,
+            )
+        )
     if uses_blobs:
         actual_blobs = {name for name in files if BLOB.fullmatch(name)}
         missing_blobs = referenced_blobs - actual_blobs
@@ -813,6 +844,12 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
     identity.add_argument("--config-digest")
     identity.add_argument("--image-id", dest="legacy_image_id")
     parser.add_argument("--print-config-digest", action="store_true")
+    parser.add_argument(
+        "--allowed-image-reference",
+        action="append",
+        default=[],
+        help="Exact protected GHCR reference allowed in Docker 29 archive annotations.",
+    )
     parser.add_argument("--max-compressed", required=True, type=int)
     parser.add_argument("--max-uncompressed", required=True, type=int)
     parser.add_argument(
@@ -836,6 +873,15 @@ def main(argv: list[str]) -> int:
     if expected_config_digest is not None and DIGEST.fullmatch(expected_config_digest) is None:
         print("Refusing a config digest that is not sha256 and 64 lowercase hex characters.", file=sys.stderr)
         return 1
+    allowed_references: set[str] = set()
+    allowed_ghcr_sources: set[str] = set()
+    for reference in args.allowed_image_reference:
+        match = GHCR_REFERENCE.fullmatch(reference)
+        if match is None or match.group(2) == "latest" or ".." in match.group(2):
+            print("Refusing an allowed image reference that is not a protected GHCR tag.", file=sys.stderr)
+            return 1
+        allowed_references.add(reference)
+        allowed_ghcr_sources.add(match.group(1))
     try:
         config_digest = validate_members(
             args.archive,
@@ -844,6 +890,8 @@ def main(argv: list[str]) -> int:
             args.max_compressed,
             args.max_uncompressed,
             args.max_retained_metadata,
+            frozenset(allowed_references),
+            frozenset(allowed_ghcr_sources),
         )
     except ArchiveRejected as exc:
         print(str(exc), file=sys.stderr)

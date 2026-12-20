@@ -197,6 +197,7 @@ assert_docker_image_id "$reported_runner_local_id"
 assert_trusted_script "$ENTRY_LIB"
 assert_trusted_script "$INTAKE_PY"
 assert_trusted_script "$VALIDATE_PY"
+trusted_production_reference="ghcr.io/sevilayerkan/son-yorum:sha-${sha}"
 
 if [[ -L "$AUTH_FILE" || ! -f "$AUTH_FILE" ]]; then
   echo "Deploy authorization is not installed." >&2
@@ -293,6 +294,7 @@ if ! run_python "$VALIDATE_PY" \
   --archive "$work/archive.tar.gz" \
   --sha "$sha" \
   --config-digest "$config_digest" \
+  --allowed-image-reference "$trusted_production_reference" \
   --max-compressed "$ARCHIVE_MAX_BYTES" \
   --max-uncompressed "$ARCHIVE_MAX_UNCOMPRESSED_BYTES"; then
   exit 1
@@ -307,6 +309,7 @@ if existing_id="$("$DOCKER_BIN" image inspect --format '{{.Id}}' "$tag" 2>/dev/n
     --archive "$existing_archive" \
     --sha "$sha" \
     --config-digest "$config_digest" \
+    --allowed-image-reference "$trusted_production_reference" \
     --max-compressed "$ARCHIVE_MAX_BYTES" \
     --max-uncompressed "$ARCHIVE_MAX_UNCOMPRESSED_BYTES"; then
     echo "Refusing a local tag that already points at a different image." >&2
@@ -452,6 +455,7 @@ if ! "$DOCKER_BIN" save "$tag" | "$GZIP_BIN" -c >"$loaded_archive" || ! run_pyth
   --archive "$loaded_archive" \
   --sha "$sha" \
   --config-digest "$config_digest" \
+  --allowed-image-reference "$trusted_production_reference" \
   --max-compressed "$ARCHIVE_MAX_BYTES" \
   --max-uncompressed "$ARCHIVE_MAX_UNCOMPRESSED_BYTES"; then
   reject_loaded_image "Config digest does not match the loaded image."
