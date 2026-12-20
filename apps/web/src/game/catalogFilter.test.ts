@@ -17,6 +17,7 @@ describe('card catalog filters', () => {
     expect(catalogCategoryLabel('retweet')).toBe('Dinamik');
     expect(cardMatchesFilter('retweet', 'action')).toBe(false);
     expect(catalogKinds('shield')).toEqual(['reaction']);
+    expect(catalogKinds('verified')).toEqual(['action', 'reaction']);
     expect(catalogKinds('flood')).toEqual(['support']);
     expect(catalogKinds('block')).toEqual(['action']);
     expect(cardMatchesFilter('keyboard', 'all')).toBe(true);

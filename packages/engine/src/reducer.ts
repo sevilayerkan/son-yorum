@@ -28,6 +28,7 @@ import {
   requireTurn,
   shieldAttack,
   timeoutKeyboard,
+  verifyAttack,
 } from './play.js';
 import type { CommandContext, GameState } from './types.js';
 
@@ -224,6 +225,10 @@ function run(
       if (command.action === 'shield') {
         if (command.instanceId === undefined) return engineError('CARD_NOT_IN_HAND', 'Shield');
         return shieldAttack(state, command.actorId, command.instanceId, context, events);
+      }
+      if (command.action === 'verify') {
+        if (command.instanceId === undefined) return engineError('CARD_NOT_IN_HAND', 'Mavi tik');
+        return verifyAttack(state, command.actorId, command.instanceId, context, events);
       }
       if (command.instanceId === undefined || command.targetId === undefined) {
         return engineError('INVALID_TARGET', 'Redirect needs a target');

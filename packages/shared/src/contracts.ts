@@ -145,7 +145,7 @@ export const mutationPayloadSchemas = {
   'game:submitKeyboard': z.strictObject({ instanceId: idSchema, text: keyboardTextSchema }),
   'game:saveKeyboard': z.strictObject({ text: z.string().max(1600) }),
   'game:attackRespond': z.strictObject({
-    action: z.enum(['accept', 'redirect', 'shield']),
+    action: z.enum(['accept', 'redirect', 'shield', 'verify']),
     instanceId: idSchema.optional(),
     targetId: idSchema.optional(),
   }),

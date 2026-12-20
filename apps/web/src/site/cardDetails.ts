@@ -2,7 +2,8 @@ import type { SpecialEffectId } from '@son-yorum/engine';
 
 /** Category shown beside the effect. Retweet inherits the copied effect at the table. */
 export function cardCategory(effectId: SpecialEffectId): string {
-  if (effectId === 'attack_two' || effectId === 'attack_four') return 'Hamle ve reaksiyon';
+  if (effectId === 'attack_two' || effectId === 'attack_four' || effectId === 'verified')
+    return 'Hamle ve reaksiyon';
   if (effectId === 'shield') return 'Reaksiyon';
   if (effectId === 'keyboard' || effectId === 'pin' || effectId === 'flood') return 'Yorum desteği';
   if (effectId === 'retweet') return 'Kopyalanan kartın kategorisi';
@@ -28,7 +29,8 @@ export const CARD_DETAILS: Record<SpecialEffectId, string> = {
   unfollow: 'Elindeki bir kartı hedefe verirsin. Son kartınsa verme yapılmaz.',
   hacked: 'Kalan eller değişir. Kilitli yorumlar yerinde kalır. Son kartınsa takas olmaz.',
   note: 'Hedefin kilitli yorumunu geri verir ve onu yeniden sıraya sokar.',
-  verified: 'Bu tweette hedefli özel kartlar sana işlemez. Son Yorum ihbarını durdurmaz.',
+  verified:
+    'Bu tweette hedefli özel kartlar sana işlemez. Saldırıya cevap olarak oynarsan cezanın tamamı sıradaki uygun oyuncuya geçer; uygun kimse yoksa zincir iptal olur. Son Yorum ihbarını durdurmaz.',
   reverse: 'Sıra yönünü çevirir. Tam iki rakip varsa bir kişiyi de atlatır.',
   flood:
     'İki yorum ayrı ayrı yarışır. Biri kazanırsa ikisi de gider. İkisi de kaybederse iki kart çekersin.',

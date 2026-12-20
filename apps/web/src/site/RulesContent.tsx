@@ -11,7 +11,8 @@ const SECTIONS: { title: string; points: string[] }[] = [
     title: 'Kart türleri',
     points: [
       'Hamle kartları sıran gelince oynanır: Engelle, Edit, DM kutusu, Gündem değişti, Gölge ban, Takipten çık, Hesap çalındı, Topluluk notu, Mavi tik ve U dönüşü.',
-      'Reaksiyon kartı Linç Savar’dır. Yalnız açık bir saldırıya cevap verir ve bütün zinciri iptal eder.',
+      'Linç Savar yalnız açık bir saldırıya cevap verir ve bütün zinciri iptal eder.',
+      'Mavi tik hem hamle hem reaksiyondur. Saldırıya cevap olarak oynarsan seni korur ve cezanın tamamını sıradaki uygun oyuncuya geçirir.',
       'Yorum destek kartları yorumunla birlikte oynanır: Klavye delikanlısı, Başa sabitle ve Flood.',
       'Linç ve Viral oldu hem normal hamle hem reaksiyondur. Hedef kabul eder, üstüne ekler veya başka oyuncuya yönlendirir.',
       'Retweet, kopyaladığı etkinin kategorisini alır. Saldırı kopyaladıysa reaksiyon da olabilir.',
@@ -30,7 +31,8 @@ const SECTIONS: { title: string; points: string[] }[] = [
   {
     title: 'Saldırılar',
     points: [
-      'Linç +2, Viral oldu +4 çektirir. Hedef kabul eder, başka birine yönlendirir veya Linç Savar oynar.',
+      'Linç +2, Viral oldu +4 çektirir. Hedef kabul eder, başka birine yönlendirir, Linç Savar ya da Mavi tik oynar.',
+      'Mavi tik cezayı artırmadan ve iptal etmeden, sıra yönünde korunmayan ve hâlâ oynayan ilk oyuncuya geçirir. Böyle biri yoksa zincir iptal olur.',
       'Linç Savar bütün zinciri iptal eder ve Retweet hafızasını değiştirmez. Kabul edilen zincir son saldırı türünü hafızaya yazar.',
       'Retweet son geçerli etkiyi kopyalar. Kendini kopyalamaz. Viral oldu kopyalanabilir.',
     ],

@@ -13,7 +13,8 @@ export const CATALOG_FILTER_LABEL: Record<Exclude<CatalogFilter, 'all'>, string>
 
 /** Categories a card belongs to. Linç and Viral oldu stay in both attack lists. */
 export function catalogKinds(effectId: SpecialEffectId): Exclude<CatalogFilter, 'all'>[] {
-  if (effectId === 'attack_two' || effectId === 'attack_four') return ['action', 'reaction'];
+  if (effectId === 'attack_two' || effectId === 'attack_four' || effectId === 'verified')
+    return ['action', 'reaction'];
   if (effectId === 'shield') return ['reaction'];
   if (effectId === 'keyboard' || effectId === 'pin' || effectId === 'flood') return ['support'];
   if (effectId === 'retweet') return ['dynamic'];

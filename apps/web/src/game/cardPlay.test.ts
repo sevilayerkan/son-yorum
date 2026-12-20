@@ -18,6 +18,14 @@ function click(overrides: Partial<CardClick> = {}): CardClick {
 }
 
 describe('interpretCardClick', () => {
+  it('answers an attack with Mavi tik as a reaction', () => {
+    expect(
+      interpretCardClick(
+        click({ kind: 'special', effectId: 'verified', respondAttack: true, playable: true }),
+      ),
+    ).toEqual({ kind: 'verify' });
+  });
+
   it('plays a comment as soon as it is tapped during selection', () => {
     expect(interpretCardClick(click({ selecting: true }))).toEqual({ kind: 'play-comment' });
   });

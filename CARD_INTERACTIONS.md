@@ -7,6 +7,7 @@ Kesin kurallar `DECISIONS.md` dosyasındadır.
 | +4 ardından +2 | Bekleyen ceza 6 |
 | Zincir önceki hedefe döner | Geçerli; aktif hedef yeniden yanıt verir |
 | Zincirde Linç Savar | Tüm mevcut ceza sıfırlanır; oynanan kartlar atılır |
+| Zincirde Mavi tik | Hedef korunur; toplam ceza artmadan sıra yönündeki ilk uygun oyuncuya geçer. Korunan, bitiren, ayrılan ve bağlantısı kopan atlanır. Uygun kimse yoksa zincir iptal olur. Retweet hafızası değişmez |
 | Aynı hedefe ikinci bağımsız saldırı | Geçerli, yeni zincir |
 | Mavi tik ve hedefli olumsuz etki | Korunan oyuncu hedef seçilemez (zincir yönlendirmesi dahil); komut reddedilir, kart elde kalır |
 | Retweet ve Viral oldu / Retweet / Linç Savar | Kopyalanamaz |
