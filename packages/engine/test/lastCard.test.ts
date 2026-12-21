@@ -131,10 +131,13 @@ describe('BUG-002: a last special card with no legal target', () => {
     if (opponent === undefined) throw new Error('no opponent');
     state.verified.push(opponent);
     const block = give(state, actor, 'block');
-    const next = apply(state, { type: 'playSpecial', actorId: actor, instanceId: block });
-    expect(next.players[actor]?.status).toBe('active');
-    expect(next.hands[actor]).toContain(block);
-    expect(next.phase).toBe('TURN');
+    // BUG-007: rejected instead of opening an empty chooser; card and turn stay put.
+    fail(state, { type: 'playSpecial', actorId: actor, instanceId: block }, 'INVALID_TARGET');
+    expect(state.choice).toBeNull();
+    expect(state.players[actor]?.status).toBe('active');
+    expect(state.hands[actor]).toContain(block);
+    expect(state.phase).toBe('TURN');
+    expect(state.turnPlayerId).toBe(actor);
   });
 
   it('rejects the play off turn and still requires Flood and pin comments', () => {

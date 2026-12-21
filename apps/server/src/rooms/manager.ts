@@ -463,7 +463,7 @@ export class RoomManager {
       publicGameMessage(room.game, connected, this.botIds(runtime)),
     );
     if (room.game.players[memberId]) {
-      channel.emit(socketId, 'game:privateState', toPrivateView(room.game, memberId));
+      channel.emit(socketId, 'game:privateState', toPrivateView(room.game, memberId, connected));
     }
   }
 
@@ -497,7 +497,9 @@ export class RoomManager {
       const view = roomView(room, member.id, connected);
       const isPlayer = member.role === 'player';
       const privateView =
-        isPlayer && room.game?.players[member.id] ? toPrivateView(room.game, member.id) : null;
+        isPlayer && room.game?.players[member.id]
+          ? toPrivateView(room.game, member.id, connected)
+          : null;
       for (const socketId of sockets) {
         channel.emit(socketId, 'room:state', view);
         if (!isPlayer || publicMessage === null) continue;

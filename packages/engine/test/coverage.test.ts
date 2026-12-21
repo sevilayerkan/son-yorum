@@ -65,18 +65,14 @@ describe('special cards', () => {
         fail(state, { type: 'playSpecial', actorId: actor, instanceId }, 'NOTHING_TO_COPY');
         continue;
       }
+      if (effect === 'note') {
+        // BUG-007: nobody has submitted yet, so Note is rejected before a chooser opens.
+        fail(state, { type: 'playSpecial', actorId: actor, instanceId }, 'INVALID_TARGET');
+        continue;
+      }
       state = apply(state, { type: 'playSpecial', actorId: actor, instanceId });
       if (effect === 'keyboard') {
         expect(state.keyboard?.playerId).toBe(actor);
-        continue;
-      }
-      if (effect === 'note') {
-        expect(toPublicView(state).legalTargetIds).toEqual([]);
-        fail(
-          state,
-          { type: 'confirmChoice', actorId: actor, targetId: otherOf(state, actor) },
-          'INVALID_TARGET',
-        );
         continue;
       }
       if (state.choice?.kind === 'flood') {

@@ -1746,6 +1746,10 @@ export function PlayPage() {
                         case 'reselect':
                           return;
                         case 'redirect':
+                          if (table.legalTargetIds.length === 0) {
+                            setHint('Saldırıyı yönlendirecek geçerli hedef yok.');
+                            return;
+                          }
                           setRedirectId(card.instanceId);
                           return;
                         case 'shield':

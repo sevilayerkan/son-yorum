@@ -2,7 +2,7 @@ import { effectOf, handOf, isComment } from './deck.js';
 import { validTarget } from './flow.js';
 import { awaitedActions } from './lifecycle.js';
 import { hasSubmission, isActive, isShadowed, owesComment } from './players.js';
-import { copiedEffect } from './play.js';
+import { copiedEffect, hasLegalTarget, needsTarget } from './play.js';
 import type { ChoiceKind, GameState, SpecialEffectId, StatusEffectType } from './types.js';
 
 export interface HandCardView {
@@ -236,7 +236,11 @@ export function toPublicView(state: GameState, connectedIds?: ReadonlySet<string
   };
 }
 
-function playableSpecials(state: GameState, playerId: string): string[] {
+function playableSpecials(
+  state: GameState,
+  playerId: string,
+  connectedIds?: ReadonlySet<string>,
+): string[] {
   const hand = handOf(state, playerId);
   const attack = state.pendingAttack;
   if (attack?.targetId === playerId) {
@@ -260,13 +264,22 @@ function playableSpecials(state: GameState, playerId: string): string[] {
   ) {
     return [];
   }
+  const lastCard = hand.length === 1;
+  const context = connectedIds === undefined ? { now: 0 } : { now: 0, connectedIds };
+  // A non-last targeted special with nobody to target would open an empty chooser.
+  const targetless = (effect: SpecialEffectId | null): boolean =>
+    !lastCard &&
+    effect !== null &&
+    needsTarget(effect) &&
+    !hasLegalTarget(state, playerId, effect, context);
   if (state.drawDecision && state.drawDecision.playerId === playerId) {
     const effect = effectOf(state, state.drawDecision.instanceId);
-    return effect === null ? [] : [state.drawDecision.instanceId];
+    if (effect === null) return [];
+    const resolved = effect === 'retweet' ? copiedEffect(state, false) : effect;
+    return targetless(resolved) ? [] : [state.drawDecision.instanceId];
   }
   if (isShadowed(state, playerId)) return [];
   const comments = hand.filter((id) => isComment(state, id)).length;
-  const lastCard = hand.length === 1;
   return hand.filter((id) => {
     const effect = effectOf(state, id);
     if (effect === null) return false;
@@ -275,13 +288,19 @@ function playableSpecials(state: GameState, playerId: string): string[] {
     if (resolved === 'flood') return comments >= 2;
     if (resolved === 'pin') return comments >= 1;
     if (resolved === 'verified' && state.verified.includes(playerId)) return false;
+    if (targetless(resolved)) return false;
     return true;
   });
 }
 
-export function toPrivateView(state: GameState, playerId: string): PrivateGameView {
+/** Omitted connections count as online, as in the public view. */
+export function toPrivateView(
+  state: GameState,
+  playerId: string,
+  connectedIds?: ReadonlySet<string>,
+): PrivateGameView {
   const hand = handOf(state, playerId).map((id) => cardView(state, id));
-  const playable = playableSpecials(state, playerId);
+  const playable = playableSpecials(state, playerId, connectedIds);
   const submission = state.submissions[playerId];
   const actions = allowed(state, playerId, playable);
   return {

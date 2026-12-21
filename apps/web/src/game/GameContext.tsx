@@ -14,6 +14,14 @@ import type {
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { io, type Socket } from 'socket.io-client';
 import { errorText } from './labels';
+import {
+  ackNoticeKind,
+  afterExpiry,
+  afterSuccess,
+  TRANSIENT_NOTICE_MS,
+  type Notice,
+  type NoticeKind,
+} from './notice';
 import { SERVER_URL, socketEndpoint } from './serverEndpoint';
 import { clearSession, saveSession } from './session';
 import { trackBrowserAction } from '../analytics/browser';
@@ -47,7 +55,8 @@ interface Bridge {
   setTable: (view: PublicGameMessage) => void;
   setHand: (view: PrivateGameView) => void;
   pushEvents: (events: GameEvent[], replace?: boolean) => void;
-  setNotice: (notice: string | null) => void;
+  setNotice: (notice: string | null, kind?: NoticeKind) => void;
+  clearTransientNotice: () => void;
   setClosed: (closed: string | null) => void;
   setConnected: (connected: boolean) => void;
 }
@@ -56,6 +65,7 @@ let socket: GameSocket | null = null;
 let session: SessionInfo | null = null;
 let version = 0;
 let bridge: Bridge | null = null;
+let noticeSeq = 0;
 
 function failMessage(ack: Ack): string {
   return ack.ok ? '' : errorText(ack.errorCode);
@@ -196,10 +206,11 @@ async function send<E extends MutationEvent>(
     } as never,
   );
   if (!ack.ok) {
-    bridge?.setNotice(failMessage(ack));
+    bridge?.setNotice(failMessage(ack), ackNoticeKind(ack.errorCode));
     return false;
   }
   version = ack.version;
+  bridge?.clearTransientNotice();
   if (event === 'game:start') {
     noteConfirmed('game_started', latestMode, `started:${String(ack.version)}`);
   } else if (event === 'game:rematch') {
@@ -219,7 +230,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
   const [table, setTable] = useState<PublicGameMessage | null>(null);
   const [hand, setHand] = useState<PrivateGameView | null>(null);
   const [events, setEvents] = useState<GameEvent[]>([]);
-  const [notice, setNotice] = useState<string | null>(null);
+  const [notice, setNoticeState] = useState<Notice | null>(null);
   const [closed, setClosed] = useState<string | null>(null);
   const [connected, setConnected] = useState(false);
 
@@ -234,7 +245,13 @@ export function GameProvider({ children }: { children: ReactNode }) {
       pushEvents(incoming, replace = false) {
         setEvents((prev) => (replace ? incoming : [...prev, ...incoming]).slice(-80));
       },
-      setNotice,
+      setNotice(text, kind = 'persistent') {
+        noticeSeq += 1;
+        setNoticeState(text === null ? null : { id: noticeSeq, text, kind });
+      },
+      clearTransientNotice() {
+        setNoticeState(afterSuccess);
+      },
       setClosed,
       setConnected,
     };
@@ -246,12 +263,23 @@ export function GameProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
+  useEffect(() => {
+    if (notice?.kind !== 'transient') return undefined;
+    const id = notice.id;
+    const timer = window.setTimeout(() => {
+      setNoticeState((current) => afterExpiry(current, id));
+    }, TRANSIENT_NOTICE_MS);
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [notice]);
+
   const api: GameApi = {
     room,
     table,
     hand,
     events,
-    notice,
+    notice: notice?.text ?? null,
     closed,
     connected,
     createRoom,

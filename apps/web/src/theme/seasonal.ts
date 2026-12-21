@@ -19,25 +19,26 @@ export interface SeasonalSurface {
   };
 }
 
-const OFF: SeasonalPrefs = { snow: false, lights: false, decor: false };
+/** Decorations are on until the player turns a flag off. Reduced motion freezes the snow. */
+export const SEASONAL_DEFAULTS: SeasonalPrefs = { snow: true, lights: true, decor: true };
 
-function flag(value: unknown): boolean {
-  return value === true;
+function flag(value: unknown, fallback: boolean): boolean {
+  return typeof value === 'boolean' ? value : fallback;
 }
 
 export function parseSeasonal(raw: string | null | undefined): SeasonalPrefs {
-  if (raw === null || raw === undefined || raw.length === 0) return { ...OFF };
+  if (raw === null || raw === undefined || raw.length === 0) return { ...SEASONAL_DEFAULTS };
   try {
     const value: unknown = JSON.parse(raw);
-    if (typeof value !== 'object' || value === null) return { ...OFF };
+    if (typeof value !== 'object' || value === null) return { ...SEASONAL_DEFAULTS };
     const record = value as { snow?: unknown; lights?: unknown; decor?: unknown };
     return {
-      snow: flag(record.snow),
-      lights: flag(record.lights),
-      decor: flag(record.decor),
+      snow: flag(record.snow, SEASONAL_DEFAULTS.snow),
+      lights: flag(record.lights, SEASONAL_DEFAULTS.lights),
+      decor: flag(record.decor, SEASONAL_DEFAULTS.decor),
     };
   } catch {
-    return { ...OFF };
+    return { ...SEASONAL_DEFAULTS };
   }
 }
 
@@ -45,7 +46,7 @@ export function readSeasonal(storage: PrefStorage | null): SeasonalPrefs {
   try {
     return parseSeasonal(storage?.getItem(SEASONAL_STORAGE_KEY) ?? null);
   } catch {
-    return { ...OFF };
+    return { ...SEASONAL_DEFAULTS };
   }
 }
 

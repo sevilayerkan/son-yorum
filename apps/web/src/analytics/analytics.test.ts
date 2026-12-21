@@ -35,7 +35,7 @@ function memory(initial: Record<string, string> = {}): PrefStorage {
 function defaults(overrides: Partial<AppearanceState> = {}): AppearanceState {
   return {
     theme: 'midnight',
-    seasonal: { snow: false, lights: false, decor: false },
+    seasonal: { snow: true, lights: true, decor: true },
     prefs: { motionOn: true, soundOn: false, volume: 0.5 },
     reducedMotion: false,
     ...overrides,
@@ -229,16 +229,20 @@ describe('appearance preferences', () => {
     expect(appearanceSnapshot(initial)).toMatchObject({
       snapshot: 'yes',
       theme: 'midnight',
-      snow: 'off',
-      lights: 'off',
-      decor: 'off',
+      snow: 'on',
+      lights: 'on',
+      decor: 'on',
       sound: 'off',
       motion: 'on',
       reduced_motion: 'off',
       volume_range: 'medium',
       matches_defaults: 'yes',
-      seasonal_independent: 'no',
+      seasonal_independent: 'yes',
     });
+    expect(
+      appearanceSnapshot(defaults({ seasonal: { snow: false, lights: false, decor: false } }))
+        .matches_defaults,
+    ).toBe('no');
     expect(volumeRange(0)).toBe('muted');
     expect(volumeRange(0.4)).toBe('low');
     expect(volumeRange(0.9)).toBe('high');
@@ -252,8 +256,7 @@ describe('appearance preferences', () => {
     expect(appearanceSnapshot(snowy).seasonal_independent).toBe('yes');
     expect(appearanceSnapshot({ ...snowy, theme: 'christmas' }).seasonal_independent).toBe('no');
     expect(appearanceChanges(initial, snowy).map((change) => change.params.setting)).toEqual([
-      'snow',
-      'decor',
+      'lights',
     ]);
     expect(
       appearanceChanges(initial, defaults({ prefs: { ...initial.prefs, volume: 0.6 } })),

@@ -1,5 +1,5 @@
 import { clampVolume, type TablePrefs } from '../game/table/prefs';
-import type { SeasonalPrefs } from '../theme/seasonal';
+import { SEASONAL_DEFAULTS, type SeasonalPrefs } from '../theme/seasonal';
 import { DEFAULT_THEME, type ThemeId } from '../theme/themes';
 
 export type VolumeRange = 'muted' | 'low' | 'medium' | 'high';
@@ -28,9 +28,9 @@ export function matchesDefaults(state: AppearanceState): boolean {
   const motionDefault = !state.reducedMotion;
   return (
     state.theme === DEFAULT_THEME &&
-    !state.seasonal.snow &&
-    !state.seasonal.lights &&
-    !state.seasonal.decor &&
+    state.seasonal.snow === SEASONAL_DEFAULTS.snow &&
+    state.seasonal.lights === SEASONAL_DEFAULTS.lights &&
+    state.seasonal.decor === SEASONAL_DEFAULTS.decor &&
     !state.prefs.soundOn &&
     state.prefs.motionOn === motionDefault &&
     volumeRange(state.prefs.volume) === volumeRange(0.5)
