@@ -69,7 +69,7 @@ export function choiceKind(effect: SpecialEffectId): ChoiceKind | null {
   }
 }
 
-function needsTarget(effect: SpecialEffectId): boolean {
+export function needsTarget(effect: SpecialEffectId): boolean {
   return (
     effect === 'attack_two' ||
     effect === 'attack_four' ||
@@ -149,7 +149,7 @@ export function openKeyboardDraft(
   openKeyboardWindow(state, now);
 }
 
-function hasLegalTarget(
+export function hasLegalTarget(
   state: GameState,
   actorId: string,
   effect: SpecialEffectId,
@@ -224,6 +224,10 @@ export function beginSpecial(
     });
     endTurn(state, context, events);
     return undefined;
+  }
+  if (needsTarget(effect) && !hasLegalTarget(state, actorId, effect, context)) {
+    // Only the last card may finish without a target. Otherwise the card and turn stay put.
+    return engineError('INVALID_TARGET', 'No legal target');
   }
   if (effect === 'flood' || effect === 'pin' || effect === 'edit' || effect === 'unfollow') {
     if (effect === 'flood' && commentsInHand(state, actorId, instanceId).length < 2 && !lastCard) {

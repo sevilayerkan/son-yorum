@@ -22,12 +22,15 @@
         document.documentElement.setAttribute('data-theme', allowed[theme] ? theme : 'midnight');
         var rawSeason = localStorage.getItem('son-yorum:seasonal');
         var seasonal = rawSeason ? JSON.parse(rawSeason) : {};
-        document.documentElement.setAttribute('data-snow', seasonal.snow === true ? 'on' : 'off');
+        document.documentElement.setAttribute('data-snow', seasonal.snow === false ? 'off' : 'on');
         document.documentElement.setAttribute(
           'data-lights',
-          seasonal.lights === true ? 'on' : 'off',
+          seasonal.lights === false ? 'off' : 'on',
         );
-        document.documentElement.setAttribute('data-decor', seasonal.decor === true ? 'on' : 'off');
+        document.documentElement.setAttribute(
+          'data-decor',
+          seasonal.decor === false ? 'off' : 'on',
+        );
         var motion = localStorage.getItem('son-yorum:motion');
         var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         var motionOn = motion === 'on' ? true : motion === 'off' ? false : !reduce;
