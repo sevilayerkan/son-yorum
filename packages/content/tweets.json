@@ -846,12 +846,6 @@
     "tags": ["slang"]
   },
   {
-    "id": "tweet_142",
-    "type": "tweet",
-    "text": "Yağladık bekliyoruz",
-    "tags": ["slang"]
-  },
-  {
     "id": "tweet_143",
     "type": "tweet",
     "text": "Az önce Datça yakınlarına bir cisim düştüğü bilgisi geldi.",
@@ -934,5 +928,71 @@
     "type": "tweet",
     "text": "beni herhangi bir konuda 1 ay kampa alıp eğitseler yapamayacağım bir şey olduğunu düşünmüyorum böyle bir delüzyonellik içindeyim mesela iki haftada dj olurum",
     "tags": ["absurd"]
+  },
+  {
+    "id": "tweet_157",
+    "type": "tweet",
+    "text": "Ben bu aşka olan inancımı kaybettim Ela",
+    "tags": ["relationship"]
+  },
+  {
+    "id": "tweet_158",
+    "type": "tweet",
+    "text": "Yeni asgari ücret 36.521 TL oldu.",
+    "tags": ["economy"]
+  },
+  {
+    "id": "tweet_159",
+    "type": "tweet",
+    "text": "Samandıra halkı da sıcak denizlere direkt inebilmeli..",
+    "tags": ["absurd"]
+  },
+  {
+    "id": "tweet_160",
+    "type": "tweet",
+    "text": "depresif olmaktan zekamın büyük bi kısmını kaybettim",
+    "tags": ["slang"]
+  },
+  {
+    "id": "tweet_161",
+    "type": "tweet",
+    "text": "iş yerindeki oğlan bana yılbaşı hediyesi olarak kiwi usbli cep boy saç düzleştirici almış amk ya aklımı yitiricem başka bir şey bulamadın mı",
+    "tags": ["work"]
+  },
+  {
+    "id": "tweet_162",
+    "type": "tweet",
+    "text": "doğalgaz evi doğru düzgün ısıtmadığı için akşamları bir kadeh Jägermeister içmeye başladım… iyice rus roman karakterlerine döndük",
+    "tags": ["economy"]
+  },
+  {
+    "id": "tweet_163",
+    "type": "tweet",
+    "text": "benden duymuş olmayın ama, akıl hastanesinde yattığınızda kredi kartı borçlarınız siliniyormuş",
+    "tags": ["economy"]
+  },
+  {
+    "id": "tweet_164",
+    "type": "tweet",
+    "text": "Dur yapma ,ülkeyi tımarhaneye çevireceksin.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "tweet_165",
+    "type": "tweet",
+    "text": "AI yazılımı bitirdi",
+    "tags": ["work"]
+  },
+  {
+    "id": "tweet_166",
+    "type": "tweet",
+    "text": "Yapay zekaya sorsana kardeş",
+    "tags": ["slang"]
+  },
+  {
+    "id": "tweet_167",
+    "type": "tweet",
+    "text": "iyice rus roman karakterlerine döndük",
+    "tags": ["slang"]
   }
 ]
