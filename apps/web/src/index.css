@@ -1,7 +1,18 @@
 @import 'tailwindcss';
 
-/* Midnight is the default. [data-theme] overrides the same tokens. */
+/* Twit is the default. [data-theme] overrides the same tokens. */
 :root,
+[data-theme='twit'] {
+  color-scheme: dark;
+  --sy-bg: #15202b;
+  --sy-surface: #192734;
+  --sy-accent: #1da1f2;
+  --sy-text: #f7f9f9;
+  --sy-muted: #8899a6;
+  --sy-line: #38444d;
+  --sy-warning: #f2c1ba;
+}
+
 [data-theme='midnight'] {
   color-scheme: dark;
   --sy-bg: #10141c;
@@ -79,6 +90,11 @@
   /* Approved lines are about 1.5:1. Mix toward text until control edges clear 3:1. */
   --sy-border: color-mix(in srgb, var(--sy-line) 62%, var(--sy-text));
   --sy-accent-hover: color-mix(in srgb, var(--sy-accent) 84%, white);
+}
+
+/* Twit names its raised card color instead of mixing it from the panel. */
+[data-theme='twit'] {
+  --sy-elevated: #22303c;
 }
 
 [data-theme='retro'] {

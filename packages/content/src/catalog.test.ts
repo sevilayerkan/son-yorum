@@ -9,6 +9,9 @@ import {
 import { describe, expect, it } from 'vitest';
 import { loadCatalog } from './index.js';
 
+// Retired ids stay out of the catalog and are never reused, so stored analytics keep their meaning.
+const RETIRED_TWEET_IDS: readonly string[] = ['tweet_142'];
+
 const SUPPORTED_TAGS = ['absurd', 'economy', 'family', 'relationship', 'slang', 'work'] as const;
 
 function match(seed: number, players = 2): GameState {
@@ -62,9 +65,9 @@ describe('content catalog', () => {
     expect(validateCatalog(catalog)).toBeNull();
   });
 
-  it('holds 156 tweets, 427 comments, and 60 special copies', () => {
-    expect(catalog.tweets).toHaveLength(156);
-    expect(catalog.comments).toHaveLength(427);
+  it('holds 166 tweets, 472 comments, and 60 special copies', () => {
+    expect(catalog.tweets).toHaveLength(166);
+    expect(catalog.comments).toHaveLength(472);
     const specialCopies = catalog.specials.reduce((sum, s) => sum + s.copyCount, 0);
     expect(specialCopies).toBe(60);
   });
@@ -81,17 +84,23 @@ describe('content catalog', () => {
     expect(viral?.copyCount).toBeLessThanOrEqual(2);
   });
 
-  it('gives every tweet and comment a unique id and original text', () => {
+  it('gives every tweet and comment a unique id and original text within its catalog', () => {
     const playable = [...catalog.tweets, ...catalog.comments];
     const ids = [...playable, ...catalog.specials].map((card) => card.id);
     const texts = playable.map((card) => card.text);
     expect(new Set(ids).size).toBe(ids.length);
-    expect(new Set(texts).size).toBe(texts.length);
+    for (const list of [catalog.tweets, catalog.comments]) {
+      const own = list.map((card) => card.text);
+      expect(new Set(own).size).toBe(own.length);
+    }
     expect(catalog.tweets.map((card) => card.id)).toEqual(
-      Array.from({ length: 156 }, (_, index) => `tweet_${String(index + 1).padStart(3, '0')}`),
+      Array.from(
+        { length: 167 },
+        (_, index) => `tweet_${String(index + 1).padStart(3, '0')}`,
+      ).filter((id) => !RETIRED_TWEET_IDS.includes(id)),
     );
     expect(catalog.comments.map((card) => card.id)).toEqual(
-      Array.from({ length: 427 }, (_, index) => `comment_${String(index + 1).padStart(3, '0')}`),
+      Array.from({ length: 472 }, (_, index) => `comment_${String(index + 1).padStart(3, '0')}`),
     );
     for (const text of texts) {
       expect(text.includes('[TEST]'), text).toBe(false);

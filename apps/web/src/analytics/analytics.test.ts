@@ -34,7 +34,7 @@ function memory(initial: Record<string, string> = {}): PrefStorage {
 
 function defaults(overrides: Partial<AppearanceState> = {}): AppearanceState {
   return {
-    theme: 'midnight',
+    theme: 'twit',
     seasonal: { snow: true, lights: true, decor: true },
     prefs: { motionOn: true, soundOn: false, volume: 0.5 },
     reducedMotion: false,
@@ -228,7 +228,7 @@ describe('appearance preferences', () => {
     const initial = defaults();
     expect(appearanceSnapshot(initial)).toMatchObject({
       snapshot: 'yes',
-      theme: 'midnight',
+      theme: 'twit',
       snow: 'on',
       lights: 'on',
       decor: 'on',
@@ -243,6 +243,7 @@ describe('appearance preferences', () => {
       appearanceSnapshot(defaults({ seasonal: { snow: false, lights: false, decor: false } }))
         .matches_defaults,
     ).toBe('no');
+    expect(appearanceSnapshot(defaults({ theme: 'midnight' })).matches_defaults).toBe('no');
     expect(volumeRange(0)).toBe('muted');
     expect(volumeRange(0.4)).toBe('low');
     expect(volumeRange(0.9)).toBe('high');
