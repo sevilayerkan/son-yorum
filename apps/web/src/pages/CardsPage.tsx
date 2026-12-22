@@ -7,6 +7,7 @@ import {
   type CatalogFilter,
 } from '../game/catalogFilter';
 import { effectName } from '../game/labels';
+import { CardPoolStats } from '../site/CardPoolStats';
 import { CARD_DETAILS } from '../site/cardDetails';
 import { PageTitle, SiteLayout } from '../site/SiteLayout';
 import { CARD_BLURB } from '../game/table/cardVisual';
@@ -38,6 +39,7 @@ export function CardsPage() {
           title="Kartları tanı"
           lede="Özel kartların ne işe yaradığını ve hangi durumlarda kullanılabileceğini keşfet. Bazı özel kartlar destede birden fazla bulunur."
         />
+        <CardPoolStats />
         <div className="mb-4 grid gap-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
           <label className="flex flex-col gap-1 text-sm font-semibold">
             Kart ara
