@@ -12,6 +12,7 @@
           localStorage.setItem('son-yorum:theme', theme);
         }
         var allowed = {
+          twit: 1,
           midnight: 1,
           emerald: 1,
           social: 1,
@@ -19,7 +20,7 @@
           'after-hours': 1,
           christmas: 1,
         };
-        document.documentElement.setAttribute('data-theme', allowed[theme] ? theme : 'midnight');
+        document.documentElement.setAttribute('data-theme', allowed[theme] ? theme : 'twit');
         var rawSeason = localStorage.getItem('son-yorum:seasonal');
         var seasonal = rawSeason ? JSON.parse(rawSeason) : {};
         document.documentElement.setAttribute('data-snow', seasonal.snow === false ? 'off' : 'on');
@@ -36,7 +37,7 @@
         var motionOn = motion === 'on' ? true : motion === 'off' ? false : !reduce;
         document.documentElement.setAttribute('data-motion', motionOn ? 'on' : 'off');
       } catch (error) {
-        document.documentElement.setAttribute('data-theme', 'midnight');
+        document.documentElement.setAttribute('data-theme', 'twit');
       }
     </script>
   </head>

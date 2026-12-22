@@ -1,6 +1,7 @@
 import type { PrefStorage } from '../game/table/prefs';
 
 export const THEME_IDS = [
+  'twit',
   'midnight',
   'emerald',
   'social',
@@ -11,7 +12,7 @@ export const THEME_IDS = [
 
 export type ThemeId = (typeof THEME_IDS)[number];
 
-export const DEFAULT_THEME: ThemeId = 'midnight';
+export const DEFAULT_THEME: ThemeId = 'twit';
 
 export const THEME_STORAGE_KEY = 'son-yorum:theme';
 
@@ -29,6 +30,7 @@ export interface ThemeChoice {
 
 /** Preview colors are the approved palette. Readable text uses the CSS tokens. */
 export const THEMES: readonly ThemeChoice[] = [
+  { id: 'twit', label: 'Twit', background: '#15202b', surface: '#192734', accent: '#1da1f2' },
   { id: 'midnight', label: 'Gece', background: '#10141c', surface: '#202733', accent: '#5b9bf5' },
   { id: 'emerald', label: 'Zümrüt', background: '#0c211a', surface: '#17382b', accent: '#d9b56d' },
   {

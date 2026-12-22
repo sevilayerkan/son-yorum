@@ -1,5 +1,15 @@
 # Son Yorum! proje durum raporu
 
+## Twit teması (23 Aralık 2026)
+
+Yeni `twit` teması eklendi ve yeni oturumların varsayılanı oldu. Palet: arka plan `#15202B`, panel `#192734`, kart (`--sy-elevated`) `#22303C`, çizgi `#38444D`, vurgu `#1DA1F2`, birincil metin `#F7F9F9`, ikincil metin `#8899A6`. Diğer altı tema ve kayıtlı `son-yorum:theme` tercihleri değişmedi; yalnız kaydı olmayan veya geçersiz değer taşıyan oturum Twit açılır. Yılbaşı süsleri temadan bağımsız kaldı.
+
+- Açılış betiği (`apps/web/index.html`) `twit` değerini tanır ve yedek olarak onu yazar. CSP özeti `sha256-Wq1QhA8antdvwOW3tc2/5Vq9JFpVhS2751bE+pQJMPI=` olarak güncellendi.
+- Analitikte `matches_defaults` artık Twit temasıyla eşleşir; Gece seçen kullanıcı varsayılan dışında sayılır.
+- Kontrol kenarları diğer temalarla aynı kuralla `--sy-line` değerini metne doğru karıştırır (3:1 kontrast).
+
+Doğrulama: web testleri (29 dosya, 154 test), web `tsc`, ESLint, `pnpm format:check` ve `contentSecurity.test.ts` (6/6, veritabanı kurulumu olmadan) geçti. Sunucunun diğer testleri PostgreSQL kapalı olduğu için çalıştırılmadı.
+
 ## Katalog güncellemesi (23 Aralık 2026)
 
 Tweet ve yorum katalogları verilen metinlerle güncellendi. Metinler küfür, büyük-küçük harf, noktalama, emoji ve yazım hataları dahil olduğu gibi duruyor. Özel kart kataloğu, kopya ağırlıkları, deste örneklemesi ve oyun kuralları değişmedi.
