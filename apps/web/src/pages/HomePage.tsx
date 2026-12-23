@@ -31,7 +31,7 @@ export function HomePage() {
                 />
               </div>
               <div className="festive-hat absolute top-3 left-1/2 h-36 w-24 -translate-x-1/2">
-                <CardBack />
+                <CardBack mark="monogram" />
               </div>
             </div>
             <HeroOrnament kind="santa" />
