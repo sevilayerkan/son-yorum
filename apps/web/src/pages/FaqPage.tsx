@@ -27,7 +27,7 @@ const QUESTIONS: { q: string; a: string }[] = [
   },
   {
     q: 'Süre var mı?',
-    a: 'Varsayılan bütün süreler sınırsızdır. Oda sahibi lobide normal sıra, saldırı yanıtı ve değerlendirme süresi koyabilir.',
+    a: 'Varsayılan süreler sınırsızdır; yalnızca normal sıra ayarlanmasa da en fazla 2 dakika sürer, sonra otomatik kart çekilir. Oda sahibi lobide normal sıra, saldırı yanıtı, değerlendirme ve oylama süresi koyabilir.',
   },
   {
     q: 'Başkası elimi görür mü?',

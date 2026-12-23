@@ -3,7 +3,7 @@ export interface RuleSection {
   points: string[];
 }
 
-/** The detailed rules. The How to Play page and the in-game rules dialog both read this list. */
+/** The detailed rules, shown as accordions on the How to Play page and in the in-game rules dialog. */
 export const RULE_SECTIONS: RuleSection[] = [
   {
     title: 'Hızlı başlangıç',
@@ -67,7 +67,7 @@ export const RULE_SECTIONS: RuleSection[] = [
   {
     title: 'Süreler ve bağlantı',
     points: [
-      'Normal sıra, saldırıya cevap, değerlendirme ve oylama süreleri lobide ayarlanır. Varsayılan olarak hiçbirinde süre sınırı yoktur; oyun başladıktan sonra süreler değiştirilemez. Oylama süresi dolunca o ana kadar verilen oylar sayılır.',
+      'Normal sıra, saldırıya cevap, değerlendirme ve oylama süreleri lobide ayarlanır. Varsayılan olarak bunlarda süre sınırı yoktur; yalnızca normal sıra ayarlanmasa da en fazla 2 dakika sürer. Süre dolunca otomatik kart çekilir ve sıra geçer. Oyun başladıktan sonra süreler değiştirilemez. Oylama süresi dolunca o ana kadar verilen oylar sayılır.',
       'Hedef seçmek, Edit ve Başa sabitle için 15 saniyen olur. Klavye delikanlısı ile yorum yazmak için 90 saniyen vardır; yorum en fazla 280 karakter olabilir.',
       'Bağlantısı kopan oyuncu 30 saniye beklenir. Bağlı rakip sayısı ikinin altına düşerse oyun duraklar. Oda sahibinin bağlantısı 30 saniye içinde dönmezse sahiplik başka bir oyuncuya geçer.',
       'Yorumlar açıldıktan sonra oyundan ayrılan oyuncunun yorumu ve verdiği oy yarışmada kalır.',
@@ -75,25 +75,6 @@ export const RULE_SECTIONS: RuleSection[] = [
   },
 ];
 
-/** Plain list, used by the in-game rules dialog. */
-export function RulesContent() {
-  return (
-    <div className="flex flex-col gap-8">
-      {RULE_SECTIONS.map((section) => (
-        <section key={section.title}>
-          <h2 className="mb-3 text-xl font-bold">{section.title}</h2>
-          <ul className="list-disc space-y-2 pl-5 text-sm leading-6">
-            {section.points.map((point) => (
-              <li key={point}>{point}</li>
-            ))}
-          </ul>
-        </section>
-      ))}
-    </div>
-  );
-}
-
-/** The same rules as native disclosure widgets: keyboard and screen-reader friendly, closed by default. */
 export function RulesAccordions() {
   return (
     <div className="flex flex-col gap-2">

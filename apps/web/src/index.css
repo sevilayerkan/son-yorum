@@ -381,6 +381,20 @@
   z-index: 30;
 }
 
+/* The lift moves the card's bottom edge away from a pointer resting near it; this invisible
+   strip keeps the hover until the pointer really leaves, so the card does not bounce. */
+.hand-card::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  top: 100%;
+  height: 0;
+}
+
+.hand-card:not(.draw-arriving):hover::after {
+  height: calc(var(--hand-lift, 1.1rem) * 1.4);
+}
+
 [data-motion='on'] .pile-face {
   animation: card-in 420ms ease;
 }

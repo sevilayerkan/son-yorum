@@ -152,7 +152,7 @@ export function LobbyPage() {
               </details>
             ) : (
               <ul className="flex flex-col gap-2 text-sm text-muted">
-                <li>Normal sıra: {timerLabel(settings.normalTurnMs)}</li>
+                <li>Normal sıra: {timerLabel(settings.normalTurnMs, 'normalTurnMs')}</li>
                 <li>Saldırı yanıtı: {timerLabel(settings.reactionMs)}</li>
                 <li>Değerlendirme: {timerLabel(settings.evaluationMs)}</li>
                 {evaluationMode === 'vote' ? (

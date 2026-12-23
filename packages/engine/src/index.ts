@@ -10,6 +10,7 @@ export {
   shiftClocks,
   CHOICE_MS,
   DRAW_DECISION_MS,
+  MAX_TURN_MS,
   KEYBOARD_MS,
   PIN_MS,
   SON_YORUM_MS,

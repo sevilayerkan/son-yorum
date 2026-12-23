@@ -7,6 +7,13 @@ const PRESETS: { label: string; value: number | null }[] = [
   { label: '2 dk', value: 120_000 },
 ];
 
+/** An unset normal timer still caps a turn at 2 minutes (engine MAX_TURN_MS). */
+export const UNSET_TURN_LABEL = 'Ayarsız (en fazla 2 dk)';
+
+function unsetLabel(key: keyof TimerSettings): string {
+  return key === 'normalTurnMs' ? UNSET_TURN_LABEL : 'Sınırsız';
+}
+
 const TIMER_FIELDS: { key: keyof TimerSettings; label: string }[] = [
   { key: 'normalTurnMs', label: 'Normal sıra' },
   { key: 'reactionMs', label: 'Saldırı yanıtı' },
@@ -15,10 +22,10 @@ const TIMER_FIELDS: { key: keyof TimerSettings; label: string }[] = [
 
 const VOTE_FIELD: { key: keyof TimerSettings; label: string } = { key: 'voteMs', label: 'Oylama' };
 
-export function timerLabel(value: number | null): string {
+export function timerLabel(value: number | null, key?: keyof TimerSettings): string {
+  if (value === null) return key === undefined ? 'Sınırsız' : unsetLabel(key);
   const match = PRESETS.find((preset) => preset.value === value);
   if (match) return match.label;
-  if (value === null) return 'Sınırsız';
   return `${String(Math.round(value / 1000))} sn`;
 }
 
@@ -48,7 +55,7 @@ export function TimerFields({
           >
             {PRESETS.map((preset) => (
               <option key={preset.label} value={String(preset.value)}>
-                {preset.label}
+                {preset.value === null ? unsetLabel(field.key) : preset.label}
               </option>
             ))}
           </select>

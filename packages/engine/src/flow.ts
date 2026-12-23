@@ -8,7 +8,7 @@ import {
 } from './deck.js';
 import type { GameEvent } from './events.js';
 import { INITIAL_COMMENTS, MAX_PLAYERS } from './limits.js';
-import { revealedCount, SON_YORUM_MS } from './lifecycle.js';
+import { revealedCount, SON_YORUM_MS, turnBudgetMs } from './lifecycle.js';
 import {
   activePlayerIds,
   clearTweetStatuses,
@@ -613,17 +613,14 @@ export function syncWait(state: GameState, now: number): void {
 }
 
 export function freezeTurn(state: GameState, now: number): void {
-  const budget = state.settings.timers.normalTurnMs;
-  if (budget === null || state.turnFrozenMs !== null) return;
+  const budget = turnBudgetMs(state);
+  if (state.turnFrozenMs !== null) return;
   state.turnFrozenMs = Math.max(0, budget - (now - state.turnStartedAt));
 }
 
 export function thawTurn(state: GameState, now: number): void {
-  const budget = state.settings.timers.normalTurnMs;
-  if (budget === null || state.turnFrozenMs === null) {
-    state.turnFrozenMs = null;
-    return;
-  }
+  const budget = turnBudgetMs(state);
+  if (state.turnFrozenMs === null) return;
   state.turnStartedAt = now - (budget - state.turnFrozenMs);
   state.turnFrozenMs = null;
 }
