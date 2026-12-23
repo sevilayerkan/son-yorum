@@ -2,21 +2,29 @@ import { describe, expect, it } from 'vitest';
 import type { PrefStorage } from '../game/table/prefs.js';
 import { appearanceChanges, appearanceSnapshot, volumeRange } from './appearance.js';
 import type { AppearanceState } from './appearance.js';
-import {
-  cloudflareFrameHtml,
-  cloudflareRouteAllowed,
-  mountCloudflareFrame,
-  removeCloudflareFrame,
-  type FrameDocument,
-  type FrameElement,
-} from './cloudflare.js';
-import { deliverCollect, resetCollectState, claimSend } from './collect.js';
 import { resolveAnalyticsConfig } from './config.js';
-import { googleAnalyticsCookieNames, readConsent, writeConsent } from './consent.js';
+import {
+  cookieDomains,
+  expireCookieStrings,
+  googleAnalyticsCookieNames,
+  readConsent,
+  writeConsent,
+} from './consent.js';
 import { sanitizeEventParams } from './events.js';
-import { pageLocation, pageNameFromPath, sanitizeReferrer } from './sanitize.js';
-import { emitAnalytics, resetEphemeralCollectIds } from './track.js';
-import type { TrackContext } from './track.js';
+import {
+  disableFlag,
+  GTAG_SCRIPT_ID,
+  installGtag,
+  regrantGtag,
+  sendGtagEvent,
+  withdrawGtag,
+  type GtagDocument,
+  type GtagWindow,
+  type ScriptElement,
+} from './gtag.js';
+import { pageLocation, pageNameFromPath, pageReferrer, sanitizeReferrer } from './sanitize.js';
+import { claimSend, emitAnalytics, resetTrackState } from './track.js';
+import type { AnalyticsHit, TrackContext } from './track.js';
 
 const CODE = 'K7M2QX';
 
@@ -42,9 +50,9 @@ function defaults(overrides: Partial<AppearanceState> = {}): AppearanceState {
   };
 }
 
-function context(overrides: Partial<TrackContext> = {}): TrackContext & { sent: string[] } {
-  const sent: string[] = [];
-  const ctx: TrackContext & { sent: string[] } = {
+function context(overrides: Partial<TrackContext> = {}): TrackContext & { sent: AnalyticsHit[] } {
+  const sent: AnalyticsHit[] = [];
+  const ctx: TrackContext & { sent: AnalyticsHit[] } = {
     config: resolveAnalyticsConfig({
       measurementId: 'G-TESTMEASURE1',
       development: false,
@@ -55,11 +63,8 @@ function context(overrides: Partial<TrackContext> = {}): TrackContext & { sent: 
     origin: 'https://play.example',
     referrer: '',
     pathname: '/',
-    clientId: '1234567890.1700000000000',
-    sessionId: '1700000000000',
-    sequence: 1,
-    send(url) {
-      sent.push(url);
+    send(hit) {
+      sent.push(hit);
     },
     sent,
     ...overrides,
@@ -94,18 +99,20 @@ describe('analytics configuration', () => {
     ).toBe('G-TESTMEASURE1');
   });
 
-  it('rejects an invalid measurement id or token', () => {
+  it('rejects an invalid measurement id and has no Cloudflare setting', () => {
     const invalid = resolveAnalyticsConfig({
       measurementId: 'UA-123',
-      cfToken: 'short',
       development: false,
       test: false,
     });
     expect(invalid.enabled).toBe(false);
     expect(invalid.gaMeasurementId).toBeNull();
-    expect(invalid.cfToken).toBeNull();
     expect(invalid.invalidMeasurementId).toBe(true);
-    expect(invalid.invalidCfToken).toBe(true);
+    expect(Object.keys(invalid).sort()).toEqual([
+      'enabled',
+      'gaMeasurementId',
+      'invalidMeasurementId',
+    ]);
   });
 });
 
@@ -121,7 +128,7 @@ describe('analytics consent', () => {
   });
 
   it('sends nothing before consent and nothing after withdrawal', () => {
-    resetCollectState();
+    resetTrackState();
     const pending = context({ consent: null });
     expect(emitAnalytics('page_view', { page_name: 'home' }, pending, 'page:1')).toBeNull();
     expect(pending.sent).toEqual([]);
@@ -135,6 +142,19 @@ describe('analytics consent', () => {
       '_ga',
       '_ga_TEST',
     ]);
+  });
+
+  it('expires Google cookies on the host and every parent domain', () => {
+    expect(cookieDomains('localhost')).toEqual(['']);
+    expect(cookieDomains('sonyorum.notdepressed.dev')).toEqual([
+      '',
+      'sonyorum.notdepressed.dev',
+      'notdepressed.dev',
+    ]);
+    const strings = expireCookieStrings('_ga', 'sonyorum.notdepressed.dev');
+    expect(strings).toHaveLength(3);
+    for (const value of strings) expect(value).toMatch(/^_ga=; Max-Age=0; path=\//);
+    expect(strings[2]).toContain('domain=notdepressed.dev');
   });
 });
 
@@ -154,14 +174,14 @@ describe('analytics privacy', () => {
     expect(pageNameFromPath('/dev/sounds')).toBeNull();
   });
 
-  it('strips room codes, queries, and private referrers from the collect URL', () => {
-    resetCollectState();
+  it('strips room codes, queries, and private referrers from the hit', () => {
+    resetTrackState();
     const ctx = context({
       pathname: `/room/${CODE}/play`,
       referrer: `https://play.example/room/${CODE}?code=${CODE}#hand`,
       origin: `https://user:secret@play.example/room/${CODE}`,
     });
-    const url = emitAnalytics(
+    const hit = emitAnalytics(
       'page_view',
       {
         page_name: 'play',
@@ -174,20 +194,28 @@ describe('analytics privacy', () => {
       ctx,
       'page:play',
     );
-    expect(url).toContain('https://www.google-analytics.com/g/collect?');
-    expect(url).toContain('ep.page_name=play');
-    expect(url).toContain(encodeURIComponent('https://analytics.invalid/a/play'));
-    expect(url).not.toContain(CODE);
-    expect(url).not.toContain('ada');
-    expect(url).not.toContain('reconnect');
-    expect(url).not.toContain('example.com');
-    expect(ctx.sent).toEqual([url]);
+    expect(hit?.params).toEqual({ page_name: 'play' });
+    expect(hit?.labels).toEqual({
+      location: 'https://analytics.invalid/a/play',
+      referrer: 'https://analytics.invalid/',
+    });
+    const serialized = JSON.stringify(hit);
+    expect(serialized).not.toContain(CODE);
+    expect(serialized).not.toContain('ada');
+    expect(serialized).not.toContain('reconnect');
+    expect(serialized).not.toContain('secret');
+    expect(serialized).not.toContain('example.com');
+    expect(ctx.sent).toEqual([hit]);
   });
 
   it('keeps a public referrer and drops its query string', () => {
     expect(sanitizeReferrer('https://play.example/join?code=K7M2QX')).toBe('');
     expect(sanitizeReferrer('https://play.example/rules')).toBe('https://play.example/rules');
     expect(pageLocation('https://play.example', 'lobby')).toBe('https://play.example/a/lobby');
+    expect(pageReferrer('https://play.example', `https://play.example/room/${CODE}`)).toBe(
+      'https://play.example/',
+    );
+    expect(pageReferrer('https://play.example', '')).toBe('https://play.example/');
   });
 
   it('drops parameters outside the allowlist', () => {
@@ -200,7 +228,7 @@ describe('analytics privacy', () => {
   });
 
   it('ignores a second event with the same key and a failed send', () => {
-    resetCollectState();
+    resetTrackState();
     expect(claimSend('page:home', 10)).toBe(true);
     expect(claimSend('page:home', 10)).toBe(false);
     expect(claimSend('page:home', 2_000)).toBe(true);
@@ -208,15 +236,19 @@ describe('analytics privacy', () => {
     emitAnalytics('room_joined', { mode: 'multiplayer' }, ctx, 'joined:1');
     expect(emitAnalytics('room_joined', { mode: 'multiplayer' }, ctx, 'joined:1')).toBeNull();
     expect(ctx.sent).toHaveLength(1);
-    expect(() => {
-      deliverCollect('https://www.google-analytics.com/g/collect?v=2', () => {
+    const failing = context({
+      now: 9_000,
+      send() {
         throw new Error('blocked');
-      });
-    }).not.toThrow();
+      },
+    });
+    expect(() =>
+      emitAnalytics('room_joined', { mode: 'single' }, failing, 'joined:2'),
+    ).not.toThrow();
   });
 
   it('does not send an admin page view', () => {
-    resetCollectState();
+    resetTrackState();
     const ctx = context({ pathname: '/admin' });
     expect(emitAnalytics('page_view', { page_name: 'home' }, ctx, 'admin')).toBeNull();
     expect(ctx.sent).toEqual([]);
@@ -268,60 +300,103 @@ describe('appearance preferences', () => {
   });
 });
 
-describe('Cloudflare isolation', () => {
-  it('keeps the beacon off admin routes and out of the room path', () => {
-    const token = 'cfTestToken012345';
-    const html = cloudflareFrameHtml(token);
-    expect(html).toContain('"spa":false');
-    expect(html).toContain(token);
-    expect(html).not.toContain('/room/');
-    expect(cloudflareFrameHtml('bad token')).toBeNull();
-    expect(cloudflareRouteAllowed('/admin')).toBe(false);
-    expect(cloudflareRouteAllowed('/dev/sounds')).toBe(false);
-    expect(cloudflareRouteAllowed(`/room/${CODE}/play`)).toBe(false);
-    expect(cloudflareRouteAllowed('/join', `?code=${CODE}`)).toBe(false);
-    expect(cloudflareRouteAllowed('/')).toBe(true);
-    expect(cloudflareRouteAllowed('/rules')).toBe(true);
+function fakeTag(): {
+  win: GtagWindow;
+  doc: GtagDocument;
+  scripts: ScriptElement[];
+  commands: () => unknown[][];
+} {
+  const scripts: ScriptElement[] = [];
+  const win: GtagWindow = {};
+  const doc: GtagDocument = {
+    getElementById(id) {
+      return scripts.find((script) => script.id === id) ?? null;
+    },
+    createElement() {
+      return { id: '', async: false, src: '' };
+    },
+    head: {
+      appendChild(node) {
+        scripts.push(node);
+      },
+    },
+  };
+  return {
+    win,
+    doc,
+    scripts,
+    commands: () => (win.dataLayer ?? []).map((entry) => Array.from(entry as ArrayLike<unknown>)),
+  };
+}
+
+const LABELS = { location: 'https://play.example/a/play', referrer: 'https://play.example/' };
+
+describe('official Google tag', () => {
+  it('queues denied ad consent, fixed labels, and config before loading the script once', () => {
+    const tag = fakeTag();
+    expect(installGtag(tag.win, tag.doc, 'G-TESTMEASURE1', LABELS)).toBe(true);
+    const commands = tag.commands();
+    expect(commands.map((command) => command[0])).toEqual([
+      'consent',
+      'consent',
+      'set',
+      'js',
+      'config',
+    ]);
+    expect(commands[0]).toEqual([
+      'consent',
+      'default',
+      {
+        analytics_storage: 'denied',
+        ad_storage: 'denied',
+        ad_user_data: 'denied',
+        ad_personalization: 'denied',
+      },
+    ]);
+    expect(commands[1]).toEqual(['consent', 'update', { analytics_storage: 'granted' }]);
+    expect(commands[2]?.[1]).toMatchObject({
+      page_location: LABELS.location,
+      page_referrer: LABELS.referrer,
+      page_title: 'Son Yorum',
+      allow_google_signals: false,
+      allow_ad_personalization_signals: false,
+    });
+    expect(commands[4]).toEqual([
+      'config',
+      'G-TESTMEASURE1',
+      { send_page_view: false, cookie_domain: 'none', cookie_flags: 'SameSite=Lax;Secure' },
+    ]);
+    expect(tag.scripts).toEqual([
+      {
+        id: GTAG_SCRIPT_ID,
+        async: true,
+        src: 'https://www.googletagmanager.com/gtag/js?id=G-TESTMEASURE1',
+      },
+    ]);
+    expect(installGtag(tag.win, tag.doc, 'G-TESTMEASURE1', LABELS)).toBe(false);
+    expect(tag.scripts).toHaveLength(1);
   });
 
-  it('mounts one sandboxed frame and removes it', () => {
-    const holder: { frame: FrameElement | null } = { frame: null };
-    const doc: FrameDocument = {
-      getElementById(id: string): FrameElement | null {
-        const frame = holder.frame;
-        if (frame === null || frame.id !== id) return null;
-        return frame;
+  it('sends events with the label URL and stops on withdrawal', () => {
+    const tag = fakeTag();
+    installGtag(tag.win, tag.doc, 'G-TESTMEASURE1', LABELS);
+    sendGtagEvent(tag.win, 'G-TESTMEASURE1', 'page_view', { page_name: 'play' }, LABELS);
+    const event = tag.commands().at(-1);
+    expect(event).toEqual([
+      'event',
+      'page_view',
+      {
+        page_name: 'play',
+        page_location: LABELS.location,
+        page_referrer: LABELS.referrer,
+        page_title: 'Son Yorum',
+        send_to: 'G-TESTMEASURE1',
       },
-      createElement(): FrameElement {
-        const frame: FrameElement = {
-          id: '',
-          title: '',
-          hidden: false,
-          sandbox: '',
-          referrerPolicy: '',
-          srcdoc: '',
-          setAttribute() {
-            return undefined;
-          },
-          remove() {
-            holder.frame = null;
-          },
-        };
-        return frame;
-      },
-      body: {
-        appendChild(node: FrameElement) {
-          holder.frame = node;
-        },
-      },
-    };
-    expect(mountCloudflareFrame(doc, 'cfTestToken012345')).toBe(true);
-    expect(holder.frame?.sandbox).toBe('allow-scripts');
-    expect(holder.frame?.referrerPolicy).toBe('no-referrer');
-    expect(holder.frame?.srcdoc).not.toContain(CODE);
-    expect(mountCloudflareFrame(doc, 'cfTestToken012345')).toBe(false);
-    removeCloudflareFrame(doc);
-    expect(holder.frame).toBeNull();
-    resetEphemeralCollectIds();
+    ]);
+    withdrawGtag(tag.win, 'G-TESTMEASURE1');
+    expect(tag.commands().at(-1)).toEqual(['consent', 'update', { analytics_storage: 'denied' }]);
+    expect(tag.win[disableFlag('G-TESTMEASURE1')]).toBe(true);
+    regrantGtag(tag.win, 'G-TESTMEASURE1');
+    expect(tag.win[disableFlag('G-TESTMEASURE1')]).toBe(false);
   });
 });

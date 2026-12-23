@@ -2,11 +2,14 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router';
 import { useGame } from '../game/GameContext';
 import {
+  activateMeasurement,
   ANALYTICS_CONSENT_EVENT,
   browserAnalyticsConfig,
   browserConsent,
   chooseAnalyticsConsent,
-  refreshCloudflareFrame,
+  pauseMeasurement,
+  reloadIfPending,
+  snapshotAppearanceOnce,
   trackBrowserAction,
   trackBrowserPage,
   watchAppearance,
@@ -96,7 +99,10 @@ function AnalyticsConsentBanner() {
   );
 }
 
-/** Page views, the consent banner, appearance changes, and the isolated Cloudflare frame. */
+/**
+ * Page views, the consent banner, appearance changes, and the gtag.js lifecycle. This host is not
+ * mounted on /admin or /dev, so unmounting pauses measurement before those routes render.
+ */
 export function AnalyticsHost() {
   const location = useLocation();
   const { room } = useGame();
@@ -106,13 +112,19 @@ export function AnalyticsHost() {
 
   useEffect(() => watchAppearance(), []);
 
+  useEffect(
+    () => () => {
+      pauseMeasurement();
+    },
+    [],
+  );
+
   useEffect(() => {
-    if (choice !== 'accepted') {
-      refreshCloudflareFrame();
-      return;
-    }
+    reloadIfPending(location.pathname);
+    if (choice !== 'accepted') return;
+    activateMeasurement(location.pathname);
     trackBrowserPage(location.pathname, location.key);
-    refreshCloudflareFrame();
+    snapshotAppearanceOnce();
   }, [choice, location.key, location.pathname]);
 
   useEffect(() => {

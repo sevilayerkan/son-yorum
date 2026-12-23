@@ -1,5 +1,19 @@
 # Son Yorum! proje durum raporu
 
+## Resmî GA4 etiketi (23 Aralık 2026)
+
+Elle kurulan `/g/collect` istekleri yerine Google’ın resmî etiketi (`gtag.js`) temel onay modunda kullanılıyor. Onaydan önce betik, `dataLayer`, çerez ve istek yoktur. Onaydan sonra reklam depolaması, reklam kullanıcı verisi ve reklam kişiselleştirmesi reddedilmiş, yalnız `analytics_storage` verilmiştir. Google sinyalleri ve reklam kişiselleştirme sinyalleri kapalıdır. `send_page_view: false` ile sayfa görüntülemesi her yol değişiminde elle bir kez gider.
+
+Her olay ve sayfa genelindeki etiket `{origin}/a/{page_name}` adresini, temizlenmiş yönlendireni (boşsa site kökünü) ve sabit `Son Yorum` başlığını taşır; otomatik olaylar da bunları kullanır. Oda yolu, oda kodu ve `code=` sorgusu hiçbir komuta girmez. Olay izin listesi değişmedi. Kullanıcı ve oturum, onaydan sonra Google’ın yalnız bu ana makineye yazılan `_ga` çerezleriyle tanınır; bellekteki geçici kimlikler kaldırıldı.
+
+`/admin` ve `/dev` ölçüm kabuğunun dışındadır. Kabuk kalkınca Google’ın `ga-disable-<id>` bayrağı açılır; sabit sayfa adı olmayan yolda olay gitmez. Vazgeçmek depolama iznini geri çeker, bayrağı açar, `_ga` çerezlerini ana makine ve üst alan adlarında siler ve betiği kaldırmak için sayfayı bir kez yeniler. Odadaysan yenileme, odadan çıkılan ilk yol değişimine kadar bekler.
+
+Görünüm anlık görüntüsü artık onay kayıtlıyken her sayfa yüklemesinde bir kez gider (önceki sürümde yalnız onay anında gidiyordu).
+
+Cloudflare Web Analytics’in kum havuzlu `srcdoc` çerçevesi kaldırıldı. CSP’de `script-src`, `connect-src` ve `img-src` Google etiketi alanlarına göre güncellendi, Cloudflare alanları çıkarıldı; açılış betiği hash’i değişmedi. Dockerfile ve iş akışları değişmedi; `VITE_CF_BEACON` artık okunmuyor.
+
+Üretimde etkinleştirmeden önce GA4 akışında gelişmiş ölçüm tamamen kapatılmalı, Google etiketi ayarlarında kullanıcı tarafından sağlanan verinin otomatik algılanması kapatılmalı ve e-posta ile `code` sorgu parametresi için veri gizleme açılmalıdır. Ayrıntı `docs/ANALYTICS_DESIGN.md` içindedir.
+
 ## Twit teması (23 Aralık 2026)
 
 Yeni `twit` teması eklendi ve yeni oturumların varsayılanı oldu. Palet: arka plan `#15202B`, panel `#192734`, kart (`--sy-elevated`) `#22303C`, çizgi `#38444D`, vurgu `#1DA1F2`, birincil metin `#F7F9F9`, ikincil metin `#8899A6`. Diğer altı tema ve kayıtlı `son-yorum:theme` tercihleri değişmedi; yalnız kaydı olmayan veya geçersiz değer taşıyan oturum Twit açılır. Yılbaşı süsleri temadan bağımsız kaldı.
