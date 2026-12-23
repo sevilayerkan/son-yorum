@@ -32,14 +32,18 @@ export function PrivacyPage() {
           kullanılır.
         </p>
         <p>
-          Kullanım ölçümü isteğe bağlıdır ve onayın olmadan istek atılmaz. Onay verirsen tarayıcı,
-          sabit sayfa adları ve görünüm tercihlerini (tema, kar, ışık, süs, ses, ses düzeyi aralığı,
-          animasyon ve sistemdeki azaltılmış hareket) Google Analytics 4 ile paylaşabilir.
-          Cloudflare Web Analytics ayrı bir çerçevede yalnız genel bir sayfa ölçümü için hazırlanır;
-          oda kodu bu isteklere konmaz. Reddetmek ve sonradan Ayarlar’dan vazgeçmek aynı düğmelerle
-          yapılır. Vazgeçince yeni ölçüm durur. Google çerezleri silinmeye çalışılır. Yolda olan bir
-          istek geri alınamaz; üçüncü taraf betiği kaldıktan sonra sayfayı yenilemek ölçümün
-          durduğunu kesinleştirir.
+          Kullanım ölçümü isteğe bağlıdır. Onay vermeden Google betiği yüklenmez, çerez yazılmaz ve
+          istek atılmaz. Onay verirsen Google Analytics 4 (Google etiketi, gtag.js) yüklenir; sabit
+          sayfa adları, oda ve oyun olaylarının türü ve görünüm tercihlerin (tema, kar, ışık, süs,
+          ses, ses düzeyi aralığı, animasyon ve sistemdeki azaltılmış hareket) paylaşılır. Gerçek
+          sayfa adresi yerine “/a/oyun” gibi sabit bir etiket gönderilir; oda kodu, sorgu metni ve
+          oda sayfasından gelen yönlendiren adres gönderilmez. Google, bu tarayıcıyı ve oturumu
+          tanımak için yalnız bu sitenin adına bağlı _ga çerezlerini yazar. Reklam kişiselleştirmesi
+          ve Google sinyalleri kapalıdır. Yönetici ve geliştirici sayfalarında ölçüm durur.
+          Reddetmek ve sonradan Ayarlar’dan vazgeçmek aynı düğmelerle yapılır. Vazgeçince Google’a
+          depolama izni geri çekilir, ölçüm durdurulur, _ga çerezleri silinir ve betiği kaldırmak
+          için sayfa bir kez yenilenir. Oyun sırasındaysan yenileme, odadan çıktığın ilk sayfa
+          geçişine kadar bekler; bu arada istek gönderilmez. Yolda olan bir istek geri alınamaz.
         </p>
         <p>
           Bu ölçümler oyunun kendi veritabanındaki oda ve el istatistiklerinin yerine geçmez. Oda

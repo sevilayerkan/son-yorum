@@ -243,15 +243,26 @@ These methods feed the admin API and the tests. They are not imported by the pub
 
 Browser events are engagement counts. Room totals, game totals, conversion, and rematch rates stay in PostgreSQL. A page unload or a socket disconnect is not an abandoned game.
 
-Collection is off when `VITE_GA_MEASUREMENT_ID` and `VITE_CF_WEB_ANALYTICS_TOKEN` are missing or invalid. It is also off when Vite is in development or test, unless `VITE_ANALYTICS_FORCE=true`. The measurement id must match `G-[A-Z0-9]{6,20}`. The Cloudflare token must match `[A-Za-z0-9_-]{16,64}`. No real id is stored in the repository. A failed script or a blocked request does not stop navigation or play.
+Collection is off when `VITE_GA_MEASUREMENT_ID` is missing or invalid. It is also off when Vite is in development or test, unless `VITE_ANALYTICS_FORCE=true`. The measurement id must match `G-[A-Z0-9]{6,20}`. Analytics stays off by default: a build without the id never loads a Google script.
 
-The consent value `son-yorum:analytics-consent` is `accepted` or `rejected`. It is a preference, not a tracking id. The banner and the settings buttons are the same weight. Nothing is requested before a stored `accepted`. Choosing reject later stops further hits, removes the Cloudflare frame, and expires `_ga` and `_ga_*` cookies. A request that already left the browser cannot be recalled. Reloading the page is the certain stop after a third-party script has started.
+The consent value `son-yorum:analytics-consent` is `accepted` or `rejected`. It is a preference, not a tracking id. The banner and the settings buttons are the same weight. Before a stored `accepted` nothing is loaded, written, or requested (basic consent mode).
+
+Withdrawal sends `gtag('consent', 'update', { analytics_storage: 'denied' })`, sets Google's opt-out flag `window['ga-disable-<id>'] = true`, and expires `_ga` and `_ga_*` on the host and each parent domain. It then reloads once so the script is gone. On a room route the reload waits for the next route outside the room, so a game is not interrupted; the opt-out flag stops every hit meanwhile. A request that already left the browser cannot be recalled.
 
 ### Google Analytics 4
 
-The client does not load `gtag.js`. It sends one `GET` to `https://www.google-analytics.com/g/collect` with `v=2`, the measurement id, an in-memory client id and session id, `npa=1`, a fixed title `Son Yorum`, and `en`. The page location is `{origin}/a/{page_name}`. The page name is one of `home`, `create_room`, `join_room`, `solo_setup`, `lobby`, `play`, `results`, `how_to_play`, `cards`, `faq`, `about`, `contact`, `privacy`, `terms`, `changelog`, and `not_found`. `/admin` and `/dev` send nothing. Automatic page views are not enabled. The same history key is not sent twice inside one second, which covers React StrictMode.
+The client uses the official Google tag (`gtag.js`) in basic consent mode. After consent, `apps/web/src/analytics/gtag.ts` creates `dataLayer` and `gtag` in the bundle (no inline script), then queues, in order:
 
-The in-memory ids are not written to `localStorage` or a cookie. They reset on reload. They are not a first-party tracking identifier.
+1. `consent default` with `analytics_storage`, `ad_storage`, `ad_user_data`, and `ad_personalization` denied, then `consent update` granting only `analytics_storage`.
+2. `set` with `page_location` = `{origin}/a/{page_name}`, `page_referrer`, `page_title` = `Son Yorum`, `allow_google_signals: false`, and `allow_ad_personalization_signals: false`. Google's reference asks for `set` before `js`.
+3. `js`, then `config` with `send_page_view: false`, `cookie_domain: 'none'` (host-only cookies), and `cookie_flags: 'SameSite=Lax;Secure'`.
+4. One `<script async src="https://www.googletagmanager.com/gtag/js?id=…">`.
+
+Each route change updates the page-wide labels with `set` and sends one manual `page_view`. Every event also carries `page_location`, `page_referrer`, and `page_title` explicitly. Automatic events (`session_start`, `first_visit`, `user_engagement`) reuse the page-wide labels, so no hit carries the real path, a room code, or a query string. `page_referrer` is the sanitized referrer, or the site root when that is empty, so gtag never falls back to `document.referrer`.
+
+Users and sessions come from Google's own first-party `_ga` cookies, written only after consent. The app adds no user id and keeps no identifier of its own.
+
+`/admin` and `/dev` render outside the analytics host. Unmounting the host sets the opt-out flag, and a route without a fixed page name never sends an event. Returning to a public route with consent clears the flag.
 
 Event names and the only parameters a hit may carry:
 
@@ -268,29 +279,23 @@ Event names and the only parameters a hit may carry:
 
 Confirmed actions fire after a successful ack: creating a room, starting solo (also `game_started`), joining, `game:start`, and `game:rematch`. `game_completed` is the playing-to-finished transition already on the client. `feedback_submitted` fires after HTTP 201 and carries no form fields.
 
-In the GA4 property, turn off enhanced measurement (page changes, scrolls, outbound clicks, site search, file downloads, and form interactions). Those automatic hits can read the real URL. This client cannot disable them from code. Google's retention is the property's own setting; this repository does not set it and does not state a number for it.
+In the GA4 property, turn off enhanced measurement completely (page changes based on browser history, scrolls, outbound clicks, site search, video engagement, file downloads, and form interactions). History-based page views ignore `send_page_view: false` and would report the real URL; form and site-search collection would read the contact form and query strings. Also turn off automatic detection of user-provided data in the Google tag settings, keep Google signals and ad personalization off, and turn on data redaction for email and the `code` query parameter. Google's retention is set in the property.
 
 #### Supported collection methods
 
-Checked against Google's Measurement Protocol documentation on 12 December 2026. The supported browser methods are the Google tag (`gtag.js`), Google Tag Manager, and Google Analytics for Firebase. The supported server method is the Measurement Protocol, an HTTP POST to `https://www.google-analytics.com/mp/collect` with a measurement id and an API secret. Google describes that protocol as a supplement to tagging. Used on its own, it can produce only partial reports. The API secret must stay on the server.
+Checked against Google's documentation on 23 December 2026. The supported browser method is the Google tag; the Measurement Protocol (`POST /mp/collect` with a server-held API secret) is a supplement to tagging, and a server-generated session has no page context. This client uses the Google tag only.
 
-This client does not use those methods. It sends `GET https://www.google-analytics.com/g/collect` with query parameters shaped like the Google tag's internal hit. That URL is not the documented Measurement Protocol, and `gtag.js` is not loaded. Google can change or ignore that query without notice. DebugView and standard reports may never show the hits. This repository has not observed Google storing one. OBS-002 stays open for that reason.
-
-The recommended way to turn a real property on is to replace this client with the Google tag, keep consent in front of it, set the page location to `{origin}/a/{page_name}`, and turn enhanced measurement off before the measurement id is used. That change also needs `https://www.googletagmanager.com` in `script-src`. An API secret must not be a Docker build argument, an image environment variable, or part of the browser bundle. This pass does not switch the client. Analytics stays off unless the public build variables are set, and setting them still does not prove that Google stored the hit.
-
-`appearance_preferences` is one snapshot after consent, then again on a later page load. `theme_changed` and `appearance_setting_changed` count later changes. Event totals mix snapshots and repeats, so they are not a count of people and they are not a latest-preference distribution. Standard GA4 reports do not provide that distribution without a persistent user id, and this app does not add one. A practical reading is the share of `appearance_preferences` hits, knowing one browser can contribute more than one hit. Do not publish that share as a unique-person percentage.
+`appearance_preferences` is one snapshot per page load once consent is stored, and one right after consent is given. `theme_changed` and `appearance_setting_changed` count later changes in the same load. Event totals mix snapshots and repeats, so they are not a count of people and not a latest-preference distribution. Do not publish the share of `appearance_preferences` hits as a unique-person percentage.
 
 ### Cloudflare Web Analytics
 
-Official beacon behavior, checked against Cloudflare's documentation on 11 December 2026: the script is `https://static.cloudflareinsights.com/beacon.min.js`, configured with `data-cf-beacon`. SPA mode follows History navigations and can send the previous route, then the current route when the page becomes hidden. `spa: false` turns that following off. The beacon does not use cookies. A proxied zone posts to `/cdn-cgi/rum` on the same host. A non-proxied site posts to `https://cloudflareinsights.com/cdn-cgi/rum`. There is no documented API to redact the path or the referrer. Automatic injection from the Cloudflare dashboard would place that script on `/room/:code` and must stay off.
-
-This app therefore does not load the beacon on `/room`, `/admin`, `/dev`, an unknown path, or any URL whose query contains `code=`. On the remaining public pages it loads inside one sandboxed `srcdoc` frame (`allow-scripts`, no `allow-same-origin`, `referrerpolicy=no-referrer`, `spa: false`). A second mount finds the existing frame and does nothing. Rejecting consent removes the frame. The parent document does not give the frame the room URL. OBS-002 stays open until a real Cloudflare property shows the received beacon, because a test token cannot prove what Cloudflare stores.
+Removed. The previous sandboxed `srcdoc` frame was not a documented setup: the beacon reported `about:srcdoc` and Cloudflare never confirmed receiving it. The documented beacon records the page path, and path rules apply only to the edge-served document, so in-app navigation could report `/room/<code>`. Cloudflare Zone Analytics (edge traffic, no script) remains available in the Cloudflare dashboard without a client change. The Dockerfile still accepts `VITE_CF_BEACON`; the client ignores it.
 
 ### Content security policy
 
 Nginx sends the CSP. The policy is `deploy/nginx/snippets/son-yorum-security-headers.conf`. The theme boot script in `apps/web/index.html` is allowed by its SHA-256 hash. Dynamic `style` attributes, including card motion and the settings popover, are allowed only by `style-src-attr 'unsafe-inline'`. Style elements stay on `'self'`. `script-src` does not use `'unsafe-inline'`. `script-src-attr` is `'none'`.
 
-`connect-src` allows `'self'`, `https://www.google-analytics.com`, and `https://cloudflareinsights.com`. A proxied zone posts the beacon to the same host's `/cdn-cgi/rum`, which `'self'` already allows. `https://www.googletagmanager.com` is not allowed, because `gtag.js` is not loaded. Adding the Google tag later requires that host. Web Audio uses the platform `AudioContext` and does not need a media or blob source.
+Analytics directives follow Google's Tag Platform CSP guide without the advertising hosts: `script-src` adds `https://www.googletagmanager.com`; `connect-src` is `'self' https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com`; `img-src` adds `https://*.google-analytics.com https://*.googletagmanager.com`. The Cloudflare hosts were removed. No nonce or `'unsafe-inline'` is needed because the tag setup runs from the bundle.
 
 ### Admin dashboard
 

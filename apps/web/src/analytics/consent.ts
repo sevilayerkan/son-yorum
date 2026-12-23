@@ -23,6 +23,30 @@ export function writeConsent(storage: PrefStorage | null, choice: ConsentChoice)
   }
 }
 
+/**
+ * Every Domain value a Google cookie for this host could have been written with: host-only, the
+ * host itself, and each parent domain. Single-label hosts such as localhost get host-only only.
+ */
+export function cookieDomains(hostname: string): string[] {
+  const host = hostname.trim().toLowerCase();
+  const domains = [''];
+  const labels = host.split('.').filter((label) => label.length > 0);
+  if (labels.length < 2) return domains;
+  for (let index = 0; index < labels.length - 1; index += 1) {
+    domains.push(labels.slice(index).join('.'));
+  }
+  return domains;
+}
+
+/** Cookie strings that expire one Google cookie on every candidate domain. */
+export function expireCookieStrings(name: string, hostname: string): string[] {
+  return cookieDomains(hostname).map((domain) =>
+    domain === ''
+      ? `${name}=; Max-Age=0; path=/; SameSite=Lax`
+      : `${name}=; Max-Age=0; path=/; domain=${domain}; SameSite=Lax`,
+  );
+}
+
 /** Google's own cookie names. This app does not create a separate browser id. */
 export function googleAnalyticsCookieNames(header: string): string[] {
   const names: string[] = [];

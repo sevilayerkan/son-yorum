@@ -82,6 +82,13 @@ export function pageLocation(origin: string, pageName: PageName): string {
   return `${base}/a/${pageName}`;
 }
 
+/** The page referrer sent with a hit: a sanitized public referrer, or the site root. Never empty. */
+export function pageReferrer(origin: string, referrer: string): string {
+  const clean = sanitizeReferrer(referrer);
+  if (clean !== '') return clean;
+  return `${safeOrigin(origin) ?? 'https://analytics.invalid'}/`;
+}
+
 function pathHasPrivateSegment(pathname: string): boolean {
   if (pathname.includes('/room/')) return true;
   return pathname.split('/').some((segment) => isRoomCode(segment));

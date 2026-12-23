@@ -28,6 +28,27 @@ describe('production delivery contract', () => {
     expect(headers).toContain('Permissions-Policy');
   });
 
+  it('allows only the official Google tag hosts for analytics', () => {
+    const headers = read('deploy/nginx/snippets/son-yorum-security-headers.conf');
+    const directive = (name: string): string[] =>
+      (new RegExp(`${name} ([^;"]*)`).exec(headers)?.[1] ?? '').trim().split(/\s+/);
+    expect(directive('script-src')).toContain('https://www.googletagmanager.com');
+    expect(directive('connect-src')).toEqual([
+      "'self'",
+      'https://*.google-analytics.com',
+      'https://*.analytics.google.com',
+      'https://www.googletagmanager.com',
+    ]);
+    expect(directive('img-src')).toEqual([
+      "'self'",
+      'data:',
+      'https://*.google-analytics.com',
+      'https://*.googletagmanager.com',
+    ]);
+    expect(headers).not.toContain('cloudflareinsights.com');
+    expect(headers).not.toMatch(/doubleclick|googleadservices/);
+  });
+
   it('keeps HSTS out of the default include and inside every nested location', () => {
     const optional = read('deploy/nginx/snippets/son-yorum-optional-hsts.conf');
     const hsts = read('deploy/nginx/snippets/son-yorum-hsts.conf');

@@ -1,74 +1,78 @@
 import type { AnalyticsConfig } from './config';
-import { buildCollectUrl, claimSend, deliverCollect } from './collect';
 import type { ConsentChoice } from './consent';
-import type { AnalyticsEventName } from './events';
-import { pageNameFromPath, type PageName } from './sanitize';
+import { sanitizeEventParams, type AnalyticsEventName } from './events';
+import type { PageLabels } from './gtag';
+import { pageLocation, pageNameFromPath, pageReferrer, type PageName } from './sanitize';
+
+export interface AnalyticsHit {
+  measurementId: string;
+  event: AnalyticsEventName;
+  /** Allowlisted keys and values only. */
+  params: Record<string, string>;
+  pageName: PageName;
+  labels: PageLabels;
+}
 
 export interface TrackContext {
   config: AnalyticsConfig;
   consent: ConsentChoice | null;
   now: number;
   origin: string;
+  /** Raw referrer. It is sanitized here before it can reach a hit. */
   referrer: string;
   pathname: string;
-  clientId: string;
-  sessionId: string;
-  sequence: number;
-  send: (url: string) => void;
+  send: (hit: AnalyticsHit) => void;
 }
 
-/** Returns the collect URL when a hit is sent. Consent, config, and the page gate come first. */
+const recent = new Map<string, number>();
+
+/** Drops a repeat of the same key inside one second. The key stays in memory and is not sent. */
+export function claimSend(key: string, now: number): boolean {
+  const previous = recent.get(key);
+  if (previous !== undefined && now - previous < 1_000) return false;
+  recent.set(key, now);
+  if (recent.size > 200) {
+    const oldest = recent.keys().next().value;
+    if (oldest !== undefined) recent.delete(oldest);
+  }
+  return true;
+}
+
+export function resetTrackState(): void {
+  recent.clear();
+}
+
+export function labelsFor(origin: string, pageName: PageName, referrer: string): PageLabels {
+  return { location: pageLocation(origin, pageName), referrer: pageReferrer(origin, referrer) };
+}
+
+/** Returns the hit when one is sent. Consent, config, and the page gate come first. */
 export function emitAnalytics(
   event: AnalyticsEventName,
   params: Readonly<Record<string, unknown>>,
   ctx: TrackContext,
   dedupeKey: string,
-): string | null {
+): AnalyticsHit | null {
   try {
     if (!ctx.config.enabled || ctx.config.gaMeasurementId === null) return null;
     if (ctx.consent !== 'accepted') return null;
-    const pageName: PageName | null = pageNameFromPath(ctx.pathname);
+    const pageName = pageNameFromPath(ctx.pathname);
     if (pageName === null) return null;
     if (!claimSend(dedupeKey, ctx.now)) return null;
-    const url = buildCollectUrl({
+    const hit: AnalyticsHit = {
       measurementId: ctx.config.gaMeasurementId,
       event,
-      params,
-      origin: ctx.origin,
+      params: sanitizeEventParams(event, params),
       pageName,
-      referrer: ctx.referrer,
-      clientId: ctx.clientId,
-      sessionId: ctx.sessionId,
-      sequence: ctx.sequence,
-    });
-    if (url === null) return null;
-    deliverCollect(url, ctx.send);
-    return url;
+      labels: labelsFor(ctx.origin, pageName, ctx.referrer),
+    };
+    try {
+      ctx.send(hit);
+    } catch {
+      // Measurement must not break navigation or play.
+    }
+    return hit;
   } catch {
     return null;
   }
-}
-
-let memory: { clientId: string; sessionId: string; sequence: number } | null = null;
-
-export function ephemeralCollectIds(now: number): {
-  clientId: string;
-  sessionId: string;
-  sequence: number;
-} {
-  if (memory === null) {
-    const sessionId = String(now);
-    const prefix = String(Math.floor(Math.random() * 1_000_000_000) + 1_000_000_000);
-    memory = { clientId: `${prefix}.${sessionId}`, sessionId, sequence: 0 };
-  }
-  memory.sequence += 1;
-  return {
-    clientId: memory.clientId,
-    sessionId: memory.sessionId,
-    sequence: memory.sequence,
-  };
-}
-
-export function resetEphemeralCollectIds(): void {
-  memory = null;
 }

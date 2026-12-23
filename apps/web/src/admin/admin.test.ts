@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { pageNameFromPath } from '../analytics/sanitize.js';
-import { cloudflareRouteAllowed } from '../analytics/cloudflare.js';
 import { formatPercent } from './format.js';
 import { dashboardColumns } from './layout.js';
 import { VisiblePoll } from './poll.js';
@@ -77,6 +76,5 @@ describe('admin dashboard helpers', () => {
 
   it('keeps the admin route out of browser analytics', () => {
     expect(pageNameFromPath('/admin')).toBeNull();
-    expect(cloudflareRouteAllowed('/admin')).toBe(false);
   });
 });
