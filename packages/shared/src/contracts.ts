@@ -1,5 +1,6 @@
 import type {
   EngineErrorCode,
+  EvaluationMode,
   GameEvent,
   PrivateGameView,
   PublicGameView,
@@ -8,6 +9,7 @@ import type {
 import { z } from 'zod';
 import {
   commandIdSchema,
+  evaluationModeSchema,
   graphemeLength,
   hasControlCharacter,
   idSchema,
@@ -60,7 +62,7 @@ export interface RoomView {
   status: RoomStatus;
   ownerId: string;
   mode: 'multiplayer' | 'single';
-  settings: { timers: TimerSettings };
+  settings: { timers: TimerSettings; evaluationMode: EvaluationMode };
   members: MemberView[];
   selfId: string;
   paused: boolean;
@@ -124,7 +126,11 @@ export const mutationPayloadSchemas = {
   'room:approve': z.strictObject({ playerId: idSchema }),
   'room:reject': z.strictObject({ playerId: idSchema }),
   'room:leave': z.strictObject({}),
-  'room:updateSettings': z.strictObject({ timers: timerSettingsSchema }),
+  /** Omitting `evaluationMode` keeps the current mode. */
+  'room:updateSettings': z.strictObject({
+    timers: timerSettingsSchema,
+    evaluationMode: evaluationModeSchema.optional(),
+  }),
   'room:transferOwner': z.strictObject({ playerId: idSchema }),
   'game:start': z.strictObject({}),
   'game:rematch': z.strictObject({}),
@@ -153,6 +159,7 @@ export const mutationPayloadSchemas = {
   'game:callLast': z.strictObject({}),
   'game:reportLast': z.strictObject({ targetId: idSchema }),
   'game:chooseWinner': z.strictObject({ commentInstanceId: idSchema }),
+  'game:castVote': z.strictObject({ commentInstanceId: idSchema }),
 } as const;
 
 export type MutationEvent = keyof typeof mutationPayloadSchemas;

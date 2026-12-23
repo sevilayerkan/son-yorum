@@ -39,7 +39,15 @@ export type EngineErrorCode =
   | 'CHOICE_PENDING'
   | 'NO_OPEN_CHOICE'
   | 'DRAW_DECISION_PENDING'
-  | 'NOT_REPORTABLE';
+  | 'NOT_REPORTABLE'
+  | 'NOT_VOTING'
+  | 'VOTING_OPEN'
+  | 'VOTING_CLOSED'
+  | 'VOTING_PAUSED'
+  | 'NOT_A_VOTER'
+  | 'ALREADY_VOTED'
+  | 'NOT_TIED'
+  | 'NOT_ENOUGH_VOTERS';
 
 export interface EngineError {
   code: EngineErrorCode;

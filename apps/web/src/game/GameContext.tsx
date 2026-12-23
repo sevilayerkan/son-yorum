@@ -25,6 +25,7 @@ import {
 import { SERVER_URL, socketEndpoint } from './serverEndpoint';
 import { clearSession, saveSession } from './session';
 import { trackBrowserAction } from '../analytics/browser';
+import { emitWithStaleRetry } from './voting';
 
 type GameSocket = Socket<ServerToClientEvents, ClientToServerEvents>;
 
@@ -197,13 +198,12 @@ async function send<E extends MutationEvent>(
   payload: MutationPayload<E>,
 ): Promise<boolean> {
   const current = ensureSocket();
-  const ack: Ack<{ version: number }> = await current.emitWithAck(
-    event as 'game:draw',
-    {
-      commandId: crypto.randomUUID(),
-      expectedVersion: version,
-      payload,
-    } as never,
+  const ack = await emitWithStaleRetry(
+    event,
+    payload,
+    crypto.randomUUID(),
+    () => version,
+    (envelope) => current.emitWithAck(event as 'game:draw', envelope as never),
   );
   if (!ack.ok) {
     bridge?.setNotice(failMessage(ack), ackNoticeKind(ack.errorCode));

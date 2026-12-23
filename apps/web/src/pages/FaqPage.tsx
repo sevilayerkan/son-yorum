@@ -15,7 +15,7 @@ const QUESTIONS: { q: string; a: string }[] = [
   },
   {
     q: 'Kazanan yorum nasıl belirlenir?',
-    a: 'Yorumlar birlikte açıldığında oda sahibi tam bir kazanan seçer. Süre dolunca kazanan kendiliğinden belirlenmez.',
+    a: 'Yorumlar birlikte açıldığında oda sahibi tam bir kazanan seçer. Oda sahibi lobide Oylama seçtiyse oyuncular oy verir; eşitlikte oda sahibi seçer. Tek yorum kaldıysa kendiliğinden kazanır.',
   },
   {
     q: 'Bağlantım koparsa ne olur?',

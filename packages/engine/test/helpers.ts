@@ -110,6 +110,22 @@ export function give(
 /** One legal V1 command. Comment play is preferred so a simulation cannot stall on a chooser. */
 export function legalStep(state: GameState): GameCommand | null {
   if (state.phase === 'FINISHED') return null;
+  if (state.phase === 'EVALUATION' && state.vote?.stage === 'voting') {
+    const ballots = state.vote.ballots;
+    const voterId = state.seatOrder.find(
+      (id) => state.players[id]?.status !== 'left' && !Object.hasOwn(ballots, id),
+    );
+    const own = voterId === undefined ? undefined : state.submissions[voterId]?.commentIds[0];
+    const commentInstanceId =
+      own ?? Object.values(state.submissions).flatMap((submission) => submission.commentIds)[0];
+    if (voterId === undefined || commentInstanceId === undefined) return null;
+    return { type: 'castVote', actorId: voterId, commentInstanceId };
+  }
+  if (state.phase === 'EVALUATION' && state.vote?.stage === 'tieBreak') {
+    const commentInstanceId = state.vote.tiedIds[0];
+    if (commentInstanceId === undefined) return null;
+    return { type: 'chooseWinner', actorId: state.ownerId, commentInstanceId };
+  }
   if (state.phase === 'EVALUATION') {
     const commentInstanceId = Object.values(state.submissions).flatMap((submission) => [
       ...submission.commentIds,

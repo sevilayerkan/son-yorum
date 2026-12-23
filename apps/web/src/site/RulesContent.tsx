@@ -23,7 +23,8 @@ const SECTIONS: { title: string; points: string[] }[] = [
     points: [
       'Sıran geldiğinde bir kart oynarsın ya da bir kart çekersin. Çektiğin kartı hemen oynayabilir veya elde tutup sırayı bitirebilirsin.',
       'Yorumunu yollayan oyuncu normal sırayı pas geçer. Yine de saldırıya cevap verebilir ve hedef olabilir.',
-      'Herkes yorumunu gönderince yorumlar birlikte açılır. Oda sahibi birini seçer. Süre dolunca kazanan kendiliğinden seçilmez.',
+      'Herkes yorumunu gönderince yorumlar birlikte açılır. Tek yorum varsa kendiliğinden kazanır. Yoksa oda sahibi birini seçer; süre dolunca kazanan kendiliğinden seçilmez.',
+      'Lobide Oylama seçildiyse herkes bir yoruma gizlice oy verir; kendi yorumuna da verebilirsin. Oy değiştirilemez. En çok oyu alan kazanır. Eşitlikte oda sahibi eşit yorumlardan birini seçer.',
       'Kazananın yorumu atılır ve yerine kart gelmez. Seçilmeyenler gönderdikleri yorum kadar kart çeker. Sonra yeni bir gönderi açılır.',
       'Son kartını oynayınca sıradaki dereceyi alırsın. Masada tek rakip kalınca oyun biter.',
     ],

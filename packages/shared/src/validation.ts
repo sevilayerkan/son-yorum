@@ -70,7 +70,12 @@ export const timerSettingsSchema = z.strictObject({
   normalTurnMs: timerDurationSchema,
   reactionMs: timerDurationSchema,
   evaluationMs: timerDurationSchema,
+  /** Voting clock. Optional so an older client can still save its three timers. */
+  voteMs: timerDurationSchema.optional(),
 });
+
+/** Who decides the winning comment. Host selection is the default. */
+export const evaluationModeSchema = z.enum(['host', 'vote']);
 
 export const FEEDBACK_CATEGORIES = ['bug', 'card', 'feature', 'content', 'other'] as const;
 

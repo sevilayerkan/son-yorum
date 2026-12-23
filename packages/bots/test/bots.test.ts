@@ -153,6 +153,16 @@ describe('bot decisions', () => {
     expect(chooseBotCommand(obs, 'hard', mulberry32(1))).toBeNull();
   });
 
+  it('never votes, even in an open vote', () => {
+    const state = deal(3);
+    state.phase = 'EVALUATION';
+    state.vote = { round: 1, stage: 'voting', stageStartedAt: 0, ballots: {}, tiedIds: [] };
+    expect(nextBotId(state, new Set(['p2', 'p3']))).toBeNull();
+    const obs = observeBot(state, 'p2', contentOf(catalog()));
+    expect(chooseBotCommand(obs, 'hard', mulberry32(1))).toBeNull();
+    expect(JSON.stringify(obs)).not.toContain('ballots');
+  });
+
   it('plays each special through the engine', () => {
     const source = catalog();
     const content = contentOf(source);

@@ -1,4 +1,4 @@
-import type { AwaitKind, Phase, SpecialEffectId, StatusEffectType } from './types.js';
+import type { AwaitKind, Phase, SpecialEffectId, StatusEffectType, VoteResult } from './types.js';
 
 export type DrawReason =
   'voluntary' | 'exchange' | 'replacement' | 'attack' | 'edit' | 'lastCallPenalty' | 'falseReport';
@@ -51,7 +51,17 @@ export type GameEvent =
   | { type: 'commentsRevealed'; entries: RevealedEntry[] }
   | { type: 'commentReplaced'; playerId: string; entry: RevealedEntry }
   | { type: 'noteKept'; playerId: string }
-  | { type: 'winnerChosen'; winnerId: string }
+  | {
+      type: 'winnerChosen';
+      winnerId: string;
+      /** Absent on older events, which were host picks. */
+      via?: 'host' | 'vote' | 'tieBreak' | 'auto';
+    }
+  | { type: 'votingOpened'; round: number }
+  /** Carries only the running count. Never a voter's choice. */
+  | { type: 'voteCast'; votedCount: number }
+  | { type: 'votingClosed'; result: VoteResult }
+  | { type: 'voteTied'; tiedIds: string[] }
   | { type: 'noWinner' }
   | { type: 'pinDiscarded'; playerId: string }
   | { type: 'lastCalled'; playerId: string }

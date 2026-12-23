@@ -1,5 +1,17 @@
 # Son Yorum! proje durum raporu
 
+## İsteğe bağlı oylama, FEATURE-002 (23 Aralık 2026)
+
+Çok oyunculu lobide oda sahibi kazanan seçimini belirler: `Oda sahibi seçer` (varsayılan) veya `Oylama`. Kurallar `GAME_DESIGN_V1.md` içindeki 19–21. kararlar ve "Evaluation and voting" bölümündedir. Commit, push ve deploy yapılmadı.
+
+- **Motor.** `EVALUATION` fazı ve ortak kazanan çözümü (`resolveWinner`) korunur. Oylama `vote` alanında aşama (`voting`, `tieBreak`, `hostPick`) ve oyları tutar; son sonuç `lastVote` içinde yalnız yorum başına toplamlardır. Yeni komutlar `castVote` ve yalnız sistemin gönderdiği `syncVote`. Oy veren kimliği ve seçimi hiçbir olaya, public projection'a veya loga girmez; oyuncu yalnız kendi oyunu (`myVote`) görür. Oy tamamlanması kopma, ayrılma, varış ve duraklama sonrası yeniden denetlenir; aşama tek reducer çağrısında değiştiği için kazanan bir kez çözülür.
+- **Tek yorum.** Kalan tek yorum iki modda da kendiliğinden kazanır. Açılıştan ayrı, süresi sıfır sistem adımı (`autoAct`) olarak çalışır; böylece analitik değerlendirme ve kazanç kayıtları değişmez.
+- **Değerlendirmede ayrılma (BUG-011).** Açılıştan sonra ayrılan oyuncunun eli atılır, açılmış yorumu ve oyu kalır. Önceden yorum kaldırılıyordu; yorum gönderen tek oyuncu ayrılınca, en az iki rakip kalsa da oda sahibi seçim yapamıyordu ve masa kilitleniyordu. Artık o yorum kalır ve tek yorum olarak kendiliğinden kazanır. Bu senaryo iki modda da kalıcı motor testiyle korunur (`BUG-011: resolves the evaluation when the only submitter leaves`).
+- **Sunucu.** Oylama için başlangıçta ve rövanşta en az 3 bağlı insan oyuncu gerekir (`NOT_ENOUGH_VOTERS`). Tek oyunculu oda oylamayı seçemez. Oy hakkı oturan insan oyunculara verilir; botlar, onay bekleyenler ve izleyiciler oy vermez. Mevcut snapshot'lar şema değişmeden açılır; eksik alanlar oda sahibi modu sayılır.
+- **İstemci.** Lobide kazanan seçimi ve oylama süresi; masada oy düğmesi (`Oyumu ver`, `Oy değiştirilemez.`), oy veren sayısı, eşitlikte yalnız eşit yorumlar seçilebilir, kapanınca yorum başına toplamlar. Bayat sürümle reddedilen oy, aynı `commandId` ile en çok 3 kez yeniden gönderilir; istek ve yeniden denemeler sürerken oy düğmesi kilitlidir, son ret kilidi açar. Oda sahibinin oylamadaki seçimi eşitlik veya sıfır oy aşamasına taşınmaz. Kurallar ve SSS metni güncellendi; Nasıl oynanır yeniden tasarımı ertelendi.
+
+Kalan riskler: Oylama arayüzü yalnız birim ve kaynak testleriyle doğrulandı, gerçek tarayıcıda 360 px ve 16 oyunculu masada denenmedi. Oy veren sayısı her oyda değiştiği için kimin oy verdiği zamanlamadan tahmin edilebilir. Analitik raporu oylama modunu ayrıca saymaz.
+
 ## Resmî GA4 etiketi (23 Aralık 2026)
 
 Elle kurulan `/g/collect` istekleri yerine Google’ın resmî etiketi (`gtag.js`) temel onay modunda kullanılıyor. Onaydan önce betik, `dataLayer`, çerez ve istek yoktur. Onaydan sonra reklam depolaması, reklam kullanıcı verisi ve reklam kişiselleştirmesi reddedilmiş, yalnız `analytics_storage` verilmiştir. Google sinyalleri ve reklam kişiselleştirme sinyalleri kapalıdır. `send_page_view: false` ile sayfa görüntülemesi her yol değişiminde elle bir kez gider.

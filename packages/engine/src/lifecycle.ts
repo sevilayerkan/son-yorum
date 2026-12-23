@@ -6,6 +6,21 @@ export const DRAW_DECISION_MS = 10_000;
 export const SON_YORUM_MS = 10_000;
 export const PIN_MS = 15_000;
 
+/** Revealed comments that can win. Each Flood comment and each Klavye text counts once. */
+export function revealedCount(state: GameState): number {
+  let count = 0;
+  for (const submission of Object.values(state.submissions)) {
+    count += submission.commentIds.length;
+    if (submission.keyboardText !== null && submission.supportIds.length > 0) count += 1;
+  }
+  return count;
+}
+
+/** EVALUATION with one comment and no vote: the system resolves it at once. */
+function singleComment(state: GameState): boolean {
+  return state.phase === 'EVALUATION' && !state.vote && revealedCount(state) === 1;
+}
+
 export interface AwaitedAction {
   playerId: string;
   kind: AwaitKind;
@@ -21,6 +36,8 @@ export function deadlineDuration(state: GameState, kind: AwaitKind): number | nu
       return state.settings.timers.reactionMs;
     case 'evaluation':
       return state.settings.timers.evaluationMs;
+    case 'vote':
+      return state.settings.timers.voteMs ?? null;
     case 'drawDecision':
       return state.settings.timers.normalTurnMs === null ? null : DRAW_DECISION_MS;
     case 'choice':
@@ -34,16 +51,24 @@ export function deadlineDuration(state: GameState, kind: AwaitKind): number | nu
   }
 }
 
-/** Every clock the server may fire. Evaluation is a reminder and is included with its duration. */
+/**
+ * Every clock the server may fire. Evaluation, tie-break and the zero-vote host pick are
+ * reminders and are included with their duration. The voting clock closes the vote.
+ */
 export function awaitedActions(state: GameState): AwaitedAction[] {
   if (state.phase === 'FINISHED') return [];
   const actions: AwaitedAction[] = [];
   if (state.phase === 'EVALUATION') {
+    const vote = state.vote ?? null;
+    const voting = vote?.stage === 'voting';
+    // The voting clock belongs to the room; the owner id only gives it a stable key.
     actions.push({
       playerId: state.ownerId,
-      kind: 'evaluation',
-      startedAt: state.phaseStartedAt,
-      durationMs: deadlineDuration(state, 'evaluation'),
+      kind: voting ? 'vote' : 'evaluation',
+      startedAt: vote === null ? state.phaseStartedAt : vote.stageStartedAt,
+      durationMs: singleComment(state)
+        ? 0
+        : deadlineDuration(state, voting ? 'vote' : 'evaluation'),
     });
   } else if (state.phase === 'PIN_BONUS' && state.pin) {
     actions.push({
@@ -100,9 +125,12 @@ export function awaitedActions(state: GameState): AwaitedAction[] {
   return actions;
 }
 
-/** Timer expiry performs the kind. Evaluation only reminds the host. */
+/**
+ * Timer expiry performs the kind. Evaluation only reminds the host, except that a single
+ * comment is resolved at once. Voting counts the ballots.
+ */
 export function autoActionFor(state: GameState, action: AwaitedAction): 'autoAct' | null {
-  if (action.kind === 'evaluation') return null;
+  if (action.kind === 'evaluation' && !singleComment(state)) return null;
   return awaitedActions(state).some(
     (item) => item.kind === action.kind && item.playerId === action.playerId,
   )
@@ -121,6 +149,7 @@ export function shiftClocks(state: GameState, pausedMs: number): void {
   if (state.keyboardWindowStartedAt !== null) state.keyboardWindowStartedAt += pausedMs;
   if (state.drawDecision) state.drawDecision.startedAt += pausedMs;
   if (state.pin) state.pin.startedAt += pausedMs;
+  if (state.vote) state.vote.stageStartedAt += pausedMs;
   for (const incident of Object.values(state.sonYorum)) {
     incident.openedAt += pausedMs;
     incident.graceUntil += pausedMs;
