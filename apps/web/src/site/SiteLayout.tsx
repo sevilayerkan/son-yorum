@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, NavLink } from 'react-router';
 import { SettingsButton } from '../theme/SettingsButton';
+import { BrandMark } from './BrandMark';
 
 const NAV = [
   { to: '/rules', label: 'Nasıl oynanır?' },
@@ -81,8 +82,14 @@ export function SiteLayout({ children }: { children: ReactNode }) {
       </a>
       <header className="site-header min-w-0 border-b border-border">
         <div className="mx-auto flex w-full max-w-[70rem] items-center justify-between gap-2 px-3 py-3 sm:px-6">
-          <Link to="/" className="shrink-0 text-lg font-black tracking-tight sm:text-xl">
-            SON YORUM<span className="text-accent">!</span>
+          <Link
+            to="/"
+            className="flex shrink-0 items-center gap-2 text-lg font-black tracking-tight sm:text-xl"
+          >
+            <BrandMark size={32} />
+            <span>
+              SON YORUM<span className="text-accent">!</span>
+            </span>
           </Link>
           <nav className="flex min-w-0 items-center gap-2 sm:gap-5" aria-label="Site">
             {compact ? (
