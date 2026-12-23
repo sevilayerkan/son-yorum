@@ -1,15 +1,374 @@
-import { RulesContent } from '../site/RulesContent';
-import { PageTitle, SiteLayout } from '../site/SiteLayout';
+import type { SpecialEffectId } from '@son-yorum/engine';
+import type { ReactNode } from 'react';
+import { Link } from 'react-router';
+import { cardText } from '../game/content';
+import { effectName } from '../game/labels';
+import { CardBack } from '../game/table/CardBack';
+import { CardFace } from '../game/table/PlayingCard';
+import { TweetPost } from '../game/table/TweetPost';
+import { CARD_BLURB } from '../game/table/cardVisual';
+import { RulesAccordions } from '../site/RulesContent';
+import { SiteLayout } from '../site/SiteLayout';
+
+/** Catalog content for the example round. Ids, so the text always matches the real deck. */
+export const EXAMPLE_TWEET_ID = 'tweet_015';
+export const EXAMPLE_COMMENTS: { player: string; contentId: string; winner: boolean }[] = [
+  { player: 'Ayşe', contentId: 'comment_005', winner: false },
+  { player: 'Bora', contentId: 'comment_049', winner: true },
+  { player: 'Cem', contentId: 'comment_053', winner: false },
+];
+
+export const SHOWCASE_CARDS: { effectId: SpecialEffectId; text: string }[] = [
+  {
+    effectId: 'attack_two',
+    text: 'Seçtiğin oyuncuya 2 kart çektirir. Hedef cezayı kabul edebilir ya da üstüne Linç veya Viral oldu ekleyip büyüyen cezayı başka birine aktarabilir. Linç Savar ya da Mavi tik ile kendini de koruyabilir. Cezayı kabul eden, birikmiş kartların hepsini çeker.',
+  },
+  {
+    effectId: 'shield',
+    text: 'Sana gelen saldırıyı, o ana kadar eklenen bütün cezalarla birlikte iptal eder; kimse kart çekmez. Retweet’in kopyalayacağı kartı değiştirmez. Elindeki son kartsa saldırı olmadan da oynayıp oyunu bitirebilirsin.',
+  },
+  {
+    effectId: 'trend',
+    text: 'Ortadaki tweeti yenisiyle değiştirir. O ana kadar gönderilen yorum kartları sahiplerinin eline geri döner; destek kartları ve Klavye delikanlısı ile yazılan yorumlar boşa gider. Yeni tweette ilk sıra senden sonraki oyuncunundur.',
+  },
+];
+
+const EYEBROW = 'text-[11px] font-extrabold tracking-[0.16em] text-accent';
+
+function MiniCard({ children, className = '' }: { children: ReactNode; className?: string }) {
+  return <div className={`h-20 w-14 shrink-0 ${className}`}>{children}</div>;
+}
+
+function Comment({ title = '' }: { title?: string }) {
+  return <CardFace kind="comment" title={title} body="" compact />;
+}
+
+function Special({ effectId }: { effectId: SpecialEffectId }) {
+  return (
+    <CardFace
+      kind="special"
+      effectId={effectId}
+      title={effectName(effectId)}
+      body={CARD_BLURB[effectId]}
+      compact
+    />
+  );
+}
+
+const STEPS: { title: string; text: string; picture: ReactNode }[] = [
+  {
+    title: 'Kartlarını al',
+    text: 'Her oyuncuya 5 yorum kartı ve 1 özel kart dağıtılır. Ortaya bir tweet açılır. Oyuna kimin başlayacağı rastgele belirlenir.',
+    picture: (
+      <div className="flex items-end justify-center -space-x-8">
+        {[-12, -6, 0, 6, 12].map((angle) => (
+          <MiniCard key={angle} className="origin-bottom">
+            <div className="h-full" style={{ transform: `rotate(${String(angle)}deg)` }}>
+              <Comment />
+            </div>
+          </MiniCard>
+        ))}
+        <MiniCard className="origin-bottom rotate-[18deg]">
+          <Special effectId="verified" />
+        </MiniCard>
+      </div>
+    ),
+  },
+  {
+    title: 'Sıran gelince oyna',
+    text: 'Sıra sana gelince bir kart oynarsın ya da desteden bir kart çekersin. Çektiğin kartı hemen oynayabilir ya da elinde tutabilirsin. Yorumunu gönderdikten sonra bu tweet bitene kadar sıra sana gelmez, ama saldırılara cevap verebilirsin.',
+    picture: (
+      <div className="flex items-center justify-center gap-3">
+        <MiniCard>
+          <CardBack />
+        </MiniCard>
+        <span className="text-xs font-semibold text-muted">çek ya da oyna</span>
+        <MiniCard>
+          <Comment title="Yorum" />
+        </MiniCard>
+      </div>
+    ),
+  },
+  {
+    title: 'Kazanan yorumu belirle',
+    text: 'Herkes yorumunu gönderince bütün yorumlar aynı anda açılır. Kazananı oda sahibi seçer ya da oyuncular oylar. Yalnızca tek yorum varsa o yorum kendiliğinden kazanır.',
+    picture: (
+      <div className="flex items-end justify-center gap-2">
+        <MiniCard className="opacity-70">
+          <Comment title="Yorum" />
+        </MiniCard>
+        <div className="flex flex-col items-center gap-1">
+          <MiniCard className="rounded-xl ring-2 ring-accent">
+            <Comment />
+          </MiniCard>
+          <span className="rounded-full bg-accent px-2 text-[10px] font-bold text-table">
+            Kazanan
+          </span>
+        </div>
+        <MiniCard className="opacity-70">
+          <Comment title="Yorum" />
+        </MiniCard>
+      </div>
+    ),
+  },
+  {
+    title: 'Kartlarını ilk sen bitir',
+    text: 'Kazananın yorum kartı elinden çıkar; diğerleri gönderdikleri yorum kadar kart çeker. Elindeki son kartı oynayan oyunu bitirir: ilk bitiren birinci, sonraki ikinci olur. Oyunda tek kişi kalınca oyun sona erer.',
+    picture: (
+      <div className="flex items-center justify-center gap-3">
+        <MiniCard>
+          <Comment title="Son kart" />
+        </MiniCard>
+        <span className="grid h-12 w-12 place-items-center rounded-full border-2 border-accent bg-elevated text-lg font-black text-ink">
+          1.
+        </span>
+      </div>
+    ),
+  },
+];
+
+const HOST_POINTS = [
+  'Oda sahibi açılan yorumlardan birini kazanan olarak seçer; kendi yorumunu da seçebilir.',
+  'Lobide değerlendirme süresi konduysa bu süre yalnızca hatırlatma yapar; süre dolunca kazanan kendiliğinden seçilmez.',
+  'Oda sahibi kartlarını bitirse bile kazananı seçmeye devam eder.',
+];
+
+const VOTE_POINTS = [
+  'Oda sahibi oylamayı lobide açar. Oyun başlarken odada en az 3 bağlı oyuncu olmalıdır.',
+  'Oda sahibi ve kartlarını bitirmiş oyuncular dahil herkesin bir oy hakkı vardır. Kendi yorumuna da oy verebilirsin. Verilen oy değiştirilemez.',
+  'Oylama sürerken yalnızca kaç kişinin oy verdiği görünür. Oylama bitince her yorumun aldığı oy sayısı açıklanır; kimin hangi yoruma oy verdiği hiç gösterilmez.',
+  'En çok oyu alan yorum kazanır. Oylar eşitse oda sahibi, eşit oy alan yorumlardan birini seçer. Kimse oy vermezse kazananı oda sahibi seçer.',
+  'Oylama süresi konduysa süre dolunca o ana kadar verilen oylar sayılır. Botlar oy kullanmaz.',
+];
+
+const SON_YORUM_POINTS = [
+  'Elinde tek kart kaldığında “Son Yorum!” demek için 10 saniyen var. Bunun için sıranı beklemen gerekmez.',
+  'Süre dolduğunda hâlâ söylemediysen başka bir oyuncu seni ihbar edebilir; o zaman 2 kart çekersin. Biri ihbar edene kadar söylemeye devam edebilirsin. Yanlış ihbar edene ceza verilmez.',
+  'Başka bir oyuncunun kartı yüzünden tek kartın kalsa da söylemen gerekir. Son kartını oynadığında ihbar hakkı kapanır.',
+];
 
 export function RulesPage() {
+  const tweet = cardText(EXAMPLE_TWEET_ID);
   return (
     <SiteLayout>
-      <main>
-        <PageTitle
-          title="Nasıl oynanır?"
-          lede="Kısa özet. Ayrıntılı kart etkileri Kartlar sayfasında."
-        />
-        <RulesContent />
+      <main className="flex flex-col gap-12">
+        <section
+          aria-labelledby="rules-title"
+          className="grid items-center gap-6 rounded-3xl border border-border bg-surface p-5 sm:p-8 md:grid-cols-[minmax(0,1fr)_auto]"
+        >
+          <div className="min-w-0">
+            <p className={EYEBROW}>NASIL OYNANIR</p>
+            <h1 id="rules-title" className="mt-1 text-3xl font-bold tracking-tight sm:text-4xl">
+              Nasıl oynanır?
+            </h1>
+            <p className="mt-3 max-w-xl text-lg text-ink">
+              Ortadaki tweete en iyi yorumu yap, elindeki kartları ilk sen bitir.
+            </p>
+            <p className="mt-2 max-w-xl text-muted">
+              Her turda ortaya bir tweet gelir ve herkes elindeki yorum kartlarından birini
+              gönderir. Kazanan yorumun kartı elden çıkar, diğerleri kart çeker. Elindeki kartları
+              ilk bitiren birinci olur.
+            </p>
+            <ul className="mt-4 flex flex-wrap gap-2 text-xs font-semibold" aria-label="Kısaca">
+              {['2–16 oyuncu', 'Hesap yok', 'Oda koduyla oyna', 'Tek oyunculu mod'].map((fact) => (
+                <li key={fact} className="rounded-full border border-border bg-elevated px-3 py-1">
+                  {fact}
+                </li>
+              ))}
+            </ul>
+            <div className="mt-5 flex flex-wrap gap-2">
+              <Link to="/create" className="btn-primary">
+                Oda oluştur
+              </Link>
+              <Link to="/cards" className="btn-ghost">
+                Kartları incele
+              </Link>
+            </div>
+          </div>
+          <div className="relative mx-auto h-44 w-52 shrink-0" aria-hidden="true">
+            <div className="absolute top-5 left-0 h-36 w-24 -rotate-[12deg]">
+              <CardBack />
+            </div>
+            <div className="absolute top-5 right-0 h-36 w-24 rotate-[12deg]">
+              <CardFace
+                kind="special"
+                effectId="attack_two"
+                title={effectName('attack_two')}
+                body={CARD_BLURB.attack_two}
+              />
+            </div>
+            <div className="absolute top-0 left-1/2 h-36 w-24 -translate-x-1/2">
+              <CardFace kind="comment" title={cardText('comment_049')} body="" />
+            </div>
+          </div>
+        </section>
+
+        <section aria-labelledby="steps-title">
+          <h2 id="steps-title" className="mb-4 text-2xl font-bold">
+            Dört adımda oyunu öğren
+          </h2>
+          <ol className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            {STEPS.map((step, index) => (
+              <li
+                key={step.title}
+                className="flex flex-col rounded-2xl border border-border bg-surface p-4"
+              >
+                <div
+                  className="mb-4 grid h-28 place-items-center overflow-hidden"
+                  aria-hidden="true"
+                >
+                  {step.picture}
+                </div>
+                <p className={EYEBROW}>ADIM {index + 1}</p>
+                <h3 className="mt-1 font-semibold">{step.title}</h3>
+                <p className="mt-1 text-sm text-muted">{step.text}</p>
+              </li>
+            ))}
+          </ol>
+        </section>
+
+        <section aria-labelledby="example-title">
+          <h2 id="example-title" className="text-2xl font-bold">
+            Örnek bir tur
+          </h2>
+          <p className="mt-1 mb-4 max-w-2xl text-muted">
+            Ayşe, Bora ve Cem aynı tweete birer yorum gönderdi. Herkes gönderdikten sonra yorumlar,
+            kimin yazdığıyla birlikte aynı anda açılır.
+          </p>
+          <div className="grid gap-4 rounded-2xl border border-border bg-table p-4 sm:p-5">
+            <TweetPost text={tweet} round={1} />
+            <ul className="grid gap-3 sm:grid-cols-3" aria-label="Açılan yorumlar">
+              {EXAMPLE_COMMENTS.map((entry) => (
+                <li key={entry.contentId} className="flex min-w-0 flex-col gap-2">
+                  <p className="flex items-center justify-between gap-2 text-sm font-semibold">
+                    <span>{entry.player}</span>
+                    {entry.winner ? (
+                      <span className="rounded-full bg-accent px-2 py-0.5 text-xs text-table">
+                        Kazanan
+                      </span>
+                    ) : null}
+                  </p>
+                  <div
+                    className={`h-24 rounded-xl sm:h-32 ${entry.winner ? 'ring-2 ring-accent ring-offset-2 ring-offset-table' : ''}`}
+                  >
+                    <CardFace kind="comment" title={cardText(entry.contentId)} body="" />
+                  </div>
+                </li>
+              ))}
+            </ul>
+            <ol className="list-decimal space-y-1 pl-5 text-sm leading-6">
+              <li>
+                Oda sahibi Ayşe, kazanan olarak Bora’nın yorumunu seçti. Oylama açık olsaydı en çok
+                oyu alan yorum kazanırdı.
+              </li>
+              <li>
+                Bora’nın yorum kartı atılır ve yerine yenisi gelmez; Bora’nın eli bir kart azalır.
+              </li>
+              <li>Ayşe ile Cem kazanamadıkları için birer kart çeker.</li>
+              <li>Ardından yeni bir tweet açılır ve ilk sıra Bora’nındır.</li>
+            </ol>
+          </div>
+        </section>
+
+        <section aria-labelledby="judging-title">
+          <h2 id="judging-title" className="mb-4 text-2xl font-bold">
+            Kazananı kim seçer?
+          </h2>
+          <div className="grid gap-3 md:grid-cols-2">
+            <article className="rounded-2xl border border-border bg-surface p-4">
+              <p className={EYEBROW}>VARSAYILAN</p>
+              <h3 className="mt-1 text-lg font-semibold">Oda sahibi seçer</h3>
+              <ul className="mt-2 list-disc space-y-1.5 pl-5 text-sm leading-6">
+                {HOST_POINTS.map((point) => (
+                  <li key={point}>{point}</li>
+                ))}
+              </ul>
+            </article>
+            <article className="rounded-2xl border border-border bg-surface p-4">
+              <p className={EYEBROW}>LOBİDE SEÇİLİR</p>
+              <h3 className="mt-1 text-lg font-semibold">Oylama</h3>
+              <ul className="mt-2 list-disc space-y-1.5 pl-5 text-sm leading-6">
+                {VOTE_POINTS.map((point) => (
+                  <li key={point}>{point}</li>
+                ))}
+              </ul>
+            </article>
+          </div>
+          <p className="mt-3 rounded-xl border border-border bg-elevated px-4 py-3 text-sm">
+            <strong>Yalnızca tek yorum varsa</strong> iki yöntemde de o yorum kendiliğinden kazanır;
+            seçim ya da oylama yapılmaz.
+          </p>
+        </section>
+
+        <section aria-labelledby="cards-title">
+          <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
+            <h2 id="cards-title" className="text-2xl font-bold">
+              Üç kartla tanış
+            </h2>
+            <Link
+              to="/cards"
+              className="text-sm font-semibold text-accent underline-offset-4 hover:underline"
+            >
+              17 kartın tamamını Kartlar sayfasında incele
+            </Link>
+          </div>
+          <ul className="grid gap-3 lg:grid-cols-3">
+            {SHOWCASE_CARDS.map((card) => (
+              <li
+                key={card.effectId}
+                className="flex min-w-0 gap-3 rounded-2xl border border-border bg-surface p-3"
+              >
+                <div className="h-40 w-28 shrink-0" aria-hidden="true">
+                  <CardFace
+                    kind="special"
+                    effectId={card.effectId}
+                    title={effectName(card.effectId)}
+                    body={CARD_BLURB[card.effectId]}
+                    compact
+                  />
+                </div>
+                <div className="min-w-0">
+                  <h3 className="font-semibold">{effectName(card.effectId)}</h3>
+                  <p className="mt-1 text-sm text-muted">{card.text}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
+          <div className="mt-3 rounded-2xl border border-border bg-surface p-4">
+            <h3 className="font-semibold">Örnek saldırı</h3>
+            <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm leading-6">
+              <li>Ayşe, Bora’ya Linç oynar: Bora’yı 2 kart cezası bekler.</li>
+              <li>Bora üstüne bir Linç daha ekleyip cezayı Cem’e aktarır: ceza artık 4 kart.</li>
+              <li>Cem Linç Savar oynar: cezanın tamamı iptal olur, kimse kart çekmez.</li>
+            </ol>
+          </div>
+        </section>
+
+        <section
+          aria-labelledby="son-yorum-title"
+          className="rounded-2xl border-2 border-accent bg-elevated p-5"
+        >
+          <p className={EYEBROW}>UNUTMA</p>
+          <h2 id="son-yorum-title" className="mt-1 text-2xl font-bold">
+            Tek kartın mı kaldı? “Son Yorum!” de
+          </h2>
+          <ul className="mt-3 list-disc space-y-1.5 pl-5 text-sm leading-6">
+            {SON_YORUM_POINTS.map((point) => (
+              <li key={point}>{point}</li>
+            ))}
+          </ul>
+        </section>
+
+        <section aria-labelledby="details-title">
+          <h2 id="details-title" className="text-2xl font-bold">
+            Ayrıntılı kurallar
+          </h2>
+          <p className="mt-1 mb-4 max-w-2xl text-muted">
+            Kuralların tamamı burada. Bir başlığı açmak için üzerine tıkla ya da klavyeyle seçip
+            Enter’a bas.
+          </p>
+          <RulesAccordions />
+        </section>
       </main>
     </SiteLayout>
   );
