@@ -1,4 +1,4 @@
-import type { Phase } from '@son-yorum/engine';
+import type { EvaluationMode, Phase } from '@son-yorum/engine';
 
 export interface PhaseNoticeCopy {
   title: string;
@@ -6,11 +6,17 @@ export interface PhaseNoticeCopy {
 }
 
 /** Short guide for the phase that is open. Not a second rules page. */
-export function phaseNotice(phase: Phase): PhaseNoticeCopy | null {
+export function phaseNotice(phase: Phase, mode: EvaluationMode = 'host'): PhaseNoticeCopy | null {
   if (phase === 'TURN') {
     return {
       title: 'Sıra',
       body: 'Sıra sende ise bir kart oyna veya bir kart çek. Çektiğin kartı oynayabilir ya da elde tutup sırayı bitirebilirsin. Yorumun, herkes yollayana kadar gizli kalır.',
+    };
+  }
+  if (phase === 'EVALUATION' && mode === 'vote') {
+    return {
+      title: 'Oylama',
+      body: 'Yorumlar açıldı. Her oyuncu bir yoruma oy verir; oy değiştirilemez. Eşitlikte oda sahibi seçer.',
     };
   }
   if (phase === 'EVALUATION') {

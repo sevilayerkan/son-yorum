@@ -80,6 +80,13 @@ import { Piles } from '../game/table/Piles';
 import { PlayingCard } from '../game/table/PlayingCard';
 import { RevealBoard } from '../game/table/RevealBoard';
 import { describeWinnerPick } from '../game/table/revealSelection';
+import {
+  evaluationCopy as evaluationCopyFor,
+  evaluationPickKey,
+  lastVoteLines,
+  selectableIds,
+  voteTotals,
+} from '../game/voting';
 import { soundsToPlay } from '../game/table/audioPolicy';
 import { playCue, releaseSound, unlockSound } from '../game/table/sound';
 import { TweetPost } from '../game/table/TweetPost';
@@ -213,7 +220,9 @@ export function PlayPage() {
   const [leavingTweet, setLeavingTweet] = useState<string | null>(null);
   const [directionTick, setDirectionTick] = useState(0);
   const [winnerFlash, setWinnerFlash] = useState(false);
-  const [winnerPick, setWinnerPick] = useState<string | null>(null);
+  // Both belong to one evaluation decision (round and vote stage) and lapse when it changes.
+  const [winnerPick, setWinnerPick] = useState<{ key: string; id: string } | null>(null);
+  const [votePending, setVotePending] = useState<string | null>(null);
   const [handOpenKey, setHandOpenKey] = useState<string | null>(null);
   const [lastPop, setLastPop] = useState(false);
   const [fanWidth, setFanWidth] = useState(360);
@@ -1049,19 +1058,31 @@ export function PlayPage() {
     effects: table.statuses.filter((item) => item.playerId === player.id).map((item) => item.type),
     placement: player.placement,
   }));
-  const guide = phaseNotice(table.phase);
+  const guide = phaseNotice(table.phase, table.evaluationMode);
   const evaluating = table.phase === 'EVALUATION';
-  const evaluationCopy = !evaluating
-    ? null
-    : allowed.has('chooseWinner')
-      ? 'Yorumlar açıldı. Kazanan yorumu seç.'
-      : 'Oda sahibinin kazanan yorumu seçmesi bekleniyor.';
   const winnerIds = new Set<string>();
   for (const entry of table.revealedEntries) {
     if (entry.keyboardId) winnerIds.add(entry.keyboardId);
     for (const card of entry.cards) winnerIds.add(card.instanceId);
   }
-  const winnerChoice = winnerPick !== null && winnerIds.has(winnerPick) ? winnerPick : null;
+  const casting = allowed.has('castVote');
+  const picking = allowed.has('chooseWinner') || casting;
+  const pickable = selectableIds(table.vote);
+  const totals = voteTotals(table.vote, table.lastVote);
+  const evaluationCopy = !evaluating
+    ? null
+    : evaluationCopyFor(
+        { vote: table.vote, singleComment: table.vote === null && winnerIds.size === 1 },
+        allowed,
+        hand.myVote,
+      );
+  const pickKey = evaluationPickKey(table.round, table.vote);
+  const currentPick = winnerPick?.key === pickKey ? winnerPick.id : null;
+  const winnerChoice =
+    currentPick !== null && winnerIds.has(currentPick) && (pickable?.has(currentPick) ?? true)
+      ? currentPick
+      : null;
+  const sendingVote = casting && votePending === pickKey;
   const winnerSummary =
     winnerChoice === null
       ? null
@@ -1197,7 +1218,9 @@ export function PlayPage() {
               <p className="text-sm text-ink" role="status">
                 {evaluationCopy}
               </p>
-              {table.deadlineAt !== null ? (
+              {table.deadlineAt !== null && table.vote?.stage === 'voting' ? (
+                <p className="text-xs text-muted">Süre dolunca verilen oylar sayılır.</p>
+              ) : table.deadlineAt !== null && winnerIds.size > 1 ? (
                 <p className="text-xs text-muted">Süre dolunca seçim kendiliğinden yapılmaz.</p>
               ) : null}
             </div>
@@ -1209,10 +1232,15 @@ export function PlayPage() {
               animate={motionOn && revealMotion}
               nameOf={nameOf}
               textOf={cardText}
-              canChoose={allowed.has('chooseWinner')}
+              canChoose={picking}
               winningPlayerId={table.lastRoundResult?.winnerId ?? null}
               selected={winnerChoice}
-              onSelect={setWinnerPick}
+              onSelect={(id) => {
+                if (!sendingVote) setWinnerPick({ key: pickKey, id });
+              }}
+              voting={casting}
+              selectable={pickable}
+              votes={totals}
             />
           ) : null}
 
@@ -1243,11 +1271,16 @@ export function PlayPage() {
                 : 'kazanan yok'}
             </p>
           ) : null}
+          {!evaluating && table.lastVote ? (
+            <p className="text-center text-xs text-muted">
+              Son oylama: {lastVoteLines(table.lastVote, nameOf).join(' · ')}
+            </p>
+          ) : null}
           {isOwner ? (
             <ActivityLog lines={events.map((event) => describeEvent(event, nameOf))} />
           ) : null}
         </div>
-        {evaluating && allowed.has('chooseWinner') ? (
+        {evaluating && picking ? (
           <div className="evaluation-confirm shrink-0 border-t border-border bg-surface px-3 py-3 sm:px-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="min-w-0 text-sm">
@@ -1262,19 +1295,31 @@ export function PlayPage() {
                     <p className="text-muted">{winnerSummary.text}</p>
                   </>
                 ) : (
-                  <p>Bir kazanan yorum seç.</p>
+                  <p>{casting ? 'Oy vereceğin yorumu seç.' : 'Bir kazanan yorum seç.'}</p>
                 )}
+                {casting ? <p className="text-xs text-muted">Oy değiştirilemez.</p> : null}
               </div>
               <button
                 className={WINNER_CONTROL_CLASS}
                 type="button"
-                disabled={winnerChoice === null}
+                disabled={winnerChoice === null || sendingVote}
+                aria-busy={sendingVote}
                 onClick={() => {
-                  if (winnerChoice !== null)
+                  if (winnerChoice === null || sendingVote) return;
+                  if (!casting) {
                     void send('game:chooseWinner', { commentInstanceId: winnerChoice });
+                    return;
+                  }
+                  // Locked until the server answers, retries included. Success removes the
+                  // vote action; a final rejection unlocks the same decision.
+                  const key = pickKey;
+                  setVotePending(key);
+                  void send('game:castVote', { commentInstanceId: winnerChoice }).then((ok) => {
+                    if (!ok) setVotePending((pending) => (pending === key ? null : pending));
+                  });
                 }}
               >
-                Kazananı onayla
+                {casting ? 'Oyumu ver' : 'Kazananı onayla'}
               </button>
             </div>
           </div>

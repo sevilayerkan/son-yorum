@@ -1,4 +1,4 @@
-import type { GameState, TimerSettings } from '@son-yorum/engine';
+import type { EvaluationMode, GameState, TimerSettings } from '@son-yorum/engine';
 import type { BotDifficulty, BotSpeed, MemberRole, RoomStatus } from '@son-yorum/shared';
 
 export interface Member {
@@ -24,7 +24,8 @@ export interface RoomSnapshot {
   ownerId: string;
   /** Absent on older rows. Those rooms are multiplayer. */
   mode?: 'multiplayer' | 'single';
-  settings: { timers: TimerSettings };
+  /** `evaluationMode` is absent on older rows, which means host selection. */
+  settings: { timers: TimerSettings; evaluationMode?: EvaluationMode };
   members: Member[];
   nextJoinOrder: number;
   game: GameState | null;

@@ -85,10 +85,16 @@ export interface TimerSettings {
   normalTurnMs: number | null;
   reactionMs: number | null;
   evaluationMs: number | null;
+  /** Voting stage clock. Absent on older snapshots, which means unlimited. */
+  voteMs?: number | null | undefined;
 }
+
+/** `host` is the default. Absent on older snapshots, which means `host`. */
+export type EvaluationMode = 'host' | 'vote';
 
 export interface GameSettings {
   timers: TimerSettings;
+  evaluationMode?: EvaluationMode;
 }
 
 export type StatusEffectType = 'blocked' | 'shadowBanned' | 'verified';
@@ -161,6 +167,36 @@ export interface RoundResult {
   commentInstanceId: string;
 }
 
+/**
+ * `voting` collects secret ballots. `tieBreak` lets the host pick among `tiedIds`.
+ * `hostPick` is the zero-vote fallback, where the host picks any revealed comment.
+ */
+export type VoteStage = 'voting' | 'tieBreak' | 'hostPick';
+
+export interface VoteRound {
+  round: number;
+  stage: VoteStage;
+  /** Clock origin of the current stage. */
+  stageStartedAt: number;
+  /** Voter id to comment instance id. Never sent to a client. */
+  ballots: Record<string, string>;
+  /** Tied candidates in display order. Empty outside `tieBreak`. */
+  tiedIds: string[];
+}
+
+export interface VoteTallyEntry {
+  instanceId: string;
+  ownerId: string;
+  votes: number;
+}
+
+/** Per-comment totals of the latest closed vote. Individual choices are never kept here. */
+export interface VoteResult {
+  round: number;
+  closedBy: 'allVoted' | 'timeout';
+  tally: VoteTallyEntry[];
+}
+
 export interface PendingJoin {
   id: string;
   nickname: string;
@@ -168,7 +204,15 @@ export interface PendingJoin {
 }
 
 export type AwaitKind =
-  'turn' | 'drawDecision' | 'choice' | 'keyboard' | 'attack' | 'evaluation' | 'pin' | 'sonYorum';
+  | 'turn'
+  | 'drawDecision'
+  | 'choice'
+  | 'keyboard'
+  | 'attack'
+  | 'evaluation'
+  | 'vote'
+  | 'pin'
+  | 'sonYorum';
 
 export type MatchMode = 'multiplayer' | 'single';
 
@@ -227,6 +271,10 @@ export interface GameState {
   sonYorum: Record<string, SonYorumIncident>;
   revealed: boolean;
   lastRoundResult: RoundResult | null;
+  /** Absent on older snapshots. Non-null only during EVALUATION of a voting match. */
+  vote?: VoteRound | null;
+  /** Absent on older snapshots. Totals of the latest closed vote, shown until the next reveal. */
+  lastVote?: VoteResult | null;
   rankings: string[];
   pendingJoins: PendingJoin[];
   leftPlayerIds: string[];
@@ -243,4 +291,9 @@ export interface CommandContext {
   now: number;
   /** When omitted, every seated player counts as connected. The server always passes the live set. */
   connectedIds?: ReadonlySet<string>;
+  /**
+   * Human room members who may vote. When omitted, every seated player counts.
+   * The server passes members with the player role who are not bots.
+   */
+  voterIds?: ReadonlySet<string>;
 }

@@ -79,6 +79,14 @@ const ERRORS: Partial<Record<ErrorCode, string>> = {
   NO_PENDING_ATTACK: 'Yanıtlanacak saldırı yok.',
   NOT_ATTACK_TARGET: 'Saldırıyı yalnız hedef yanıtlar.',
   OWNER_MUST_TRANSFER: 'Ayrılmadan önce sahipliği devret.',
+  NOT_VOTING: 'Bu oyunda oylama yok.',
+  VOTING_OPEN: 'Oylama sürerken kazanan seçilemez.',
+  VOTING_CLOSED: 'Oylama kapandı.',
+  VOTING_PAUSED: 'Oyun duraklatıldı. Oylama bağlantı dönünce sürer.',
+  NOT_A_VOTER: 'Bu oylamada oy hakkın yok.',
+  ALREADY_VOTED: 'Oyunu zaten verdin. Oy değiştirilemez.',
+  NOT_TIED: 'Yalnız eşit oy alan yorumlardan biri seçilebilir.',
+  NOT_ENOUGH_VOTERS: 'Oylama için en az 3 bağlı oyuncu gerekir.',
 };
 
 export function errorText(code: string): string {
@@ -147,7 +155,21 @@ export function describeEvent(event: GameEvent, nameOf: (id: string) => string):
     case 'noteKept':
       return `${name(event.playerId)} yorumunu değiştiremedi, eskisi kaldı.`;
     case 'winnerChosen':
-      return `Kazanan: ${name(event.winnerId)}.`;
+      return event.via === 'auto'
+        ? `Tek yorum kendiliğinden kazandı: ${name(event.winnerId)}.`
+        : event.via === 'vote'
+          ? `Oylamayı ${name(event.winnerId)} kazandı.`
+          : `Kazanan: ${name(event.winnerId)}.`;
+    case 'votingOpened':
+      return 'Oylama açıldı.';
+    case 'voteCast':
+      return `Oy veren: ${String(event.votedCount)}.`;
+    case 'votingClosed':
+      return event.result.closedBy === 'timeout'
+        ? 'Oylama süresi doldu. Verilen oylar sayıldı.'
+        : 'Herkes oy verdi. Oylama kapandı.';
+    case 'voteTied':
+      return 'Oylar eşit. Oda sahibi seçecek.';
     case 'noWinner':
       return 'Bu turda kazanan yok.';
     case 'pinDiscarded':

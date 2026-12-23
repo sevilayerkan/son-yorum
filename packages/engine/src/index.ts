@@ -18,5 +18,6 @@ export {
 export * from './reducer.js';
 export * from './selectors.js';
 export * from './setup.js';
+export { candidateIds, evaluationModeOf } from './flow.js';
 export * from './types.js';
 export { V1_KEYBOARD_GRAPHEME_MAX, V1_PHASES, type V1Phase } from './v1/contract.js';

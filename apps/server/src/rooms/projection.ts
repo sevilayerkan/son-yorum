@@ -31,7 +31,10 @@ export function roomView(
     status: roomStatus(room),
     ownerId: room.ownerId,
     mode: room.mode === 'single' ? 'single' : 'multiplayer',
-    settings: { timers: { ...room.settings.timers } },
+    settings: {
+      timers: { ...room.settings.timers },
+      evaluationMode: room.settings.evaluationMode === 'vote' ? 'vote' : 'host',
+    },
     members: [...room.members]
       .sort((a, b) => a.joinOrder - b.joinOrder)
       .map((m) => ({

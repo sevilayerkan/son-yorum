@@ -8,7 +8,7 @@ import {
 } from './deck.js';
 import type { GameEvent } from './events.js';
 import { INITIAL_COMMENTS, MAX_PLAYERS } from './limits.js';
-import { SON_YORUM_MS } from './lifecycle.js';
+import { revealedCount, SON_YORUM_MS } from './lifecycle.js';
 import {
   activePlayerIds,
   clearTweetStatuses,
@@ -20,7 +20,7 @@ import {
   withoutId,
 } from './players.js';
 import { randomInt } from './rng.js';
-import type { CommandContext, GameState, Phase, SpecialEffectId } from './types.js';
+import type { CommandContext, EvaluationMode, GameState, Phase, SpecialEffectId } from './types.js';
 
 const TARGETED: ReadonlySet<SpecialEffectId> = new Set([
   'attack_two',
@@ -101,6 +101,7 @@ function placeRemainingByCards(
   events: GameEvent[],
 ): void {
   cancelAttack(state);
+  state.vote = null;
   state.choice = null;
   state.keyboard = null;
   state.drawDecision = null;
@@ -150,6 +151,7 @@ function cancelAttack(state: GameState): void {
 
 export function endGame(state: GameState, context: CommandContext, events: GameEvent[]): void {
   cancelAttack(state);
+  state.vote = null;
   state.choice = null;
   state.keyboard = null;
   state.drawDecision = null;
@@ -346,12 +348,174 @@ export function beginTweet(
   advance(state, before, context, events, 0);
 }
 
+export function evaluationModeOf(state: GameState): EvaluationMode {
+  return state.settings.evaluationMode === 'vote' ? 'vote' : 'host';
+}
+
+/** The submitter of a revealed comment instance, or null. Klavye is judged by its support card. */
+export function ownsRevealed(state: GameState, instanceId: string): string | null {
+  for (const [playerId, submission] of Object.entries(state.submissions)) {
+    if (submission.commentIds.includes(instanceId)) return playerId;
+    if (submission.keyboardText !== null && submission.supportIds.includes(instanceId))
+      return playerId;
+  }
+  return null;
+}
+
+/** Every revealed comment that can win, in reveal order. Each Flood comment is its own candidate. */
+export function candidateIds(state: GameState): string[] {
+  const ids: string[] = [];
+  for (const submission of Object.values(state.submissions)) {
+    const keyboardId = submission.keyboardText === null ? undefined : submission.supportIds[0];
+    if (keyboardId !== undefined) ids.push(keyboardId);
+    ids.push(...submission.commentIds);
+  }
+  return ids;
+}
+
+function replacementCount(submission: GameState['submissions'][string]): number {
+  if (submission.keyboardText !== null) return 1;
+  return submission.commentIds.length;
+}
+
+/**
+ * Applies the judgement for one revealed instance. Host picks, votes, tie-breaks and the
+ * single-comment rule all end here, so scoring and card movement stay identical.
+ */
+export function resolveWinner(
+  state: GameState,
+  winnerId: string,
+  commentInstanceId: string,
+  via: 'host' | 'vote' | 'tieBreak' | 'auto',
+  context: CommandContext,
+  events: GameEvent[],
+): void {
+  const winning = state.submissions[winnerId];
+  const pinned =
+    winning !== undefined &&
+    winning.pinned &&
+    isActive(state, winnerId) &&
+    handOf(state, winnerId).length > 0;
+  for (const [playerId, submission] of Object.entries(state.submissions)) {
+    const count = replacementCount(submission);
+    state.discardPile.push(...submission.commentIds, ...submission.supportIds);
+    if (playerId !== winnerId && isActive(state, playerId)) {
+      for (let i = 0; i < count; i++) giveDrawn(state, playerId, 'any', 'replacement', events);
+    }
+  }
+  state.submissions = {};
+  state.revealed = false;
+  state.vote = null;
+  state.lastRoundResult = { winnerId, commentInstanceId };
+  events.push({ type: 'winnerChosen', winnerId, via });
+  if (pinned) {
+    state.pin = { playerId: winnerId, startedAt: context.now };
+    setPhase(state, 'PIN_BONUS', context, events);
+    return;
+  }
+  const starter = isActive(state, winnerId) ? winnerId : seatAfter(state, winnerId);
+  beginTweet(state, starter, context, events);
+}
+
+/** Same rule as the server: fewer than two connected active competitors pauses the game. */
+export function isPaused(state: GameState, context: CommandContext): boolean {
+  const connected = context.connectedIds;
+  if (connected === undefined) return false;
+  return activePlayerIds(state).filter((id) => connected.has(id)).length < 2;
+}
+
+/** A seated human who has not left. Finished players and the host vote too. */
+export function isVoter(state: GameState, playerId: string, context: CommandContext): boolean {
+  const player = state.players[playerId];
+  if (player === undefined || player.status === 'left') return false;
+  return context.voterIds === undefined || context.voterIds.has(playerId);
+}
+
+/** Connected voters without a ballot. A disconnected non-voter never blocks completion. */
+export function pendingVoterIds(state: GameState, context: CommandContext): string[] {
+  const vote = state.vote;
+  if (!vote) return [];
+  return state.seatOrder.filter(
+    (id) =>
+      isVoter(state, id, context) &&
+      isOnline(state, id, context) &&
+      !Object.hasOwn(vote.ballots, id),
+  );
+}
+
+/** Counts the ballots, publishes per-comment totals and moves to the result. Runs once per vote. */
+export function closeVoting(
+  state: GameState,
+  closedBy: 'allVoted' | 'timeout',
+  context: CommandContext,
+  events: GameEvent[],
+): void {
+  const vote = state.vote;
+  if (!vote || vote.stage !== 'voting') return;
+  const choices = Object.values(vote.ballots);
+  const tally = candidateIds(state).map((instanceId) => ({
+    instanceId,
+    ownerId: ownsRevealed(state, instanceId) ?? '',
+    votes: choices.filter((choice) => choice === instanceId).length,
+  }));
+  const result = { round: vote.round, closedBy, tally };
+  state.lastVote = result;
+  vote.ballots = {};
+  events.push({ type: 'votingClosed', result });
+  const most = Math.max(0, ...tally.map((entry) => entry.votes));
+  if (most === 0) {
+    vote.stage = 'hostPick';
+    vote.stageStartedAt = context.now;
+    return;
+  }
+  const leaders = tally.filter((entry) => entry.votes === most);
+  const only = leaders.length === 1 ? leaders[0] : undefined;
+  if (only !== undefined) {
+    resolveWinner(state, only.ownerId, only.instanceId, 'vote', context, events);
+    return;
+  }
+  vote.stage = 'tieBreak';
+  vote.stageStartedAt = context.now;
+  vote.tiedIds = leaders.map((entry) => entry.instanceId);
+  events.push({ type: 'voteTied', tiedIds: [...vote.tiedIds] });
+}
+
+/** Closes voting when every connected voter has voted. Never while paused. */
+/** Resolves the only revealed comment. Returns false when there is not exactly one. */
+export function resolveSingle(
+  state: GameState,
+  context: CommandContext,
+  events: GameEvent[],
+): boolean {
+  if (state.phase !== 'EVALUATION' || state.vote) return false;
+  const candidates = candidateIds(state);
+  const only = candidates.length === 1 ? candidates[0] : undefined;
+  if (only === undefined) return false;
+  const ownerId = ownsRevealed(state, only);
+  if (ownerId === null) return false;
+  resolveWinner(state, ownerId, only, 'auto', context, events);
+  return true;
+}
+
+export function settleVote(
+  state: GameState,
+  context: CommandContext,
+  events: GameEvent[],
+): boolean {
+  if (state.phase !== 'EVALUATION' || state.vote?.stage !== 'voting') return false;
+  if (isPaused(state, context)) return false;
+  if (pendingVoterIds(state, context).length > 0) return false;
+  closeVoting(state, 'allVoted', context, events);
+  return true;
+}
+
 function openEvaluation(state: GameState, context: CommandContext, events: GameEvent[]): void {
   state.revealed = true;
   state.turnPlayerId = null;
   state.drawDecision = null;
   state.choice = null;
   state.keyboard = null;
+  state.lastVote = null;
   setPhase(state, 'EVALUATION', context, events);
   events.push({
     type: 'commentsRevealed',
@@ -366,6 +530,18 @@ function openEvaluation(state: GameState, context: CommandContext, events: GameE
       pinned: submission.pinned,
     })),
   });
+  // A single comment wins on its own through an immediate system step, in both modes.
+  if (revealedCount(state) === 1) return;
+  if (evaluationModeOf(state) !== 'vote') return;
+  state.vote = {
+    round: state.round,
+    stage: 'voting',
+    stageStartedAt: context.now,
+    ballots: {},
+    tiedIds: [],
+  };
+  events.push({ type: 'votingOpened', round: state.round });
+  settleVote(state, context, events);
 }
 
 export function resolveTweetIfReady(
@@ -424,7 +600,9 @@ export function syncWait(state: GameState, now: number): void {
             : state.pin
               ? `pin:${state.pin.playerId}`
               : state.phase === 'EVALUATION'
-                ? 'evaluation'
+                ? state.vote
+                  ? `${state.vote.stage}:${String(state.vote.round)}`
+                  : 'evaluation'
                 : state.turnPlayerId
                   ? `turn:${state.turnPlayerId}:${String(state.round)}`
                   : `idle:${String(state.phaseSeq)}`;

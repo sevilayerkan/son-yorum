@@ -1,6 +1,17 @@
 import { describe, expect, it } from 'vitest';
-import { envelopeSchema, joinRoomSchema } from './contracts.js';
-import { nicknameKey, nicknameSchema, roomCodeSchema, timerSettingsSchema } from './validation.js';
+import {
+  envelopeSchema,
+  joinRoomSchema,
+  MUTATION_EVENTS,
+  mutationPayloadSchemas,
+} from './contracts.js';
+import {
+  evaluationModeSchema,
+  nicknameKey,
+  nicknameSchema,
+  roomCodeSchema,
+  timerSettingsSchema,
+} from './validation.js';
 
 describe('nickname', () => {
   it('trims, collapses spaces and accepts 2-16 characters', () => {
@@ -40,6 +51,37 @@ describe('payloads', () => {
         discussionMs: null,
       }).success,
     ).toBe(false);
+  });
+
+  it('accepts an optional voting timer with the same limits', () => {
+    const base = { normalTurnMs: null, reactionMs: null, evaluationMs: null };
+    expect(timerSettingsSchema.safeParse({ ...base, voteMs: null }).success).toBe(true);
+    expect(timerSettingsSchema.safeParse({ ...base, voteMs: 60_000 }).success).toBe(true);
+    expect(timerSettingsSchema.safeParse({ ...base, voteMs: 9_999 }).success).toBe(false);
+    expect(timerSettingsSchema.safeParse({ ...base, voteMs: 3_600_001 }).success).toBe(false);
+    expect(timerSettingsSchema.safeParse({ ...base, voteMs: 10_500.5 }).success).toBe(false);
+  });
+
+  it('validates the evaluation mode and the vote payload strictly', () => {
+    const timers = { normalTurnMs: null, reactionMs: null, evaluationMs: null };
+    const settings = mutationPayloadSchemas['room:updateSettings'];
+    expect(settings.safeParse({ timers }).success).toBe(true);
+    expect(settings.safeParse({ timers, evaluationMode: 'vote' }).success).toBe(true);
+    expect(settings.safeParse({ timers, evaluationMode: 'host' }).success).toBe(true);
+    expect(settings.safeParse({ timers, evaluationMode: 'jury' }).success).toBe(false);
+    expect(evaluationModeSchema.safeParse('vote').success).toBe(true);
+    const castVote = envelopeSchema('game:castVote');
+    const envelope = { commandId: 'abcdefgh', expectedVersion: 4 };
+    expect(castVote.safeParse({ ...envelope, payload: { commentInstanceId: 'c1' } }).success).toBe(
+      true,
+    );
+    expect(castVote.safeParse({ ...envelope, payload: {} }).success).toBe(false);
+    expect(
+      castVote.safeParse({ ...envelope, payload: { commentInstanceId: 'c1', voterId: 'p2' } })
+        .success,
+    ).toBe(false);
+    expect(MUTATION_EVENTS).toContain('game:castVote');
+    expect(MUTATION_EVENTS.some((event) => event.includes('syncVote'))).toBe(false);
   });
 
   it('rejects unknown keys and malformed envelopes', () => {

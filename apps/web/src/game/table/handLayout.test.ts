@@ -107,7 +107,9 @@ describe('hand presentation', () => {
     expect(css).toContain("[data-decor='on'] .draw-card-hat::after");
     expect(css).toMatch(/\.draw-card-hat::after\s*\{[^}]*left:\s*-0\.2rem/);
     expect(page).toContain('table-band');
-    expect(page).toContain('Yorumlar açıldı. Kazanan yorumu seç.');
+    const voting = readFileSync(new URL('../voting.ts', import.meta.url), 'utf8');
+    expect(page).toContain('evaluationCopyFor(');
+    expect(voting).toContain('Yorumlar açıldı. Kazanan yorumu seç.');
     expect(board).toContain('Flood · 2 yorum');
     expect(board).toContain('Yorum ${String(index + 1)}');
     expect(board).toContain('Seçildi');

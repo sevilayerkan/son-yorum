@@ -13,6 +13,8 @@ const TIMER_FIELDS: { key: keyof TimerSettings; label: string }[] = [
   { key: 'evaluationMs', label: 'Değerlendirme' },
 ];
 
+const VOTE_FIELD: { key: keyof TimerSettings; label: string } = { key: 'voteMs', label: 'Oylama' };
+
 export function timerLabel(value: number | null): string {
   const match = PRESETS.find((preset) => preset.value === value);
   if (match) return match.label;
@@ -23,18 +25,22 @@ export function timerLabel(value: number | null): string {
 export function TimerFields({
   value,
   onChange,
+  showVote = false,
 }: {
   value: TimerSettings;
   onChange: (next: TimerSettings) => void;
+  /** Adds the voting clock, used only when the lobby chose voting. */
+  showVote?: boolean;
 }) {
+  const fields = showVote ? [...TIMER_FIELDS, VOTE_FIELD] : TIMER_FIELDS;
   return (
     <div className="grid gap-3">
-      {TIMER_FIELDS.map((field) => (
+      {fields.map((field) => (
         <label key={field.key} className="flex flex-col gap-1 text-sm">
           {field.label}
           <select
             className="field"
-            value={String(value[field.key])}
+            value={String(value[field.key] ?? null)}
             onChange={(event) => {
               const raw = event.target.value;
               onChange({ ...value, [field.key]: raw === 'null' ? null : Number(raw) });

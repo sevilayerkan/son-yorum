@@ -16,6 +16,7 @@ import {
   type CommandContext,
   type CommentDefinition,
   type ContentCatalog,
+  type EvaluationMode,
   type GameSettings,
   type GameState,
   type PlayerState,
@@ -39,7 +40,12 @@ export interface CreateGameInput {
   /** Defaults to multiplayer. Single-player uses `humanId` or the owner as the human. */
   matchMode?: 'multiplayer' | 'single';
   humanId?: string;
+  /** Defaults to host selection. Voting needs a multiplayer match of at least three players. */
+  evaluationMode?: EvaluationMode;
 }
+
+/** Fewest players a voting match may start with. */
+export const MIN_VOTERS = 3;
 
 export type CreateGameResult =
   { ok: true; state: GameState; events: GameEvent[] } | { ok: false; error: EngineError };
@@ -48,6 +54,7 @@ const DEFAULT_TIMERS: TimerSettings = {
   normalTurnMs: null,
   reactionMs: null,
   evaluationMs: null,
+  voteMs: null,
 };
 
 function isPositiveInteger(value: unknown): value is number {
@@ -164,6 +171,13 @@ export function createGame(input: CreateGameInput, context: CommandContext): Cre
   if (humanId !== null && !playerIds.includes(humanId)) {
     return { ok: false, error: engineError('INVALID_PLAYERS', 'Human must be a player') };
   }
+  const evaluationMode: EvaluationMode = input.evaluationMode === 'vote' ? 'vote' : 'host';
+  if (evaluationMode === 'vote' && (matchMode !== 'multiplayer' || players.length < MIN_VOTERS)) {
+    return {
+      ok: false,
+      error: engineError('NOT_ENOUGH_VOTERS', `Voting needs ${String(MIN_VOTERS)} players`),
+    };
+  }
   const catalogError = validateCatalog(catalog);
   if (catalogError !== null)
     return { ok: false, error: engineError('INVALID_CONTENT', catalogError) };
@@ -181,7 +195,10 @@ export function createGame(input: CreateGameInput, context: CommandContext): Cre
     return { ok: false, error: engineError('INSUFFICIENT_CONTENT', 'Not enough cards to deal') };
   }
 
-  const settings: GameSettings = { timers: { ...DEFAULT_TIMERS, ...input.timers } };
+  const settings: GameSettings = {
+    timers: { ...DEFAULT_TIMERS, ...input.timers },
+    evaluationMode,
+  };
   const playerStates: Record<string, PlayerState> = {};
   const hands: Record<string, string[]> = {};
   players.forEach((player, index) => {
@@ -239,6 +256,8 @@ export function createGame(input: CreateGameInput, context: CommandContext): Cre
     sonYorum: {},
     revealed: false,
     lastRoundResult: null,
+    vote: null,
+    lastVote: null,
     rankings: [],
     pendingJoins: [],
     leftPlayerIds: [],

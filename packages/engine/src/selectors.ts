@@ -1,9 +1,17 @@
 import { effectOf, handOf, isComment } from './deck.js';
-import { validTarget } from './flow.js';
-import { awaitedActions } from './lifecycle.js';
+import { evaluationModeOf, isPaused, isVoter, validTarget } from './flow.js';
+import { awaitedActions, revealedCount } from './lifecycle.js';
 import { hasSubmission, isActive, isShadowed, owesComment } from './players.js';
 import { copiedEffect, hasLegalTarget, needsTarget } from './play.js';
-import type { ChoiceKind, GameState, SpecialEffectId, StatusEffectType } from './types.js';
+import type {
+  ChoiceKind,
+  EvaluationMode,
+  GameState,
+  SpecialEffectId,
+  StatusEffectType,
+  VoteResult,
+  VoteStage,
+} from './types.js';
 
 export interface HandCardView {
   instanceId: string;
@@ -25,6 +33,7 @@ export type AllowedAction =
   | 'callLast'
   | 'reportLast'
   | 'chooseWinner'
+  | 'castVote'
   | 'pinDiscard';
 
 export type SelectionStatus = 'pending' | 'locked' | 'passed';
@@ -73,6 +82,14 @@ export interface PublicStatus {
   type: StatusEffectType;
 }
 
+/** Public voting state. During voting only the number of voters is shown. */
+export interface PublicVote {
+  stage: VoteStage;
+  votedCount: number;
+  /** Tied candidates the host may pick from. Empty outside a tie-break. */
+  tiedIds: string[];
+}
+
 export interface PublicGameView {
   version: number;
   phase: GameState['phase'];
@@ -100,6 +117,10 @@ export interface PublicGameView {
   openChoice: PublicChoice | null;
   /** Players the current chooser may target. Empty when nobody is choosing. */
   legalTargetIds: string[];
+  evaluationMode: EvaluationMode;
+  vote: PublicVote | null;
+  /** Per-comment totals of the latest closed vote. Never who voted for what. */
+  lastVote: VoteResult | null;
 }
 
 export interface OwnSubmission {
@@ -121,6 +142,8 @@ export interface PrivateGameView {
   categoryCounts: { comments: number; specials: number };
   playableSpecialIds: string[];
   allowedActions: AllowedAction[];
+  /** This player's own ballot while voting is open. */
+  myVote: string | null;
 }
 
 function cardView(state: GameState, instanceId: string): HandCardView {
@@ -233,6 +256,15 @@ export function toPublicView(state: GameState, connectedIds?: ReadonlySet<string
         ? { playerId: state.choice.playerId, effect: state.choice.effect, kind: state.choice.kind }
         : null,
     legalTargetIds: legalTargetIds(state, connectedIds),
+    evaluationMode: evaluationModeOf(state),
+    vote: state.vote
+      ? {
+          stage: state.vote.stage,
+          votedCount: Object.keys(state.vote.ballots).length,
+          tiedIds: [...state.vote.tiedIds],
+        }
+      : null,
+    lastVote: state.lastVote ?? null,
   };
 }
 
@@ -308,7 +340,7 @@ export function toPrivateView(
   const hand = handOf(state, playerId).map((id) => cardView(state, id));
   const playable = playableSpecials(state, playerId, connectedIds);
   const submission = state.submissions[playerId];
-  const actions = allowed(state, playerId, playable);
+  const actions = allowed(state, playerId, playable, connectedIds);
   return {
     hand,
     selection:
@@ -335,12 +367,36 @@ export function toPrivateView(
     },
     playableSpecialIds: playable,
     allowedActions: actions,
+    myVote: state.vote?.ballots[playerId] ?? null,
   };
 }
 
-function allowed(state: GameState, playerId: string, playable: string[]): AllowedAction[] {
+function allowed(
+  state: GameState,
+  playerId: string,
+  playable: string[],
+  connectedIds?: ReadonlySet<string>,
+): AllowedAction[] {
   const actions: AllowedAction[] = [];
-  if (state.phase === 'EVALUATION' && playerId === state.ownerId) actions.push('chooseWinner');
+  const vote = state.vote ?? null;
+  if (
+    state.phase === 'EVALUATION' &&
+    playerId === state.ownerId &&
+    vote?.stage !== 'voting' &&
+    !(vote === null && revealedCount(state) === 1)
+  ) {
+    actions.push('chooseWinner');
+  }
+  const context = connectedIds === undefined ? { now: 0 } : { now: 0, connectedIds };
+  if (
+    state.phase === 'EVALUATION' &&
+    vote?.stage === 'voting' &&
+    isVoter(state, playerId, context) &&
+    !Object.hasOwn(vote.ballots, playerId) &&
+    !isPaused(state, context)
+  ) {
+    actions.push('castVote');
+  }
   if (state.pin?.playerId === playerId) actions.push('pinDiscard');
   const incident = state.sonYorum[playerId];
   if (incident && incident.status !== 'called' && isActive(state, playerId))

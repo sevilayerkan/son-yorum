@@ -64,6 +64,7 @@ function SelectableComment({
   canChoose,
   label,
   chooseLabel,
+  votes,
   onSelect,
   children,
 }: {
@@ -71,6 +72,7 @@ function SelectableComment({
   canChoose: boolean;
   label: string | null;
   chooseLabel: string;
+  votes: number | null;
   onSelect: () => void;
   children: ReactNode;
 }) {
@@ -89,6 +91,9 @@ function SelectableComment({
         </p>
       ) : null}
       {children}
+      {votes !== null ? (
+        <p className="text-xs font-semibold text-ink">{`${String(votes)} oy`}</p>
+      ) : null}
       {canChoose ? (
         <button
           className={selected ? 'btn-play' : 'btn-quiet'}
@@ -120,6 +125,9 @@ export function RevealBoard({
   winningPlayerId,
   selected,
   onSelect,
+  voting = false,
+  selectable = null,
+  votes = null,
 }: {
   entries: readonly RevealedCommentEntry[];
   animate: boolean;
@@ -129,14 +137,23 @@ export function RevealBoard({
   winningPlayerId: string | null;
   selected: string | null;
   onSelect: (instanceId: string) => void;
+  /** The pick is a vote, so the buttons say so. */
+  voting?: boolean;
+  /** Tie-break: only these comments can be picked. Null means all. */
+  selectable?: ReadonlySet<string> | null;
+  /** Per-comment totals after voting closed. Null while votes are secret. */
+  votes?: ReadonlyMap<string, number> | null;
 }) {
+  const canPick = (instanceId: string): boolean =>
+    canChoose && (selectable === null || selectable.has(instanceId));
+  const votesOf = (instanceId: string): number | null => votes?.get(instanceId) ?? null;
   const delays = staggerDelays(entries);
   const known = new Set<string>();
   for (const entry of entries) {
     if (entry.keyboardId) known.add(entry.keyboardId);
     for (const card of entry.cards) known.add(card.instanceId);
   }
-  const picked = selected !== null && known.has(selected) ? selected : null;
+  const picked = selected !== null && known.has(selected) && canPick(selected) ? selected : null;
   return (
     <div className={EVALUATION_CLASS}>
       {entries.map((entry) => (
@@ -156,9 +173,10 @@ export function RevealBoard({
             {entry.keyboardId !== null && entry.keyboardText !== null ? (
               <SelectableComment
                 selected={picked === entry.keyboardId}
-                canChoose={canChoose}
+                canChoose={canPick(entry.keyboardId)}
                 label={null}
-                chooseLabel="Bu yazıyı seç"
+                chooseLabel={voting ? 'Bu yazıya oy ver' : 'Bu yazıyı seç'}
+                votes={votesOf(entry.keyboardId)}
                 onSelect={() => {
                   if (entry.keyboardId !== null) onSelect(entry.keyboardId);
                 }}
@@ -178,9 +196,10 @@ export function RevealBoard({
               <SelectableComment
                 key={card.instanceId}
                 selected={picked === card.instanceId}
-                canChoose={canChoose}
+                canChoose={canPick(card.instanceId)}
                 label={entry.flood ? `Yorum ${String(index + 1)}` : null}
-                chooseLabel="Bu yorumu seç"
+                chooseLabel={voting ? 'Bu yoruma oy ver' : 'Bu yorumu seç'}
+                votes={votesOf(card.instanceId)}
                 onSelect={() => {
                   onSelect(card.instanceId);
                 }}

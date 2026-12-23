@@ -266,9 +266,19 @@ export class RoomManager {
       } else if (this.gamePaused(runtime, connected)) {
         runtime.pausedAt ??= this.now();
       }
+      // A disconnected non-voter stops blocking the vote at once.
+      if (await this.syncVoting(runtime)) return;
       this.broadcast(runtime, []);
       this.reschedule(runtime);
     });
+  }
+
+  /** Commits a vote that the current connections complete. True when it committed. */
+  private async syncVoting(runtime: Runtime): Promise<boolean> {
+    const synced = logic.syncVote(runtime.room, this.now(), this.connectedIds(runtime));
+    if (!synced.ok) return false;
+    await this.commit(runtime, synced, null);
+    return true;
   }
 
   // --------------------------------------------------------------- mutations
@@ -336,18 +346,30 @@ export class RoomManager {
         return logic.reject(room, actorId, str('playerId'));
       case 'room:leave':
         return logic.leave(room, actorId, context);
-      case 'room:updateSettings':
-        return logic.updateSettings(
-          room,
-          actorId,
-          (rawPayload as MutationPayload<'room:updateSettings'>).timers,
-        );
+      case 'room:updateSettings': {
+        const settings = rawPayload as MutationPayload<'room:updateSettings'>;
+        return logic.updateSettings(room, actorId, settings.timers, settings.evaluationMode);
+      }
       case 'room:transferOwner':
         return logic.transferOwner(room, actorId, str('playerId'), now);
       case 'game:start':
-        return logic.startGame(room, actorId, this.seed(), this.deps.catalog, now);
+        return logic.startGame(
+          room,
+          actorId,
+          this.seed(),
+          this.deps.catalog,
+          now,
+          context.connectedIds,
+        );
       case 'game:rematch':
-        return logic.rematch(room, actorId, this.seed(), this.deps.catalog, now);
+        return logic.rematch(
+          room,
+          actorId,
+          this.seed(),
+          this.deps.catalog,
+          now,
+          context.connectedIds,
+        );
       default: {
         const command = toEngineCommand(event, actorId, payload);
         if (command === null) return { ok: false, errorCode: 'INVALID_PAYLOAD' };
@@ -852,6 +874,8 @@ export class RoomManager {
         if (restored.errorCode !== 'NOTHING_TO_DO') return restored.errorCode;
       } else await this.commit(runtime, restored, null);
     }
+    // Voting stays blocked while paused; on resume the vote may already be complete.
+    await this.syncVoting(runtime);
     return null;
   }
 
@@ -996,6 +1020,8 @@ export function toEngineCommand(
       return { type: 'reportLast', actorId, targetId: text(body.targetId) };
     case 'game:chooseWinner':
       return { type: 'chooseWinner', actorId, commentInstanceId: text(body.commentInstanceId) };
+    case 'game:castVote':
+      return { type: 'castVote', actorId, commentInstanceId: text(body.commentInstanceId) };
     default:
       return null;
   }

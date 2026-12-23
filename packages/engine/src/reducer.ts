@@ -1,10 +1,17 @@
 import type { GameCommand } from './commands.js';
-import { giveDrawn, handOf, isComment } from './deck.js';
+import { discardCards, giveDrawn, handOf, isComment } from './deck.js';
 import { engineError, type EngineError } from './errors.js';
 import type { GameEvent } from './events.js';
 import {
   beginTweet,
+  closeVoting,
   discardZone,
+  isPaused,
+  isVoter,
+  ownsRevealed,
+  resolveSingle,
+  resolveWinner,
+  settleVote,
   endTurn,
   finishEmptyHands,
   giveTurn,
@@ -12,7 +19,6 @@ import {
   resumeAfter,
   resolveTweetIfReady,
   seatAfter,
-  setPhase,
   syncSonYorum,
   syncWait,
 } from './flow.js';
@@ -47,20 +53,6 @@ function known(state: GameState, playerId: string): EngineError | undefined {
 
 function hasCommentCard(state: GameState, playerId: string): boolean {
   return handOf(state, playerId).some((id) => isComment(state, id));
-}
-
-function ownsRevealed(state: GameState, instanceId: string): string | null {
-  for (const [playerId, submission] of Object.entries(state.submissions)) {
-    if (submission.commentIds.includes(instanceId)) return playerId;
-    if (submission.keyboardText !== null && submission.supportIds.includes(instanceId))
-      return playerId;
-  }
-  return null;
-}
-
-function replacementCount(submission: GameState['submissions'][string]): number {
-  if (submission.keyboardText !== null) return 1;
-  return submission.commentIds.length;
 }
 
 function settle(state: GameState, context: CommandContext, events: GameEvent[]): void {
@@ -282,33 +274,39 @@ function run(
     case 'chooseWinner': {
       if (state.phase !== 'EVALUATION') return engineError('INVALID_PHASE', 'Not evaluating');
       if (command.actorId !== state.ownerId) return engineError('NOT_OWNER', 'Host only');
+      const vote = state.vote ?? null;
+      if (vote?.stage === 'voting') return engineError('VOTING_OPEN', 'Voting is open');
       const winnerId = ownsRevealed(state, command.commentInstanceId);
       if (winnerId === null) return engineError('INVALID_WINNER', 'Unknown comment');
-      const winning = state.submissions[winnerId];
-      if (winning === undefined) return engineError('INVALID_WINNER', 'Unknown comment');
-      const pinned =
-        winning.pinned && isActive(state, winnerId) && handOf(state, winnerId).length > 0;
-      for (const [playerId, submission] of Object.entries(state.submissions)) {
-        const count = replacementCount(submission);
-        state.discardPile.push(...submission.commentIds, ...submission.supportIds);
-        if (playerId !== winnerId) {
-          if (isActive(state, playerId)) {
-            for (let i = 0; i < count; i++)
-              giveDrawn(state, playerId, 'any', 'replacement', events);
-          }
-        }
+      if (vote?.stage === 'tieBreak' && !vote.tiedIds.includes(command.commentInstanceId)) {
+        return engineError('NOT_TIED', 'Pick a tied comment');
       }
-      state.submissions = {};
-      state.revealed = false;
-      state.lastRoundResult = { winnerId, commentInstanceId: command.commentInstanceId };
-      events.push({ type: 'winnerChosen', winnerId });
-      if (pinned) {
-        state.pin = { playerId: winnerId, startedAt: context.now };
-        setPhase(state, 'PIN_BONUS', context, events);
-        return undefined;
+      const via = vote?.stage === 'tieBreak' ? 'tieBreak' : 'host';
+      resolveWinner(state, winnerId, command.commentInstanceId, via, context, events);
+      return undefined;
+    }
+    case 'castVote': {
+      if (state.phase !== 'EVALUATION') return engineError('INVALID_PHASE', 'Not evaluating');
+      const vote = state.vote ?? null;
+      if (vote === null) return engineError('NOT_VOTING', 'Host selection');
+      if (vote.stage !== 'voting') return engineError('VOTING_CLOSED', 'Voting closed');
+      if (!isVoter(state, command.actorId, context)) {
+        return engineError('NOT_A_VOTER', 'Not a voter');
       }
-      const starter = isActive(state, winnerId) ? winnerId : seatAfter(state, winnerId);
-      beginTweet(state, starter, context, events);
+      if (Object.hasOwn(vote.ballots, command.actorId)) {
+        return engineError('ALREADY_VOTED', 'Already voted');
+      }
+      if (isPaused(state, context)) return engineError('VOTING_PAUSED', 'Paused');
+      if (ownsRevealed(state, command.commentInstanceId) === null) {
+        return engineError('INVALID_WINNER', 'Unknown comment');
+      }
+      vote.ballots[command.actorId] = command.commentInstanceId;
+      events.push({ type: 'voteCast', votedCount: Object.keys(vote.ballots).length });
+      settleVote(state, context, events);
+      return undefined;
+    }
+    case 'syncVote': {
+      if (!settleVote(state, context, events)) return engineError('NOTHING_TO_DO', 'Still voting');
       return undefined;
     }
     case 'pinDiscard': {
@@ -382,7 +380,11 @@ function run(
         }
         return undefined;
       }
-      discardZone(state, command.actorId);
+      if (state.phase === 'EVALUATION') {
+        // A revealed comment stays in the contest, and so does any ballot already cast.
+        discardCards(state, handOf(state, command.actorId));
+        state.hands[command.actorId] = [];
+      } else discardZone(state, command.actorId);
       player.status = 'left';
       state.leftPlayerIds.push(command.actorId);
       state.sonYorum = withoutId(state.sonYorum, command.actorId);
@@ -400,6 +402,7 @@ function run(
         endTurn(state, context, events);
       } else {
         resolveTweetIfReady(state, context, events);
+        settleVote(state, context, events);
       }
       return undefined;
     }
@@ -413,7 +416,24 @@ function run(
       return undefined;
     }
     case 'autoAct': {
-      if (command.kind === 'evaluation') return engineError('NOTHING_TO_DO', 'No auto');
+      if (command.kind === 'evaluation') {
+        const single: GameEvent[] = [];
+        if (!resolveSingle(state, context, single)) {
+          return engineError('NOTHING_TO_DO', 'No auto');
+        }
+        events.push({ type: 'autoActed', playerId: command.actorId, kind: 'evaluation' });
+        events.push(...single);
+        return undefined;
+      }
+      if (command.kind === 'vote') {
+        if (state.phase !== 'EVALUATION' || state.vote?.stage !== 'voting') {
+          return engineError('NOTHING_TO_DO', 'Not voting');
+        }
+        if (isPaused(state, context)) return engineError('NOTHING_TO_DO', 'Paused');
+        events.push({ type: 'autoActed', playerId: command.actorId, kind: 'vote' });
+        closeVoting(state, 'timeout', context, events);
+        return undefined;
+      }
       if (command.kind === 'sonYorum') {
         const incident = state.sonYorum[command.actorId];
         if (incident === undefined || incident.status !== 'grace') {
@@ -483,6 +503,7 @@ function run(
       }
       if (state.pin?.playerId === command.actorId) return randomPin(state, context, events);
       resolveTweetIfReady(state, context, events);
+      settleVote(state, context, events);
       return undefined;
     }
     case 'reconnect': {

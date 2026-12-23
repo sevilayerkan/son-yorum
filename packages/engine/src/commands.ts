@@ -26,6 +26,9 @@ export type GameCommand =
   | { type: 'callLast'; actorId: string }
   | { type: 'reportLast'; actorId: string; targetId: string }
   | { type: 'chooseWinner'; actorId: string; commentInstanceId: string }
+  | { type: 'castVote'; actorId: string; commentInstanceId: string }
+  /** System only. Re-checks whether voting is complete after connections or members change. */
+  | { type: 'syncVote'; actorId: string }
   | { type: 'pinDiscard'; actorId: string; instanceId: string }
   | { type: 'approveJoin'; actorId: string; playerId: string; nickname: string }
   | { type: 'leaveGame'; actorId: string }

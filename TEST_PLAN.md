@@ -40,6 +40,8 @@ Vitest: saf motor, seeded RNG, fake clock, property/invariant testleri. Integrat
 | T35 | Özel hamlede pas veren oyuncu yeniden aktif kart dener | Sunucu reddeder ve private projection kartı oynanabilir göstermez; saldırı zincirindeki reaktif savunma açıktır | P0 |
 | T36 | DM/Takipten çık/Hesap çalındı ayrılmış kartı etkiler | Normal/Flood/Klavye/Başa sabitle seçimi atomik iptal; yeniden seçim açık; aktif hak/ceza korunur; gizli kart kimliği public event/projection'a sızmaz | P0 |
 | T37 | Authoritative seçim/tur değişir veya taslak kart elden çıkar | İstemci comments/useKeyboard/floodId/pinId/draft state'ini uzlaştırır; eski ID sonraki komuta sarkmaz | P0 |
+| T38 | Oylama modu (FEATURE-002) | En az 3 bağlı insan; tek ve değişmez oy; yalnız oy sayısı açık, toplamlar sonra; seçim kimseye gitmez; eşitlikte sahip yalnız eşitlerden seçer; süre dolunca verilen oylar sayılır, sıfır oyda sahip seçer; kopan oy vermemiş oyuncu muaf, dönen oy verebilir; duraklamada oy yok; ayrılanın yorumu ve oyu kalır; restart ve eski snapshot; eşzamanlı oylar aynı commandId ile tekrar | P0 |
+| T39 | Tek yorum kalır | İki modda da kendiliğinden kazanır, analitikte kazanç sayılır | P0 |
 
 Her 17 kart için ayrıca pozitif, yanlış faz, yanlış hedef, yetersiz kart, tekrar komut, son kart ve koruma etkileşimi testleri yaz. Özellikle Edit, DM, Hesap çalındı, Takipten çık için kart korunumunu; Engelle/Gölge ban/Mavi tik için başlangıç/bitiş turunu; Retweet için kopyalama sınırını; Gündem/Topluluk notu için seçim resetini; Klavye/Başa sabitle için sonuç muhasebesini test et.
 

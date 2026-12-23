@@ -10,5 +10,8 @@ describe('phaseNotice', () => {
     expect(phaseNotice('PIN_BONUS')?.title).toBe('Başa sabitle');
     expect(phaseNotice('PIN_BONUS')?.body).toContain('etkisi yoktur');
     expect(phaseNotice('FINISHED')).toBeNull();
+    expect(phaseNotice('EVALUATION', 'host')).toEqual(phaseNotice('EVALUATION'));
+    expect(phaseNotice('EVALUATION', 'vote')?.title).toBe('Oylama');
+    expect(phaseNotice('EVALUATION', 'vote')?.body).toContain('oy değiştirilemez');
   });
 });

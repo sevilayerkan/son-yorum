@@ -1,12 +1,14 @@
 import {
   MAX_PLAYERS,
   MIN_PLAYERS,
+  MIN_VOTERS,
   V1_SNAPSHOT_SCHEMA,
   createGame,
   reduce,
   shiftClocks,
   type AwaitKind,
   type ContentCatalog,
+  type EvaluationMode,
   type GameCommand,
   type GameEvent,
   type TimerSettings,
@@ -68,6 +70,21 @@ function member(room: RoomSnapshot, id: string): Member | undefined {
 
 function players(room: RoomSnapshot): Member[] {
   return room.members.filter((m) => m.role === 'player').sort((a, b) => a.joinOrder - b.joinOrder);
+}
+
+/** Human members with the player role. Bots and pending requests never vote. */
+function humanIds(room: RoomSnapshot): Set<string> {
+  return new Set(
+    room.members.filter((m) => m.role === 'player' && m.bot === undefined).map((m) => m.id),
+  );
+}
+
+export function evaluationModeOf(room: RoomSnapshot): EvaluationMode {
+  return room.settings.evaluationMode === 'vote' ? 'vote' : 'host';
+}
+
+function voting(room: RoomSnapshot): boolean {
+  return room.game?.phase === 'EVALUATION' && room.game.vote?.stage === 'voting';
 }
 
 function isOwner(room: RoomSnapshot, actorId: string): boolean {
@@ -202,10 +219,11 @@ function applyEngine(
   connectedIds?: ReadonlySet<string>,
 ): LogicResult {
   if (room.game === null) return fail('GAME_NOT_RUNNING');
+  const voterIds = humanIds(room);
   const result = reduce(
     room.game,
     command,
-    connectedIds === undefined ? { now } : { now, connectedIds },
+    connectedIds === undefined ? { now, voterIds } : { now, connectedIds, voterIds },
   );
   if (!result.ok) return fail(result.error.code);
   const next = clone(room);
@@ -337,8 +355,16 @@ export function leave(room: RoomSnapshot, actorId: string, context: LogicContext
     events = [...events, ...left.events];
   }
 
-  const next = clone(current);
+  let next = clone(current);
   next.members = next.members.filter((m) => m.id !== actorId);
+  if (voting(next) && players(next).length > 0) {
+    // A finished player leaving the room is not an engine event, so re-check the vote here.
+    const synced = syncVote(next, context.now, context.connectedIds);
+    if (synced.ok) {
+      next = synced.room;
+      events = [...events, ...synced.events];
+    }
+  }
   const result = done(next, events, [actorId]);
   if (players(next).length === 0) result.deleteRoom = true;
   return result;
@@ -348,11 +374,17 @@ export function updateSettings(
   room: RoomSnapshot,
   actorId: string,
   timers: TimerSettings,
+  evaluationMode?: EvaluationMode,
 ): LogicResult {
   if (!isOwner(room, actorId)) return fail('NOT_OWNER');
   if (roomStatus(room) === 'playing') return fail('NOT_IN_LOBBY');
+  if (evaluationMode === 'vote' && isSingle(room)) return fail('SOLO_PRIVATE');
   const next = clone(room);
-  next.settings = { timers: { ...timers } };
+  const mode = evaluationMode ?? room.settings.evaluationMode;
+  next.settings =
+    mode === undefined
+      ? { timers: { ...timers } }
+      : { timers: { ...timers }, evaluationMode: mode };
   return done(next);
 }
 
@@ -362,10 +394,16 @@ function newGame(
   seed: number,
   catalog: ContentCatalog,
   now: number,
+  connectedIds: ReadonlySet<string>,
 ): LogicResult {
   const seated = players(room);
   if (seated.length < MIN_PLAYERS) return fail('NOT_ENOUGH_PLAYERS');
   if (seated.length > MAX_PLAYERS) return fail('ROOM_FULL');
+  const mode = isSingle(room) ? 'host' : evaluationModeOf(room);
+  if (mode === 'vote') {
+    const connectedHumans = seated.filter((m) => m.bot === undefined && connectedIds.has(m.id));
+    if (connectedHumans.length < MIN_VOTERS) return fail('NOT_ENOUGH_VOTERS');
+  }
   const result = createGame(
     {
       players: seated.map((m) => ({ id: m.id, nickname: m.nickname })),
@@ -375,6 +413,7 @@ function newGame(
       timers: room.settings.timers,
       matchMode: isSingle(room) ? 'single' : 'multiplayer',
       ...(isSingle(room) ? { humanId: room.ownerId } : {}),
+      evaluationMode: mode,
     },
     { now },
   );
@@ -390,22 +429,25 @@ export function startGame(
   seed: number,
   catalog: ContentCatalog,
   now: number,
+  connectedIds: ReadonlySet<string> = new Set(),
 ): LogicResult {
   if (!isOwner(room, actorId)) return fail('NOT_OWNER');
   if (room.game !== null) return fail('NOT_IN_LOBBY');
-  return newGame(room, actorId, seed, catalog, now);
+  return newGame(room, actorId, seed, catalog, now, connectedIds);
 }
 
+/** A rematch is a fresh game: voting state is not carried over, settings are. */
 export function rematch(
   room: RoomSnapshot,
   actorId: string,
   seed: number,
   catalog: ContentCatalog,
   now: number,
+  connectedIds: ReadonlySet<string> = new Set(),
 ): LogicResult {
   if (!isOwner(room, actorId)) return fail('NOT_OWNER');
   if (roomStatus(room) !== 'finished') return fail('GAME_NOT_FINISHED');
-  return newGame(room, actorId, seed, catalog, now);
+  return newGame(room, actorId, seed, catalog, now, connectedIds);
 }
 
 /** A player's game command; the engine does all rule checks. */
@@ -429,6 +471,16 @@ export function autoAct(
 ): LogicResult {
   if (roomStatus(room) !== 'playing') return fail('GAME_NOT_RUNNING');
   return applyEngine(room, { type: 'autoAct', actorId: playerId, kind }, now, connectedIds);
+}
+
+/** Closes the vote when every connected voter has voted. NOTHING_TO_DO otherwise. */
+export function syncVote(
+  room: RoomSnapshot,
+  now: number,
+  connectedIds: ReadonlySet<string>,
+): LogicResult {
+  if (roomStatus(room) !== 'playing' || !voting(room)) return fail('NOTHING_TO_DO');
+  return applyEngine(room, { type: 'syncVote', actorId: room.ownerId }, now, connectedIds);
 }
 
 export function connectionLapsed(
