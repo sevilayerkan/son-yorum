@@ -185,8 +185,25 @@ export function beginSpecial(
     endTurn(state, context, events);
     return undefined;
   }
+  if (effect === 'shield') {
+    if (!lastCard) return engineError('CARD_NOT_PLAYABLE', 'Reaction only');
+    // Last card finishes regardless of type, also under Gölge ban, which allows Linç Savar.
+    // With no attack there is nothing to cancel, so no defense resolves and permanent Retweet
+    // memory stays as it was.
+    removeFromHand(state, actorId, [instanceId]);
+    discardCards(state, [instanceId]);
+    markPlayed(state, 'shield');
+    events.push({
+      type: 'specialPlayed',
+      playerId: actorId,
+      effectId: 'shield',
+      viaRetweet: false,
+      targetId: null,
+    });
+    endTurn(state, context, events);
+    return undefined;
+  }
   if (isShadowed(state, actorId)) return engineError('SHADOW_BANNED', 'Shadow banned');
-  if (effect === 'shield') return engineError('CARD_NOT_PLAYABLE', 'Reaction only');
   if (effect === 'verified' && state.verified.includes(actorId)) {
     return engineError('CARD_NOT_PLAYABLE', 'Already verified');
   }

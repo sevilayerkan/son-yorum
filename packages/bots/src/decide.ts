@@ -242,9 +242,10 @@ function confirmCommand(obs: BotObservation, difficulty: BotDifficulty, rng: Bot
 
 function canSpendSpecial(obs: BotObservation, card: BotCard): boolean {
   if (!obs.playableSpecialIds.includes(card.instanceId)) return false;
-  if (selfPlayer(obs)?.shadowBanned === true) return false;
   const effect = resolvedEffect(obs, card);
-  if (effect === 'shield') return false;
+  // Outside an attack Linç Savar only finishes the hand as the last card, also under Gölge ban.
+  if (effect === 'shield') return obs.hand.length === 1;
+  if (selfPlayer(obs)?.shadowBanned === true) return false;
   if (effect === null) return card.effectId === 'retweet' && obs.hand.length === 1;
   if (effect === 'verified' && selfPlayer(obs)?.verified === true) return false;
   if (effect === 'flood') return commentsOf(obs).length >= 2;
@@ -471,8 +472,8 @@ function turnCommand(
   }
   for (const card of playable) {
     const effect = resolvedEffect(obs, card);
-    if (effect === 'flood' || effect === 'pin' || effect === 'keyboard' || effect === 'shield')
-      continue;
+    if (effect === 'flood' || effect === 'pin' || effect === 'keyboard') continue;
+    if (effect === 'shield' && obs.hand.length > 1) continue;
     const command = specialCommand(obs, card);
     if (command?.type !== 'playSpecial') continue;
     options.push({ command, score: scoreSpecial(obs, card, difficulty) });

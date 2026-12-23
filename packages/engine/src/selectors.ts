@@ -272,13 +272,19 @@ function playableSpecials(
     effect !== null &&
     needsTarget(effect) &&
     !hasLegalTarget(state, playerId, effect, context);
+  // Linç Savar is a reaction. Outside an attack it is playable only as the last card.
+  const reactionOnly = (effect: SpecialEffectId | null): boolean =>
+    effect === 'shield' && !lastCard;
   if (state.drawDecision && state.drawDecision.playerId === playerId) {
     const effect = effectOf(state, state.drawDecision.instanceId);
     if (effect === null) return [];
     const resolved = effect === 'retweet' ? copiedEffect(state, false) : effect;
-    return targetless(resolved) ? [] : [state.drawDecision.instanceId];
+    return targetless(resolved) || reactionOnly(resolved) ? [] : [state.drawDecision.instanceId];
   }
-  if (isShadowed(state, playerId)) return [];
+  if (isShadowed(state, playerId)) {
+    // Gölge ban allows Linç Savar, so it can still finish the hand as the last card.
+    return lastCard ? hand.filter((id) => effectOf(state, id) === 'shield') : [];
+  }
   const comments = hand.filter((id) => isComment(state, id)).length;
   return hand.filter((id) => {
     const effect = effectOf(state, id);
@@ -288,7 +294,7 @@ function playableSpecials(
     if (resolved === 'flood') return comments >= 2;
     if (resolved === 'pin') return comments >= 1;
     if (resolved === 'verified' && state.verified.includes(playerId)) return false;
-    if (targetless(resolved)) return false;
+    if (targetless(resolved) || reactionOnly(resolved)) return false;
     return true;
   });
 }
