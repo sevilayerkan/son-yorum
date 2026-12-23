@@ -587,3 +587,46 @@ describe('bot Mavi tik reaction', () => {
     }
   });
 });
+
+describe('BUG-010: bot Linç Savar outside an attack', () => {
+  it('finishes with Linç Savar as its last card and keeps it otherwise', () => {
+    for (const difficulty of ['normal', 'hard'] as const) {
+      for (const [lastCard, shadowed] of [
+        [true, false],
+        [true, true],
+        [false, false],
+        [false, true],
+      ] as const) {
+        const state = deal(3, 5);
+        prepare(state, 'p2', 'shield');
+        // prepare opens an attack on the shield holder. Close it so this is a normal turn.
+        state.discardPile.push(...(state.pendingAttack?.cardIds ?? []));
+        state.pendingAttack = null;
+        state.attackStartedAt = null;
+        const shield = state.hands.p2?.find((id) => state.cards[id]?.effectId === 'shield');
+        if (shield === undefined) throw new Error('shield');
+        if (lastCard) {
+          state.discardPile.push(...(state.hands.p2 ?? []).filter((id) => id !== shield));
+          state.hands.p2 = [shield];
+        }
+        state.turnPlayerId = 'p2';
+        state.retweetMemory = 'reverse';
+        if (shadowed) state.shadowBanned.push('p2');
+        const obs = observeBot(state, 'p2', contentOf(catalog()));
+        expect(obs.playableSpecialIds.includes(shield)).toBe(lastCard);
+        const command = chooseBotCommand(obs, difficulty, mulberry32(9));
+        if (command === null) throw new Error('no command');
+        if (!lastCard) {
+          expect(command).not.toMatchObject({ instanceId: shield });
+          continue;
+        }
+        expect(command).toEqual({ type: 'playSpecial', actorId: 'p2', instanceId: shield });
+        const result = reduce(state, command, { now: 1 });
+        if (!result.ok) throw new Error(result.error.code);
+        expect(checkInvariants(result.state)).toEqual([]);
+        expect(result.state.players.p2?.status).toBe('finished');
+        expect(result.state.retweetMemory).toBe('reverse');
+      }
+    }
+  });
+});

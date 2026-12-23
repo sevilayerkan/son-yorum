@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { createGame, toPrivateView, type GameState } from '../src/index.js';
-import { apply, fail, fullCatalog, give, startGame } from './helpers.js';
+import { createGame, reduce, toPrivateView, type GameState } from '../src/index.js';
+import { apply, card, fail, fullCatalog, give, startGame } from './helpers.js';
 
 function actorOf(state: GameState): string {
   if (state.turnPlayerId === null) throw new Error('no turn');
@@ -305,5 +305,170 @@ describe('Edit replacement draw', () => {
     expect(state.players[actor]?.status).toBe('finished');
     expect(state.hands[actor]).toEqual([]);
     expect(state.phase).toBe('FINISHED');
+  });
+});
+
+describe('BUG-010: Linç Savar as the last card outside an attack', () => {
+  it('finishes the player without a defense effect in a multiplayer game', () => {
+    const state = startGame(3, 7);
+    const actor = actorOf(state);
+    const shield = give(state, actor, 'shield');
+    keepOnly(state, actor, shield);
+    state.retweetMemory = 'reverse';
+    const before = Object.fromEntries(othersOf(state, actor).map((id) => [id, state.hands[id]]));
+    expect(toPrivateView(state, actor).playableSpecialIds).toEqual([shield]);
+
+    const result = reduce(
+      state,
+      { type: 'playSpecial', actorId: actor, instanceId: shield },
+      {
+        now: 1,
+      },
+    );
+    if (!result.ok) throw new Error(result.error.code);
+    const next = apply(state, { type: 'playSpecial', actorId: actor, instanceId: shield });
+
+    expect(next).toEqual(result.state);
+    expect(result.events).toContainEqual({
+      type: 'specialPlayed',
+      playerId: actor,
+      effectId: 'shield',
+      viaRetweet: false,
+      targetId: null,
+    });
+    expect(result.events.some((event) => event.type === 'attackShielded')).toBe(false);
+    expect(next.pendingAttack).toBeNull();
+    expect(next.players[actor]?.status).toBe('finished');
+    expect(next.players[actor]?.rank).toBe(1);
+    expect(next.rankings).toEqual([actor]);
+    expect(next.hands[actor]).toEqual([]);
+    expect(next.discardPile).toContain(shield);
+    expect(next.retweetMemory).toBe('reverse');
+    expect(next.phase).toBe('TURN');
+    expect(next.turnPlayerId).not.toBe(actor);
+    for (const [id, hand] of Object.entries(before)) expect(next.hands[id]).toEqual(hand);
+
+    // A replay of the same play is rejected and changes nothing.
+    fail(next, { type: 'playSpecial', actorId: actor, instanceId: shield }, 'NOT_YOUR_TURN');
+  });
+
+  it('ends a two-player match and finishes a single-player human', () => {
+    const duel = startGame(2, 8);
+    const duelist = actorOf(duel);
+    const duelShield = give(duel, duelist, 'shield');
+    keepOnly(duel, duelist, duelShield);
+    const duelNext = apply(duel, { type: 'playSpecial', actorId: duelist, instanceId: duelShield });
+    expect(duelNext.phase).toBe('FINISHED');
+    expect(duelNext.players[duelist]?.rank).toBe(1);
+
+    const state = solo(9);
+    state.turnPlayerId = 'p1';
+    const shield = give(state, 'p1', 'shield');
+    keepOnly(state, 'p1', shield);
+    expect(toPrivateView(state, 'p1').playableSpecialIds).toEqual([shield]);
+    const next = apply(state, { type: 'playSpecial', actorId: 'p1', instanceId: shield });
+    expect(next.players.p1?.status).toBe('finished');
+    expect(next.hands.p1).toEqual([]);
+  });
+
+  it('stays reaction-only while other cards remain', () => {
+    const state = startGame(3, 10);
+    const actor = actorOf(state);
+    const shield = give(state, actor, 'shield');
+    expect((state.hands[actor] ?? []).length).toBeGreaterThan(1);
+    expect(toPrivateView(state, actor).playableSpecialIds).not.toContain(shield);
+    fail(state, { type: 'playSpecial', actorId: actor, instanceId: shield }, 'CARD_NOT_PLAYABLE');
+  });
+
+  it('does not offer a freshly drawn Linç Savar', () => {
+    let state = startGame(3, 11);
+    const actor = actorOf(state);
+    const comment = card(state, actor, 'comment');
+    keepOnly(state, actor, comment);
+    const index = state.drawPile.findIndex((id) => state.cards[id]?.effectId === 'shield');
+    const [shield] = state.drawPile.splice(index, 1);
+    if (shield === undefined) throw new Error('no shield');
+    state.drawPile.push(shield);
+
+    state = apply(state, { type: 'drawCard', actorId: actor });
+
+    expect(state.drawDecision?.instanceId).toBe(shield);
+    expect(toPrivateView(state, actor).playableSpecialIds).toEqual([]);
+    fail(state, { type: 'playDrawn', actorId: actor }, 'CARD_NOT_PLAYABLE');
+  });
+
+  it('still cancels an active attack as the last card and keeps Retweet memory', () => {
+    let state = startGame(3, 12);
+    const attacker = actorOf(state);
+    const [target] = othersOf(state, attacker);
+    if (target === undefined) throw new Error('no target');
+    state.retweetMemory = 'reverse';
+    const attack = give(state, attacker, 'attack_two');
+    const shield = give(state, target, 'shield');
+    keepOnly(state, target, shield);
+    state = apply(state, { type: 'playSpecial', actorId: attacker, instanceId: attack });
+    state = apply(state, { type: 'confirmChoice', actorId: attacker, targetId: target });
+    expect(state.pendingAttack?.targetId).toBe(target);
+    expect(toPrivateView(state, target).playableSpecialIds).toEqual([shield]);
+
+    const result = reduce(
+      state,
+      { type: 'respondAttack', actorId: target, action: 'shield', instanceId: shield },
+      { now: 1 },
+    );
+    if (!result.ok) throw new Error(result.error.code);
+
+    expect(result.events).toContainEqual({ type: 'attackShielded', playerId: target });
+    expect(result.state.pendingAttack).toBeNull();
+    expect(result.state.discardPile).toEqual(expect.arrayContaining([attack, shield]));
+    expect(result.state.players[target]?.status).toBe('finished');
+    expect(result.state.retweetMemory).toBe('reverse');
+  });
+});
+
+describe('BUG-010: a shadow-banned last-card Linç Savar', () => {
+  it('finishes the player without a defense effect', () => {
+    const state = startGame(3, 13);
+    const actor = actorOf(state);
+    const shield = give(state, actor, 'shield');
+    keepOnly(state, actor, shield);
+    state.shadowBanned.push(actor);
+    state.retweetMemory = 'reverse';
+    expect(toPrivateView(state, actor).playableSpecialIds).toEqual([shield]);
+
+    const result = reduce(
+      state,
+      { type: 'playSpecial', actorId: actor, instanceId: shield },
+      {
+        now: 1,
+      },
+    );
+    if (!result.ok) throw new Error(result.error.code);
+    const next = apply(state, { type: 'playSpecial', actorId: actor, instanceId: shield });
+
+    expect(next).toEqual(result.state);
+    expect(result.events.some((event) => event.type === 'attackShielded')).toBe(false);
+    expect(next.players[actor]?.status).toBe('finished');
+    expect(next.hands[actor]).toEqual([]);
+    expect(next.discardPile).toContain(shield);
+    expect(next.retweetMemory).toBe('reverse');
+    fail(next, { type: 'playSpecial', actorId: actor, instanceId: shield }, 'NOT_YOUR_TURN');
+  });
+
+  it('keeps every other shadow-ban restriction', () => {
+    const several = startGame(3, 14);
+    const actor = actorOf(several);
+    const shield = give(several, actor, 'shield');
+    several.shadowBanned.push(actor);
+    expect(toPrivateView(several, actor).playableSpecialIds).toEqual([]);
+    fail(several, { type: 'playSpecial', actorId: actor, instanceId: shield }, 'CARD_NOT_PLAYABLE');
+
+    const other = startGame(3, 15);
+    const player = actorOf(other);
+    const reverse = give(other, player, 'reverse');
+    keepOnly(other, player, reverse);
+    other.shadowBanned.push(player);
+    expect(toPrivateView(other, player).playableSpecialIds).toEqual([]);
+    fail(other, { type: 'playSpecial', actorId: player, instanceId: reverse }, 'SHADOW_BANNED');
   });
 });
