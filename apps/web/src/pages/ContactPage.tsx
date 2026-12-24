@@ -1,8 +1,11 @@
-import { DEVELOPER_EMAIL, DEVELOPER_SITE, FEEDBACK_RETENTION_DAYS } from '@son-yorum/shared';
+import { DEVELOPER_EMAIL, DEVELOPER_SITE } from '@son-yorum/shared';
 import { useState, type SubmitEvent } from 'react';
 import { trackBrowserAction } from '../analytics/browser';
 import { SERVER_URL, feedbackEndpoint } from '../game/serverEndpoint';
 import { PageTitle, SiteLayout } from '../site/SiteLayout';
+
+export const CONTACT_SUCCESS_MESSAGE =
+  'Mesajınız başarıyla alındı. Geri bildiriminiz için teşekkür ederiz!';
 
 const CATEGORIES = [
   { id: 'bug', label: 'Hata' },
@@ -31,9 +34,7 @@ export function ContactPage() {
       .then((response) => {
         if (response.status === 201) {
           trackBrowserAction('feedback_submitted', {}, `feedback:${String(Date.now())}`);
-          setResult(
-            `Mesaj ${String(FEEDBACK_RETENTION_DAYS)} gün saklanır. E-posta kutusuna gönderilmedi.`,
-          );
+          setResult(CONTACT_SUCCESS_MESSAGE);
           setMessage('');
           return;
         }

@@ -1,5 +1,26 @@
 # Son Yorum! proje durum raporu
 
+## İletişim formu başarı mesajı, UX-001 (24 Aralık 2026)
+
+İletişim formu başarıyla kaydedilince artık “Mesajınız başarıyla alındı. Geri bildiriminiz için teşekkür ederiz!” görünür. Eski mesaj (“Mesaj 365 gün saklanır. E-posta kutusuna gönderilmedi.”) gönderimin başarısız olduğu izlenimini veriyordu. Yalnız `ContactPage.tsx` içindeki 201 yanıtı metni değişti. `POST /feedback` sözleşmesi, sunucudaki kayıt ve saklama süresi, yönetici panosu, 429 ve hata mesajları aynı kaldı. Saklama süresi Gizlilik sayfasında yazmaya devam ediyor. Yeni kaynak testi `apps/web/src/pages/contact.test.ts` başarı, sınır ve hata metinlerini korur. Commit, push ve deploy yapılmadı.
+
+## Playtest düzeltmeleri ve sıra süresi sınırı (24 Aralık 2026)
+
+Sohbetle oynanan bir playtest'ten gelen dört geri bildirim düzeltildi. Commit, push ve deploy yapılmadı.
+
+- **El kartı üzerine gelme.** Fare kartın alt kenarına yakınken kart kalkıyor, imleç kartın altında kalıyor, kart iniyor ve yeniden kalkıyordu. Kalkan kartın altına görünmez bir şerit (`.hand-card::after`, `index.css`) eklendi; fare gerçekten ayrılana kadar kart yukarıda kalır. Yerleşim ve animasyon değişmedi. Canlı masada imleç kalkan kartın 16 px altındayken kart sabit kaldı; şerit kapatılınca sorun yeniden görüldü.
+- **Oyun içi kurallar penceresi.** Pencerenin dışındaki karartılmış alana tıklayınca kapanır (`dialogBackdrop.ts`); içerideki tıklamalar ve klavye kapatmaz, Escape çalışır. Üstte kaydırınca da görünen bir `Kapat` düğmesi vardır.
+- **Oyun içinde aynı açıklama.** Pencere artık Nasıl oynanır sayfasının tamamını (`HowToPlayContent`) gösterir: adımlar, örnek tur, kazanan seçimi, kartlar, Son Yorum ve ayrıntılı kurallar. Oyunda başlık `h2` olur, `Oda oluştur` gizlenir ve Kartlar bağlantıları maçtan çıkmamak için yeni sekmede açılır. Eski düz kural listesi (`RulesContent`) kaldırıldı. Pencere masaüstünde 64 rem genişliktedir, 360 px'te yatay taşma yoktur.
+- **En fazla 2 dakikalık sıra.** Normal sıra süresi lobide ayarlanmasa da bir sıra en fazla 2 dakika sürer (`MAX_TURN_MS`, `turnBudgetMs`). Davranış lobideki `2 dk` ayarıyla aynıdır: süre dolunca otomatik kart çekilir ve sıra geçer, isteğe bağlı çekişten sonra 10 saniyelik karar süresi her zaman uygulanır. Ayar değeri varsayılan olarak `null` kalır. Saldırı yanıtı, değerlendirme ve oylama ayarlanmazsa yine sınırsızdır. Lobide normal sıranın boş seçeneği `Ayarsız (en fazla 2 dk)` diye görünür. `GAME_DESIGN_V1.md`, ayrıntılı kurallar ve SSS buna göre güncellendi. Motor testi `turnCap.test.ts` sınırı, ayarlı süreyi, karar süresini, süre dolmasını ve dondurup sürdürmeyi korur.
+
+Kalan risk: `AGENTS.md` içindeki “Varsayılan bütün süreler sınırsızdır (`null`)” maddesi değer olarak hâlâ doğru, ama normal sıra için artık tam sınırsız değildir; madde güncellenmedi.
+
+## Nasıl oynanır yeniden tasarımı, UX-002 (24 Aralık 2026)
+
+`/rules` sayfası yeniden tasarlandı ve PR #12 ile birleştirildi. Sayfada amaç anlatılır; dört resimli adım (kartlarını al, sıran gelince oyna, kazanan yorumu belirle, kartlarını ilk sen bitir), gerçek katalogdan örnek tur (`tweet_015` ve üç yorum), oda sahibi seçimi ile oylama, Linç, Linç Savar ve Gündem değişti vitrini, Kartlar sayfası bağlantısı ve vurgulu Son Yorum kutusu vardır. Ayrıntılı kurallar, kapalı başlayan yerel `details` akordeonlarıdır. Kural metinleri sade Türkçeyle yeniden yazıldı; “+2”, “zincir”, “Retweet hafızası” gibi kısaltmalar kalktı, “Ev kuralları” bölümü “Süreler ve bağlantı” oldu. Kural anlamı değişmedi; oylama, tek yorumun kendiliğinden kazanması ve son kart olarak Linç Savar V1'e göre eklendi. `rules.test.ts` eski bütün kural bilgilerini, V1 maddelerini, katalog kimliklerini ve sayfa yapısını korur. Masaüstü 1280 ve mobil 360 px tarayıcıda denendi.
+
+Kalan risk: SSS'de “İlk derece verilince geç katılım kapanır” cevabı V1'in 15. kuralıyla çelişir ve katalog sayıları eskidir (156/427 yerine 166/472).
+
 ## İsteğe bağlı oylama, FEATURE-002 (23 Aralık 2026)
 
 Çok oyunculu lobide oda sahibi kazanan seçimini belirler: `Oda sahibi seçer` (varsayılan) veya `Oylama`. Kurallar `GAME_DESIGN_V1.md` içindeki 19–21. kararlar ve "Evaluation and voting" bölümündedir. Commit, push ve deploy yapılmadı.

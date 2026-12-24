@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { cardText } from '../game/content';
 import { EXAMPLE_COMMENTS, EXAMPLE_TWEET_ID, SHOWCASE_CARDS } from '../pages/RulesPage';
+import { clickIsOnBackdrop } from '../game/table/dialogBackdrop';
 import { RULE_SECTIONS } from './RulesContent';
 
 const rules = RULE_SECTIONS.flatMap((section) => section.points).join('\n');
@@ -53,8 +54,10 @@ describe('detailed rules', () => {
       'Yanlış ihbar edene ceza verilmez',
       'Son kartını oynadığında ihbar hakkı kapanır',
       'Başka bir oyuncunun kartı yüzünden tek kartın kalsa da',
-      'Varsayılan olarak hiçbirinde süre sınırı yoktur',
-      'oyun başladıktan sonra süreler değiştirilemez',
+      'Varsayılan olarak bunlarda süre sınırı yoktur',
+      'normal sıra ayarlanmasa da en fazla 2 dakika sürer',
+      'Süre dolunca otomatik kart çekilir ve sıra geçer',
+      'Oyun başladıktan sonra süreler değiştirilemez',
       'Hedef seçmek, Edit ve Başa sabitle için 15 saniyen olur',
       'Klavye delikanlısı ile yorum yazmak için 90 saniyen vardır',
       'en fazla 280 karakter',
@@ -130,7 +133,9 @@ describe('how to play page', () => {
   });
 
   it('has the hero, four steps, both judging modes, Son Yorum, the Cards link and the rules', () => {
-    expect(page.match(/<h1/g)).toHaveLength(1);
+    // One title element, an h1 on the page and an h2 in the in-game dialog.
+    expect(page.match(/<Title /g)).toHaveLength(1);
+    expect(page).not.toContain('<h1');
     for (const title of [
       'Kartlarını al',
       'Sıran gelince oyna',
@@ -150,9 +155,31 @@ describe('how to play page', () => {
     expect(page).toContain('aria-hidden="true"');
   });
 
-  it('keeps the in-game rules dialog on the same rules', () => {
+  it('shows the same How to Play content in the in-game rules dialog', () => {
     const play = readFileSync(new URL('../pages/PlayPage.tsx', import.meta.url), 'utf8');
-    expect(play).toContain('<RulesContent />');
+    expect(play).toContain('<HowToPlayContent inGame />');
+    expect(play).toContain('aria-labelledby="rules-title"');
+    expect(play).toContain('clickIsOnBackdrop(');
+    expect(page).toContain('<HowToPlayContent />');
+    // In the game the title is a dialog heading, room creation is hidden and links open a new tab.
+    expect(page).toContain("const Title = inGame ? 'h2' : 'h1';");
+    expect(page).toContain('{inGame ? null : (');
+    expect(page).toContain("target: '_blank'");
     expect(content).toContain('RULE_SECTIONS.map');
+  });
+});
+
+describe('clickIsOnBackdrop', () => {
+  const box = { left: 100, top: 50, right: 500, bottom: 650 };
+
+  it('closes only for a click on the dialog outside its box', () => {
+    expect(clickIsOnBackdrop(true, { x: 20, y: 300 }, box)).toBe(true);
+    expect(clickIsOnBackdrop(true, { x: 300, y: 700 }, box)).toBe(true);
+    expect(clickIsOnBackdrop(true, { x: 300, y: 300 }, box)).toBe(false);
+  });
+
+  it('ignores clicks that land on the dialog content', () => {
+    expect(clickIsOnBackdrop(false, { x: 20, y: 300 }, box)).toBe(false);
+    expect(clickIsOnBackdrop(false, { x: 0, y: 0 }, box)).toBe(false);
   });
 });

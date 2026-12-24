@@ -5,6 +5,16 @@ export const KEYBOARD_MS = 90_000;
 export const DRAW_DECISION_MS = 10_000;
 export const SON_YORUM_MS = 10_000;
 export const PIN_MS = 15_000;
+/** The longest a normal turn may last when the lobby leaves the normal timer unset. */
+export const MAX_TURN_MS = 120_000;
+
+/**
+ * The normal turn budget. An unset (unlimited) normal timer still caps a turn at
+ * MAX_TURN_MS, so it behaves exactly like the 2-minute lobby setting.
+ */
+export function turnBudgetMs(state: GameState): number {
+  return state.settings.timers.normalTurnMs ?? MAX_TURN_MS;
+}
 
 /** Revealed comments that can win. Each Flood comment and each Klavye text counts once. */
 export function revealedCount(state: GameState): number {
@@ -31,7 +41,7 @@ export interface AwaitedAction {
 export function deadlineDuration(state: GameState, kind: AwaitKind): number | null {
   switch (kind) {
     case 'turn':
-      return state.settings.timers.normalTurnMs;
+      return turnBudgetMs(state);
     case 'attack':
       return state.settings.timers.reactionMs;
     case 'evaluation':
@@ -39,7 +49,7 @@ export function deadlineDuration(state: GameState, kind: AwaitKind): number | nu
     case 'vote':
       return state.settings.timers.voteMs ?? null;
     case 'drawDecision':
-      return state.settings.timers.normalTurnMs === null ? null : DRAW_DECISION_MS;
+      return DRAW_DECISION_MS;
     case 'choice':
       return CHOICE_MS;
     case 'keyboard':

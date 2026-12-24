@@ -92,7 +92,8 @@ import { playCue, releaseSound, unlockSound } from '../game/table/sound';
 import { TweetPost } from '../game/table/TweetPost';
 import { FestiveBurst } from '../theme/SeasonalLayer';
 import { TargetPicker } from '../game/table/TargetPicker';
-import { RulesContent } from '../site/RulesContent';
+import { clickIsOnBackdrop } from '../game/table/dialogBackdrop';
+import { HowToPlayContent } from './RulesPage';
 import { CARD_DETAILS } from '../site/cardDetails';
 
 function elementBox(el: HTMLElement | null): FlightBox | null {
@@ -1928,10 +1929,29 @@ export function PlayPage() {
       />
       <dialog
         ref={rulesRef}
-        className="w-[min(40rem,calc(100%-2rem))] rounded-2xl border border-border bg-table p-6 text-ink"
+        aria-labelledby="rules-title"
+        className="w-[min(64rem,calc(100%-2rem))] rounded-2xl border border-border bg-table p-4 text-ink sm:p-6"
+        onClick={(event) => {
+          const dialog = event.currentTarget;
+          const box = dialog.getBoundingClientRect();
+          if (
+            clickIsOnBackdrop(event.target === dialog, { x: event.clientX, y: event.clientY }, box)
+          )
+            dialog.close();
+        }}
       >
-        <h2 className="mb-4 text-2xl font-bold">Kurallar</h2>
-        <RulesContent />
+        <form
+          method="dialog"
+          className="sticky -top-4 z-10 -mx-4 -mt-4 mb-4 flex items-center justify-between gap-3 border-b border-border bg-table px-4 py-3 sm:-top-6 sm:-mx-6 sm:-mt-6 sm:px-6"
+        >
+          <span className="font-semibold text-muted">Kurallar</span>
+          <button className="btn-quiet" type="submit">
+            Kapat
+          </button>
+        </form>
+        <div className="flex flex-col gap-12">
+          <HowToPlayContent inGame />
+        </div>
         <form method="dialog" className="mt-6">
           <button className="btn-play" type="submit">
             Kapat
