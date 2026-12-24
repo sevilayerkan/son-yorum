@@ -7,6 +7,8 @@ import { playCue } from '../game/table/sound';
 import { SiteLayout } from '../site/SiteLayout';
 import { FestiveBurst } from '../theme/SeasonalLayer';
 
+export const SUPPORT_URL = 'https://buymeacoffee.com/notdepressedeveloper';
+
 function browserStore(read: () => Storage): Storage | null {
   try {
     return read();
@@ -125,6 +127,21 @@ export function ResultsPage() {
             Ana sayfa
           </Link>
         </div>
+        <aside
+          aria-labelledby="support-title"
+          className="flex w-full flex-col items-center gap-3 rounded-2xl border border-border bg-surface p-4"
+        >
+          <h2 id="support-title" className="font-semibold">
+            Oyunu beğendin mi?
+          </h2>
+          <p className="text-sm text-muted">
+            Devamının gelmesi için Son Yorum!'u desteklemek ister misin?
+          </p>
+          <a href={SUPPORT_URL} target="_blank" rel="noopener noreferrer" className="btn-ghost">
+            <span aria-hidden="true">☕</span> Bir kahve ısmarla
+            <span className="sr-only"> (yeni sekmede açılır)</span>
+          </a>
+        </aside>
       </main>
     </SiteLayout>
   );

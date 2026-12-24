@@ -1,5 +1,9 @@
 # Son Yorum! proje durum raporu
 
+## Bitiş ekranında destek bağlantısı (24 Aralık 2026)
+
+Sonuç ekranında (`ResultsPage.tsx`) düğmelerin altında “Oyunu beğendin mi?” kutusu var. Kutu, oyunun devam etmesi için destek isteyip `☕ Bir kahve ısmarla` bağlantısıyla Buy Me a Coffee sayfasını (`SUPPORT_URL`) yeni sekmede açar. Ekran okuyucuya yeni sekmede açıldığı söylenir. Oyun akışı, rövanş ve sıralama değişmedi; dış siteye yalnız tıklanınca gidilir, sayfa yüklenirken bir istek gönderilmez. `results.test.ts` adresi, metni ve yeni sekme özelliklerini korur.
+
 ## İletişim formu başarı mesajı, UX-001 (24 Aralık 2026)
 
 İletişim formu başarıyla kaydedilince artık “Mesajınız başarıyla alındı. Geri bildiriminiz için teşekkür ederiz!” görünür. Eski mesaj (“Mesaj 365 gün saklanır. E-posta kutusuna gönderilmedi.”) gönderimin başarısız olduğu izlenimini veriyordu. Yalnız `ContactPage.tsx` içindeki 201 yanıtı metni değişti. `POST /feedback` sözleşmesi, sunucudaki kayıt ve saklama süresi, yönetici panosu, 429 ve hata mesajları aynı kaldı. Saklama süresi Gizlilik sayfasında yazmaya devam ediyor. Yeni kaynak testi `apps/web/src/pages/contact.test.ts` başarı, sınır ve hata metinlerini korur. Commit, push ve deploy yapılmadı.
