@@ -12,7 +12,8 @@ import {
   useNavigate,
   useParams,
 } from 'react-router';
-import { GameProvider, useGame } from './game/GameContext';
+import { GameProvider, LEFT_ROOM_MESSAGE, useGame } from './game/GameContext';
+import { SupportBox } from './site/SupportBox';
 import { observeRoom } from './game/table/dealWitness';
 import { loadSession } from './game/session';
 import { AboutPage } from './pages/AboutPage';
@@ -79,6 +80,7 @@ function RoomGate({ children }: { children: ReactNode }) {
         <Link to="/" className="btn-primary">
           Ana sayfa
         </Link>
+        {closed === LEFT_ROOM_MESSAGE ? <SupportBox /> : null}
       </main>
     );
   }

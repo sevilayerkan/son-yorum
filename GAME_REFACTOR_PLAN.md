@@ -12,7 +12,7 @@ Monorepo, pnpm, TypeScript. The server is authoritative. The client sends intent
 |---|---|
 | `packages/engine` | Pure `reduce(state, command, {now, connectedIds})`. Deep-copies before mutation. Rejected commands do not change state. RNG and clock are injected. |
 | `packages/shared` | Socket.IO event names, Zod envelopes `{commandId, expectedVersion, payload}`, ack `{ok, version}` or `{ok:false, errorCode}`. |
-| `packages/content` | 166 tweets, 472 comments, 17 special types, 60 special copies. Each match samples 240 comments. The playable deck is 300 cards, 80% comments and 20% specials. |
+| `packages/content` | 164 tweets, 472 comments, 17 special types, 60 special copies. Each match samples 240 comments. The playable deck is 300 cards, 80% comments and 20% specials. |
 | `apps/server` | Socket.IO, per-room promise queue, optimistic room version, PostgreSQL JSONB snapshot + event rows + command receipts in one transaction. |
 | `apps/web` | React 19 / Vite / Tailwind. Table UI in `PlayPage` and `game/table`. Network state in `GameContext`. |
 
@@ -326,7 +326,7 @@ Still deferred, on purpose:
 
 ## Approved resolutions
 
-The 18 gameplay resolutions and the technical safeguards are recorded in `GAME_DESIGN_V1.md`. The live match deck samples 240 comments and uses the 60 shipped specials. The content catalog holds 166 tweets and 472 comments.
+The 18 gameplay resolutions and the technical safeguards are recorded in `GAME_DESIGN_V1.md`. The live match deck samples 240 comments and uses the 60 shipped specials. The content catalog holds 164 tweets and 472 comments.
 
 Remaining risks for the playtest, not open rules:
 

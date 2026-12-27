@@ -70,6 +70,7 @@ export const RULE_SECTIONS: RuleSection[] = [
       'Normal sıra, saldırıya cevap, değerlendirme ve oylama süreleri lobide ayarlanır. Varsayılan olarak bunlarda süre sınırı yoktur; yalnızca normal sıra ayarlanmasa da en fazla 2 dakika sürer. Süre dolunca otomatik kart çekilir ve sıra geçer. Oyun başladıktan sonra süreler değiştirilemez. Oylama süresi dolunca o ana kadar verilen oylar sayılır.',
       'Hedef seçmek, Edit ve Başa sabitle için 15 saniyen olur. Klavye delikanlısı ile yorum yazmak için 90 saniyen vardır; yorum en fazla 280 karakter olabilir.',
       'Bağlantısı kopan oyuncu 30 saniye beklenir. Bağlı rakip sayısı ikinin altına düşerse oyun duraklar. Oda sahibinin bağlantısı 30 saniye içinde dönmezse sahiplik başka bir oyuncuya geçer.',
+      'Oda sahibi oyunu durdurabilir. Oyun dururken kimse hamle yapamaz ve bütün süreler donar; oda sahibi devam ettirince süreler kaldığı yerden sürer. Oyundan ayrılmak her zaman mümkündür.',
       'Yorumlar açıldıktan sonra oyundan ayrılan oyuncunun yorumu ve verdiği oy yarışmada kalır.',
     ],
   },

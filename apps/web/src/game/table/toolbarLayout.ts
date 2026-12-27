@@ -1,33 +1,15 @@
 import type { TooltipBox, TooltipPoint } from './cardTooltip';
 
-/** Room code, round and phase stay readable beside the actions. */
-export const TOOLBAR_MIN_INFO_PX = 168;
-
-/** Gap between the room summary and the action cluster. */
-export const TOOLBAR_CLUSTER_GAP_PX = 8;
-
 export const TOOLBAR_LABELS = {
   settings: 'Ayarlar',
   rules: 'Kurallar',
   leave: 'Ayrıl',
+  pause: 'Oyunu durdur',
+  resume: 'Oyunu sürdür',
   motion: 'Animasyonlar',
   sound: 'Ses efektleri',
   volume: 'Ses seviyesi',
 } as const;
-
-/**
- * Icon buttons when the measured text cluster plus a readable summary
- * do not fit the toolbar's own width. Sidebars shrink that width.
- */
-export function toolbarUsesIcons(
-  containerWidth: number,
-  textActionsWidth: number,
-  minInfoWidth = TOOLBAR_MIN_INFO_PX,
-  gap = TOOLBAR_CLUSTER_GAP_PX,
-): boolean {
-  if (containerWidth <= 0 || textActionsWidth <= 0) return false;
-  return containerWidth < textActionsWidth + minInfoWidth + gap;
-}
 
 /** The volume slider follows the existing sound switch. */
 export function volumeSliderDisabled(soundOn: boolean): boolean {

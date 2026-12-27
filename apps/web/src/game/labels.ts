@@ -50,6 +50,7 @@ const ERRORS: Partial<Record<ErrorCode, string>> = {
   NOT_IN_LOBBY: 'Oyun başladıktan sonra ayar değişmez.',
   NOT_ENOUGH_PLAYERS: 'Başlamak için en az 2 oyuncu gerekir.',
   SOLO_PRIVATE: 'Bu oda tek oyunculu. Başkası katılamaz.',
+  GAME_PAUSED: 'Oyun durduruldu. Oda sahibi devam ettirince oynayabilirsin.',
   STALE_VERSION: 'Masa güncellendi, hamleni tekrar dene.',
   UNSUPPORTED_SNAPSHOT: 'Bu oda bu sürümle açılamıyor.',
   JOIN_CLOSED: 'Geç katılım kapandı.',

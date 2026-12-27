@@ -55,3 +55,8 @@ export function cardHelpText(input: {
   if (input.unavailable !== null) parts.push(input.unavailable);
   return parts.join(' ');
 }
+
+/** Help for the open special on the discard pile. It is public, so the full text is shown. */
+export function pileCardHelp(effectId: SpecialEffectId): string {
+  return `Son açık kart: ${effectName(effectId)}. ${cardCategory(effectId)}. ${CARD_DETAILS[effectId]}`;
+}

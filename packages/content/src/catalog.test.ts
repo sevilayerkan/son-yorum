@@ -10,7 +10,7 @@ import { describe, expect, it } from 'vitest';
 import { loadCatalog } from './index.js';
 
 // Retired ids stay out of the catalog and are never reused, so stored analytics keep their meaning.
-const RETIRED_TWEET_IDS: readonly string[] = ['tweet_142'];
+const RETIRED_TWEET_IDS: readonly string[] = ['tweet_074', 'tweet_137', 'tweet_142'];
 
 const SUPPORTED_TAGS = ['absurd', 'economy', 'family', 'relationship', 'slang', 'work'] as const;
 
@@ -65,8 +65,8 @@ describe('content catalog', () => {
     expect(validateCatalog(catalog)).toBeNull();
   });
 
-  it('holds 166 tweets, 472 comments, and 60 special copies', () => {
-    expect(catalog.tweets).toHaveLength(166);
+  it('holds 164 tweets, 472 comments, and 60 special copies', () => {
+    expect(catalog.tweets).toHaveLength(164);
     expect(catalog.comments).toHaveLength(472);
     const specialCopies = catalog.specials.reduce((sum, s) => sum + s.copyCount, 0);
     expect(specialCopies).toBe(60);

@@ -3,28 +3,9 @@ import { readFileSync } from 'node:fs';
 import {
   placeSettingsPopover,
   TOOLBAR_LABELS,
-  TOOLBAR_MIN_INFO_PX,
-  toolbarUsesIcons,
   volumePercentLabel,
   volumeSliderDisabled,
 } from './toolbarLayout';
-
-const TEXT_ACTIONS = 286;
-
-describe('toolbarUsesIcons', () => {
-  it('uses icons when the toolbar itself is too narrow for the text cluster', () => {
-    expect(toolbarUsesIcons(328, TEXT_ACTIONS)).toBe(true);
-    expect(toolbarUsesIcons(433, TEXT_ACTIONS)).toBe(true);
-    expect(toolbarUsesIcons(TEXT_ACTIONS + TOOLBAR_MIN_INFO_PX + 8, TEXT_ACTIONS)).toBe(false);
-    expect(toolbarUsesIcons(736, TEXT_ACTIONS)).toBe(false);
-    expect(toolbarUsesIcons(1200, TEXT_ACTIONS)).toBe(false);
-  });
-
-  it('waits until both widths are known', () => {
-    expect(toolbarUsesIcons(0, TEXT_ACTIONS)).toBe(false);
-    expect(toolbarUsesIcons(320, 0)).toBe(false);
-  });
-});
 
 describe('settings popover placement', () => {
   const popover = { width: 256, height: 180 };
@@ -96,5 +77,34 @@ describe('toolbar presentation', () => {
     expect(css).toMatch(/\.settings-popover\s*\{[^}]*position:\s*fixed/);
     expect(css).toMatch(/\.toolbar-control\s*\{[^}]*min-height:\s*2\.75rem/);
     expect(css).toMatch(/\.toolbar-control-icon\s*\{[^}]*width:\s*2\.75rem/);
+  });
+});
+
+describe('host pause controls', () => {
+  it('lets only the host stop and resume, and freezes the countdown', () => {
+    const page = readFileSync(new URL('../../pages/PlayPage.tsx', import.meta.url), 'utf8');
+    const toolbar = readFileSync(new URL('./GameToolbar.tsx', import.meta.url), 'utf8');
+    expect(TOOLBAR_LABELS.pause).toBe('Oyunu durdur');
+    expect(TOOLBAR_LABELS.resume).toBe('Oyunu sürdür');
+    expect(page).toContain("send('room:pause', { paused })");
+    expect(page).toContain("const canPause = isOwner && room.status === 'playing';");
+    expect(page).toContain('Oyun durduruldu.');
+    expect(page).toContain('frozenAt ?? now');
+    expect(toolbar).toContain('{canPause ? (');
+    expect(toolbar).toContain('oyun durduruldu');
+  });
+});
+
+describe('icon-only actions', () => {
+  it('draws every toolbar action and the rules close button as a named icon', () => {
+    const page = readFileSync(new URL('../../pages/PlayPage.tsx', import.meta.url), 'utf8');
+    const toolbar = readFileSync(new URL('./GameToolbar.tsx', import.meta.url), 'utf8');
+    expect(toolbar).toContain('<BookIcon />');
+    expect(toolbar).toContain('<LeaveIcon />');
+    expect(toolbar).toContain('<GearIcon />');
+    expect(toolbar).toContain('aria-label={label}');
+    expect(toolbar).not.toContain('TOOLBAR_LABELS.rules}</');
+    expect(page).toContain('<CloseIcon />');
+    expect(page).toContain('aria-label="Kapat"');
   });
 });

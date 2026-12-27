@@ -37,6 +37,7 @@ export type RoomErrorCode =
   | 'UNSUPPORTED_SNAPSHOT'
   | 'UNKNOWN_MEMBER'
   | 'SOLO_PRIVATE'
+  | 'GAME_PAUSED'
   | 'INTERNAL_ERROR';
 
 export type ErrorCode = RoomErrorCode | EngineErrorCode;
@@ -65,7 +66,10 @@ export interface RoomView {
   settings: { timers: TimerSettings; evaluationMode: EvaluationMode };
   members: MemberView[];
   selfId: string;
+  /** True while play cannot continue: the host stopped it or too few players are connected. */
   paused: boolean;
+  /** True while the host stopped the game. Only the host resumes it. */
+  hostPaused: boolean;
 }
 
 export interface PublicGameMessage extends PublicGameView {
@@ -132,6 +136,8 @@ export const mutationPayloadSchemas = {
     evaluationMode: evaluationModeSchema.optional(),
   }),
   'room:transferOwner': z.strictObject({ playerId: idSchema }),
+  /** Host only, while a game is running. Freezes every clock and rejects game commands. */
+  'room:pause': z.strictObject({ paused: z.boolean() }),
   'game:start': z.strictObject({}),
   'game:rematch': z.strictObject({}),
   'game:draw': z.strictObject({}),

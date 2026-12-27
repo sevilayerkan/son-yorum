@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { timerLabel, TimerFields } from '../game/TimerFields';
 import { useGame } from '../game/GameContext';
 import { evaluationModeLabel } from '../game/voting';
+import { RoomCode } from '../site/RoomCode';
 import { SiteLayout } from '../site/SiteLayout';
 
 export function LobbyPage() {
@@ -55,7 +56,7 @@ export function LobbyPage() {
 
         <section className="flex flex-col items-center gap-3 rounded-2xl border border-border bg-surface p-5 text-center">
           <p className="text-[11px] font-extrabold tracking-[0.18em] text-accent">ODA KODU</p>
-          <p className="text-4xl font-bold tracking-widest">{room.code}</p>
+          <RoomCode code={room.code} className="text-4xl font-bold tracking-widest" revealable />
           <button className="btn-quiet" type="button" onClick={copyLink}>
             Davet linkini kopyala
           </button>

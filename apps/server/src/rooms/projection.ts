@@ -47,8 +47,10 @@ export function roomView(
       })),
     selfId,
     paused: playing
-      ? connectedActiveCount(room.game as GameState, connectedIds) < 2
+      ? room.hostPausedAt !== undefined ||
+        connectedActiveCount(room.game as GameState, connectedIds) < 2
       : connectedIds.size === 0,
+    hostPaused: playing && room.hostPausedAt !== undefined,
   };
 }
 

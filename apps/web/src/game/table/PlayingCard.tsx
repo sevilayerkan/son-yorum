@@ -10,6 +10,7 @@ import {
 import { LONG_PRESS_MS, pointerDragSuppressesClick } from '../cardPress';
 import { cardFamily, cardMarkId, FAMILY_LABEL, type CardFamily } from './cardVisual';
 import { CardMark } from './CardMark';
+import { EmojiText } from './EmojiText';
 
 const FACE: Record<CardFamily, string> = {
   comment: 'bg-comment',
@@ -25,6 +26,7 @@ export function CardFace({
   body,
   compact = false,
   expanded = false,
+  written = false,
 }: {
   kind: 'comment' | 'special';
   effectId?: SpecialEffectId | undefined;
@@ -32,9 +34,11 @@ export function CardFace({
   body: string;
   compact?: boolean | undefined;
   expanded?: boolean | undefined;
+  /** A special that carries player text (Klavye delikanlısı): the text reads like a comment. */
+  written?: boolean | undefined;
 }) {
   const family = cardFamily(kind, effectId);
-  const comment = kind === 'comment';
+  const comment = kind === 'comment' || written;
   return (
     <span
       className={`relative flex w-full min-h-0 flex-col overflow-hidden rounded-xl border-2 border-white/30 text-card-ink shadow-md ${expanded ? 'h-auto min-h-44' : 'h-full'} ${FACE[family]}`}
@@ -67,8 +71,13 @@ export function CardFace({
                 : 'line-clamp-2 text-sm'
           }`}
         >
-          {title}
+          <EmojiText text={title} />
         </span>
+        {written && body.length > 0 ? (
+          <span className="mt-1 block text-[10px] font-semibold tracking-wide text-card-ink/80">
+            {body}
+          </span>
+        ) : null}
         {!comment && body.length > 0 ? (
           <span
             className={`mt-0.5 block line-clamp-2 leading-snug text-card-ink/90 ${compact ? 'text-[8px]' : 'text-[10px]'}`}

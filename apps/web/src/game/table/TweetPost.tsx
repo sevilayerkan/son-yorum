@@ -1,4 +1,5 @@
 import { BrandMark } from '../../site/BrandMark';
+import { EmojiText } from './EmojiText';
 
 export function TweetPost({
   text,
@@ -18,7 +19,9 @@ export function TweetPost({
           <span className="block text-xs text-muted">Tur {round}</span>
         </span>
       </header>
-      <p className="text-base leading-relaxed text-ink">{text}</p>
+      <p className="text-base leading-relaxed text-ink">
+        <EmojiText text={text} />
+      </p>
     </article>
   );
 }

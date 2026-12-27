@@ -34,7 +34,8 @@ export function ThemeSync() {
   return null;
 }
 
-export function ThemePicker({ variant = 'stack' }: { variant?: 'stack' | 'row' }) {
+/** Themes as colour tiles. The name is in the label and tooltip; the pick also shows a check mark. */
+export function ThemePicker() {
   const labelId = useId();
   const [theme, setTheme] = useState<ThemeId>(() => readTheme(browserStorage()));
 
@@ -60,23 +61,24 @@ export function ThemePicker({ variant = 'stack' }: { variant?: 'stack' | 'row' }
     window.dispatchEvent(new Event(THEME_CHANGE_EVENT));
   }
 
+  const current = THEMES.find((item) => item.id === theme);
+
   return (
     <div className="flex flex-col gap-1">
-      <p id={labelId} className="px-1 text-sm font-semibold">
-        Görünüm
+      <p id={labelId} className="flex items-baseline justify-between px-1 text-sm font-semibold">
+        <span>Görünüm</span>
+        <span className="text-xs font-normal text-muted">{current?.label}</span>
       </p>
-      <div
-        role="group"
-        aria-labelledby={labelId}
-        className={variant === 'row' ? 'flex flex-wrap gap-2' : 'flex flex-col gap-1'}
-      >
+      <div role="group" aria-labelledby={labelId} className="grid grid-cols-4 gap-2">
         {THEMES.map((item) => {
           const selected = item.id === theme;
           return (
             <button
               key={item.id}
               type="button"
-              className={`flex min-h-11 items-center gap-2 rounded-lg border px-2 text-left text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${selected ? 'border-accent bg-hover' : 'border-border bg-surface'} ${variant === 'row' ? '' : 'w-full'}`}
+              className={`theme-tile relative grid min-h-11 place-items-center rounded-lg border-2 p-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${selected ? 'border-accent' : 'border-transparent hover:border-border'}`}
+              aria-label={item.label}
+              title={item.label}
               aria-pressed={selected}
               onClick={() => {
                 choose(item.id);
@@ -90,17 +92,14 @@ export function ThemePicker({ variant = 'stack' }: { variant?: 'stack' | 'row' }
                 <span style={{ background: item.surface }} />
                 <span style={{ background: item.accent }} />
               </span>
-              <span className="min-w-0 flex-1">{item.label}</span>
-              {variant === 'stack' ? (
+              {selected ? (
                 <span
-                  className={`w-14 text-right text-xs font-semibold ${selected ? '' : 'invisible'}`}
-                  aria-hidden={!selected}
+                  className="absolute -top-1.5 -right-1.5 grid h-4 w-4 place-items-center rounded-full bg-accent text-[10px] leading-none font-bold text-table"
+                  aria-hidden="true"
                 >
-                  Seçili
+                  ✓
                 </span>
-              ) : (
-                <span className="sr-only">{selected ? 'Seçili' : ''}</span>
-              )}
+              ) : null}
             </button>
           );
         })}

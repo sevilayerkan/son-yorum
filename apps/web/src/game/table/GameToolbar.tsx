@@ -3,11 +3,13 @@ import { createPortal } from 'react-dom';
 import { AnalyticsConsentControl } from '../../analytics/AnalyticsConsent';
 import { ThemePicker } from '../../theme/ThemePicker';
 import { SeasonalToggles } from '../../theme/SeasonalToggles';
+import { GearIcon } from '../../theme/GearIcon';
+import { StreamerToggle } from '../../theme/StreamerToggle';
+import { RoomCode } from '../../site/RoomCode';
 import type { TooltipBox } from './cardTooltip';
 import {
   placeSettingsPopover,
   TOOLBAR_LABELS,
-  toolbarUsesIcons,
   volumePercentLabel,
   volumeSliderDisabled,
 } from './toolbarLayout';
@@ -20,6 +22,12 @@ export interface GameToolbarProps {
   directionTick: number;
   secondsLeft: number | null;
   paused: boolean;
+  /** The host stopped the game (as opposed to too few players being connected). */
+  hostPaused: boolean;
+  /** Only the host, and only while a game runs. */
+  canPause: boolean;
+  pauseBusy: boolean;
+  onPauseChange: (paused: boolean) => void;
   connected: boolean;
   motionOn: boolean;
   soundOn: boolean;
@@ -35,17 +43,18 @@ function boxOf(rect: DOMRect): TooltipBox {
   return { top: rect.top, left: rect.left, width: rect.width, height: rect.height };
 }
 
-function GearIcon() {
+function PauseIcon() {
   return (
     <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true">
-      <path
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.8"
-        strokeLinejoin="round"
-        d="M10.1 2.7h3.8l.6 2.1c.6.2 1.1.5 1.6.9l2-.9 1.9 1.9-.9 2c.4.5.7 1 .9 1.6l2.1.6v3.8l-2.1.6c-.2.6-.5 1.1-.9 1.6l.9 2-1.9 1.9-2-.9c-.5.4-1 .7-1.6.9l-.6 2.1h-3.8l-.6-2.1c-.6-.2-1.1-.5-1.6-.9l-2 .9-1.9-1.9.9-2a6 6 0 0 1-.9-1.6l-2.1-.6V9.9l2.1-.6c.2-.6.5-1.1.9-1.6l-.9-2 1.9-1.9 2 .9c.5-.4 1-.7 1.6-.9l.6-2.1Z"
-      />
-      <circle cx="12" cy="12" r="2.5" fill="none" stroke="currentColor" strokeWidth="1.8" />
+      <path fill="currentColor" d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" />
+    </svg>
+  );
+}
+
+function ResumeIcon() {
+  return (
+    <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true">
+      <path fill="currentColor" d="M8 5.5v13l10.5-6.5L8 5.5Z" />
     </svg>
   );
 }
@@ -80,33 +89,35 @@ function LeaveIcon() {
 }
 
 function ToolbarButton({
-  iconOnly,
   label,
   onClick,
   buttonRef,
   expanded,
   controls,
+  pressed,
+  disabled,
   children,
 }: {
-  iconOnly: boolean;
   label: string;
   onClick: () => void;
   buttonRef?: Ref<HTMLButtonElement>;
   expanded?: boolean;
   controls?: string;
+  pressed?: boolean;
+  disabled?: boolean;
   children: ReactNode;
 }) {
   return (
     <button
       ref={buttonRef}
-      className={
-        iconOnly ? 'toolbar-control toolbar-control-icon btn-quiet' : 'toolbar-control btn-quiet'
-      }
+      className="toolbar-control toolbar-control-icon btn-quiet"
       type="button"
       aria-label={label}
-      title={iconOnly ? label : undefined}
+      title={label}
       aria-expanded={expanded}
       aria-controls={controls}
+      aria-pressed={pressed}
+      disabled={disabled}
       onClick={onClick}
     >
       {children}
@@ -122,6 +133,10 @@ export function GameToolbar({
   directionTick,
   secondsLeft,
   paused,
+  hostPaused,
+  canPause,
+  pauseBusy,
+  onPauseChange,
   connected,
   motionOn,
   soundOn,
@@ -133,28 +148,11 @@ export function GameToolbar({
   onLeave,
 }: GameToolbarProps) {
   const barRef = useRef<HTMLElement>(null);
-  const probeRef = useRef<HTMLDivElement>(null);
   const settingsRef = useRef<HTMLButtonElement>(null);
   const popoverRef = useRef<HTMLDivElement>(null);
   const restoreFocus = useRef(false);
-  const [icons, setIcons] = useState(false);
   const [open, setOpen] = useState(false);
   const sliderDisabled = volumeSliderDisabled(soundOn);
-
-  useLayoutEffect(() => {
-    const bar = barRef.current;
-    const probe = probeRef.current;
-    if (bar === null || probe === null) return;
-    const measure = (): void => {
-      setIcons(toolbarUsesIcons(bar.clientWidth, probe.scrollWidth));
-    };
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(bar);
-    return () => {
-      observer.disconnect();
-    };
-  }, []);
 
   useLayoutEffect(() => {
     if (!open) return;
@@ -184,7 +182,7 @@ export function GameToolbar({
       window.removeEventListener('resize', place);
       window.removeEventListener('scroll', place, true);
     };
-  }, [open, icons]);
+  }, [open]);
 
   useEffect(() => {
     if (!open) {
@@ -241,7 +239,7 @@ export function GameToolbar({
   const summary = (
     <div className="min-w-0">
       <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-accent">
-        <span>{roomCode}</span>
+        <RoomCode code={roomCode} />
         <span>Tur {round}</span>
         <span className="rounded-full bg-accent px-2 py-0.5 text-xs font-semibold text-table">
           {phaseLabel}
@@ -255,7 +253,7 @@ export function GameToolbar({
       </p>
       <p className="text-sm text-muted">
         {secondsLeft === null ? 'Süre yok' : `${String(secondsLeft)} sn`}
-        {paused ? ' · oda duraklatıldı' : ''}
+        {hostPaused ? ' · oyun durduruldu' : paused ? ' · oda duraklatıldı' : ''}
         {connected ? '' : ' · bağlantı yok'}
       </p>
     </div>
@@ -316,6 +314,7 @@ export function GameToolbar({
                 />
               </label>
               <div className="mt-1 border-t border-border pt-2">
+                <StreamerToggle />
                 <SeasonalToggles />
                 <ThemePicker />
                 <AnalyticsConsentControl />
@@ -329,36 +328,36 @@ export function GameToolbar({
   return (
     <header
       ref={barRef}
-      data-toolbar-mode={icons ? 'icons' : 'text'}
       className="relative flex min-w-0 flex-nowrap items-center justify-between gap-2"
     >
       {summary}
       <div className="flex shrink-0 flex-nowrap items-center gap-2">
+        {canPause ? (
+          <ToolbarButton
+            label={hostPaused ? TOOLBAR_LABELS.resume : TOOLBAR_LABELS.pause}
+            disabled={pauseBusy}
+            onClick={() => {
+              onPauseChange(!hostPaused);
+            }}
+          >
+            {hostPaused ? <ResumeIcon /> : <PauseIcon />}
+          </ToolbarButton>
+        ) : null}
         <ToolbarButton
-          iconOnly={icons}
           label={TOOLBAR_LABELS.settings}
           buttonRef={settingsRef}
           expanded={open}
           controls="game-settings"
           onClick={toggleSettings}
         >
-          {icons ? <GearIcon /> : TOOLBAR_LABELS.settings}
+          <GearIcon />
         </ToolbarButton>
-        <ToolbarButton iconOnly={icons} label={TOOLBAR_LABELS.rules} onClick={onRules}>
-          {icons ? <BookIcon /> : TOOLBAR_LABELS.rules}
+        <ToolbarButton label={TOOLBAR_LABELS.rules} onClick={onRules}>
+          <BookIcon />
         </ToolbarButton>
-        <ToolbarButton iconOnly={icons} label={TOOLBAR_LABELS.leave} onClick={onLeave}>
-          {icons ? <LeaveIcon /> : TOOLBAR_LABELS.leave}
+        <ToolbarButton label={TOOLBAR_LABELS.leave} onClick={onLeave}>
+          <LeaveIcon />
         </ToolbarButton>
-      </div>
-      <div
-        ref={probeRef}
-        className="pointer-events-none fixed top-0 -left-[9999px] flex w-max flex-nowrap items-center gap-2"
-        aria-hidden="true"
-      >
-        <span className="toolbar-control btn-quiet">{TOOLBAR_LABELS.settings}</span>
-        <span className="toolbar-control btn-quiet">{TOOLBAR_LABELS.rules}</span>
-        <span className="toolbar-control btn-quiet">{TOOLBAR_LABELS.leave}</span>
       </div>
       {popover}
     </header>

@@ -111,11 +111,14 @@ function ensureSocket(): GameSocket {
     }
     if (session) clearSession(session.roomCode);
     session = null;
-    bridge?.setClosed(reason === 'rejected' ? 'Katılım isteğin reddedildi.' : 'Odadan ayrıldın.');
+    bridge?.setClosed(reason === 'rejected' ? 'Katılım isteğin reddedildi.' : LEFT_ROOM_MESSAGE);
   });
   socket = next;
   return next;
 }
+
+/** Shown after leaving, removal or expiry. The closed screen offers support only then. */
+export const LEFT_ROOM_MESSAGE = 'Odadan ayrıldın.';
 
 let latestMode: 'multiplayer' | 'single' = 'multiplayer';
 

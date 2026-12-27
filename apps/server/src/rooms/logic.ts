@@ -420,6 +420,7 @@ function newGame(
   if (!result.ok) return fail(result.error.code);
   const next = clone(room);
   next.game = result.state;
+  delete next.hostPausedAt;
   return done(next, result.events);
 }
 
@@ -459,6 +460,7 @@ export function gameCommand(
 ): LogicResult {
   if (roomStatus(room) !== 'playing') return fail('GAME_NOT_RUNNING');
   if (member(room, command.actorId)?.role !== 'player') return fail('NOT_A_PLAYER');
+  if (room.hostPausedAt !== undefined) return fail('GAME_PAUSED');
   return applyEngine(room, command, now, connectedIds);
 }
 
@@ -470,6 +472,7 @@ export function autoAct(
   connectedIds: ReadonlySet<string>,
 ): LogicResult {
   if (roomStatus(room) !== 'playing') return fail('GAME_NOT_RUNNING');
+  if (room.hostPausedAt !== undefined) return fail('GAME_PAUSED');
   return applyEngine(room, { type: 'autoAct', actorId: playerId, kind }, now, connectedIds);
 }
 
@@ -480,6 +483,7 @@ export function syncVote(
   connectedIds: ReadonlySet<string>,
 ): LogicResult {
   if (roomStatus(room) !== 'playing' || !voting(room)) return fail('NOTHING_TO_DO');
+  if (room.hostPausedAt !== undefined) return fail('NOTHING_TO_DO');
   return applyEngine(room, { type: 'syncVote', actorId: room.ownerId }, now, connectedIds);
 }
 
@@ -490,6 +494,7 @@ export function connectionLapsed(
   connectedIds: ReadonlySet<string>,
 ): LogicResult {
   if (roomStatus(room) !== 'playing') return fail('GAME_NOT_RUNNING');
+  if (room.hostPausedAt !== undefined) return fail('GAME_PAUSED');
   return applyEngine(room, { type: 'connectionLapsed', actorId: playerId }, now, connectedIds);
 }
 
@@ -503,6 +508,30 @@ export function playerReconnected(
   if (roomStatus(room) !== 'playing' || room.game === null) return done(clone(room));
   if (room.game.players[playerId] === undefined) return done(clone(room));
   return applyEngine(room, { type: 'reconnect', actorId: playerId, restore }, now, connectedIds);
+}
+
+/**
+ * The host stops or resumes a running game. `resumedAfterMs` is how long play was frozen;
+ * the manager passes 0 when play stays paused for another reason (too few connected players).
+ */
+export function setHostPause(
+  room: RoomSnapshot,
+  actorId: string,
+  paused: boolean,
+  resumedAfterMs: number,
+  now: number,
+): LogicResult {
+  if (!isOwner(room, actorId)) return fail('NOT_OWNER');
+  if (roomStatus(room) !== 'playing' || room.game === null) return fail('GAME_NOT_RUNNING');
+  if ((room.hostPausedAt !== undefined) === paused) return fail('NOTHING_TO_DO');
+  const next = clone(room);
+  if (paused) {
+    next.hostPausedAt = now;
+  } else {
+    delete next.hostPausedAt;
+    if (resumedAfterMs > 0 && next.game !== null) shiftClocks(next.game, resumedAfterMs);
+  }
+  return done(next);
 }
 
 /** Moves every running clock forward by a paused interval. */
