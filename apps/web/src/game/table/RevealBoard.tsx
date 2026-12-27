@@ -28,6 +28,7 @@ function FlipCard({
   effectId,
   body,
   expanded = false,
+  written = false,
 }: {
   animate: boolean;
   delayMs: number;
@@ -36,6 +37,7 @@ function FlipCard({
   effectId?: 'keyboard';
   body: string;
   expanded?: boolean;
+  written?: boolean;
 }) {
   const face = (
     <CardFace
@@ -44,6 +46,7 @@ function FlipCard({
       title={title}
       body={body}
       expanded={expanded}
+      written={written}
     />
   );
   if (!animate) return <div className={expanded ? 'min-h-44 w-full' : 'h-44 w-36'}>{face}</div>;
@@ -186,9 +189,10 @@ export function RevealBoard({
                   delayMs={delays.get(`${entry.playerId}:keyboard`) ?? 0}
                   kind="special"
                   effectId="keyboard"
-                  title="Klavye delikanlısı"
-                  body={entry.keyboardText}
+                  title={entry.keyboardText}
+                  body="Klavye delikanlısı"
                   expanded
+                  written
                 />
               </SelectableComment>
             ) : null}

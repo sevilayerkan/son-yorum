@@ -30,6 +30,8 @@ export interface RoomSnapshot {
   nextJoinOrder: number;
   game: GameState | null;
   createdAt: number;
+  /** When the host stopped the running game. Absent on older rows and while play runs. */
+  hostPausedAt?: number;
 }
 
 export function roomStatus(room: RoomSnapshot): RoomStatus {

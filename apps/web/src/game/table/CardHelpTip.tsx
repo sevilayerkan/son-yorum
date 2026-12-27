@@ -7,7 +7,15 @@ function boxOf(rect: DOMRect): TooltipBox {
 }
 
 /** One viewport-fixed description. It is outside the hand's layout. */
-export function CardHelpTip({ text, anchor }: { text: string; anchor: HTMLElement }) {
+export function CardHelpTip({
+  text,
+  anchor,
+  id = 'card-help',
+}: {
+  text: string;
+  anchor: HTMLElement;
+  id?: string;
+}) {
   const tipRef = useRef<HTMLParagraphElement>(null);
 
   useLayoutEffect(() => {
@@ -48,7 +56,7 @@ export function CardHelpTip({ text, anchor }: { text: string; anchor: HTMLElemen
   return createPortal(
     <p
       ref={tipRef}
-      id="card-help"
+      id={id}
       role="tooltip"
       className="card-tooltip"
       style={{ visibility: 'hidden' }}

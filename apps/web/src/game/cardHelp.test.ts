@@ -1,9 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { cardHelpText, unavailableReason } from './cardHelp';
+import { cardHelpText, pileCardHelp, unavailableReason } from './cardHelp';
 import { holdOpensHelp, LONG_PRESS_MS, pointerDragSuppressesClick } from './cardPress';
 import { freshHostEvents } from './freshEvents';
 
 describe('card help', () => {
+  it('describes the open discard special in full', () => {
+    const text = pileCardHelp('note');
+    expect(text).toContain('Son açık kart: Topluluk notu.');
+    expect(text).toContain('Hamle');
+    expect(text).toContain('kilitli yorumunu geri verir');
+  });
+
   it('names the effect, the category, and the current Retweet copy', () => {
     const text = cardHelpText({
       kind: 'special',

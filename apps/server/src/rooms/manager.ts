@@ -307,6 +307,7 @@ export class RoomManager {
         this.deps.metrics.recordCommand(false);
         return { ok: false, errorCode: 'STALE_VERSION', version: room.version };
       }
+      const wasPaused = this.gamePaused(runtime, this.connectedIds(runtime));
       const result = this.runMutation(runtime, session.memberId, event, envelope.payload);
       if (!result.ok) {
         await this.deps.store.saveReceipt(room.id, envelope.commandId, {
@@ -318,6 +319,7 @@ export class RoomManager {
         return { ok: false, errorCode: result.errorCode, version: room.version };
       }
       await this.commit(runtime, result, envelope.commandId);
+      if (event === 'room:pause' && !runtime.closed) await this.afterHostPause(runtime, wasPaused);
       this.deps.metrics.recordCommand(true);
       return { ok: true, version: runtime.room.version };
     });
@@ -352,6 +354,15 @@ export class RoomManager {
       }
       case 'room:transferOwner':
         return logic.transferOwner(room, actorId, str('playerId'), now);
+      case 'room:pause': {
+        const { paused } = rawPayload as MutationPayload<'room:pause'>;
+        const frozenSince = runtime.pausedAt;
+        const resumedAfterMs =
+          paused || frozenSince === null || this.connectionPaused(runtime, context.connectedIds)
+            ? 0
+            : Math.max(0, now - frozenSince);
+        return logic.setHostPause(room, actorId, paused, resumedAfterMs, now);
+      }
       case 'game:start':
         return logic.startGame(
           room,
@@ -809,7 +820,13 @@ export class RoomManager {
           if (!loaded) return null;
           try {
             const room = playableSnapshot(loaded.room);
-            return this.register(room, true, loaded.emptySince ?? this.now());
+            // A host pause that began before the room emptied keeps its own start.
+            const emptySince = loaded.emptySince ?? this.now();
+            const pausedAt =
+              room.hostPausedAt === undefined
+                ? emptySince
+                : Math.min(room.hostPausedAt, emptySince);
+            return this.register(room, true, pausedAt);
           } catch (error) {
             if (error instanceof UnsupportedSnapshotError) {
               console.error('Rejected room snapshot', code, error.reason);
@@ -841,7 +858,33 @@ export class RoomManager {
   private gamePaused(runtime: Runtime, connected: ReadonlySet<string>): boolean {
     const game = runtime.room.game;
     if (game === null || roomStatus(runtime.room) !== 'playing') return false;
+    return runtime.room.hostPausedAt !== undefined || connectedActiveCount(game, connected) < 2;
+  }
+
+  /** Fewer than two connected competitors, whatever the host chose. */
+  private connectionPaused(runtime: Runtime, connected: ReadonlySet<string>): boolean {
+    const game = runtime.room.game;
+    if (game === null || roomStatus(runtime.room) !== 'playing') return false;
     return connectedActiveCount(game, connected) < 2;
+  }
+
+  /**
+   * Keeps the shared pause clock in step after the host stops or resumes the game.
+   * The game clocks already moved inside the committed snapshot; here the grace timers follow.
+   */
+  private async afterHostPause(runtime: Runtime, wasPaused: boolean): Promise<void> {
+    const now = this.now();
+    const nowPaused = this.gamePaused(runtime, this.connectedIds(runtime));
+    if (nowPaused) {
+      runtime.pausedAt ??= now;
+    } else if (wasPaused && runtime.pausedAt !== null) {
+      const pausedMs = Math.max(0, now - runtime.pausedAt);
+      for (const [id, at] of runtime.disconnectedAt) runtime.disconnectedAt.set(id, at + pausedMs);
+      runtime.pausedAt = null;
+      // A vote may have completed while play was stopped.
+      if (await this.syncVoting(runtime)) return;
+    }
+    this.reschedule(runtime);
   }
 
   /** Restores frozen clocks when play can continue, and tells the engine the player is back. */

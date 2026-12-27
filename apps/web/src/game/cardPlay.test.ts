@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { interpretCardClick, type CardClick } from './cardPlay.js';
+import { interpretCardClick, keptRedirectId, type CardClick } from './cardPlay.js';
 
 function click(overrides: Partial<CardClick> = {}): CardClick {
   return {
@@ -73,5 +73,22 @@ describe('interpretCardClick', () => {
       kind: 'ignore',
       because: 'special-not-now',
     });
+  });
+});
+
+describe('keptRedirectId', () => {
+  const hand = new Set(['c1', 'c2']);
+
+  it('keeps the picker while the attack can still be answered', () => {
+    expect(keptRedirectId('c1', hand, ['respondAttack'])).toBe('c1');
+  });
+
+  it('closes the picker once the attack no longer waits for this player', () => {
+    expect(keptRedirectId('c1', hand, ['playComment', 'drawCard'])).toBeNull();
+  });
+
+  it('closes the picker when the card left the hand', () => {
+    expect(keptRedirectId('c9', hand, ['respondAttack'])).toBeNull();
+    expect(keptRedirectId(null, hand, ['respondAttack'])).toBeNull();
   });
 });

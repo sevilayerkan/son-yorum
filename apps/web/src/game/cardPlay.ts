@@ -67,3 +67,16 @@ export function interpretCardClick(click: CardClick): CardAction {
   }
   return { kind: 'ignore', because: 'special-not-now' };
 }
+
+/**
+ * The redirect picker belongs to one open attack. It closes when the card leaves the hand
+ * or when this player can no longer answer an attack (the attack resolved or moved on).
+ */
+export function keptRedirectId(
+  current: string | null,
+  handIds: ReadonlySet<string>,
+  allowedActions: readonly string[],
+): string | null {
+  if (current === null || !handIds.has(current)) return null;
+  return allowedActions.includes('respondAttack') ? current : null;
+}

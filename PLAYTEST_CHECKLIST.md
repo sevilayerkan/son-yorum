@@ -1,6 +1,6 @@
 # Son Yorum! playtest listesi
 
-Bu liste V1 oynanış denemesidir. Üretim yayını değildir. Katalog 166 tweet ve 472 yorumdur. Her maçın oynanabilir destesi 300 karttır: rastgele 240 yorum ve 60 özel kart. Tweet destesi 166 karttır.
+Bu liste V1 oynanış denemesidir. Üretim yayını değildir. Katalog 164 tweet ve 472 yorumdur. Her maçın oynanabilir destesi 300 karttır: rastgele 240 yorum ve 60 özel kart. Tweet destesi 164 karttır.
 
 ## Yerelde açma
 

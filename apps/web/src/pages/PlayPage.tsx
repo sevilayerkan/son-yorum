@@ -8,7 +8,7 @@ import type {
 import type { PublicGameMessage } from '@son-yorum/shared';
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { cardHelpText, unavailableReason } from '../game/cardHelp';
-import { interpretCardClick } from '../game/cardPlay';
+import { interpretCardClick, keptRedirectId } from '../game/cardPlay';
 import { freshHostEvents } from '../game/freshEvents';
 import { useGame } from '../game/GameContext';
 import { cardText } from '../game/content';
@@ -95,6 +95,8 @@ import { TargetPicker } from '../game/table/TargetPicker';
 import { clickIsOnBackdrop } from '../game/table/dialogBackdrop';
 import { HowToPlayContent } from './RulesPage';
 import { CARD_DETAILS } from '../site/cardDetails';
+import { RoomCode } from '../site/RoomCode';
+import { CloseIcon } from '../theme/CloseIcon';
 
 function elementBox(el: HTMLElement | null): FlightBox | null {
   if (el === null) return null;
@@ -175,6 +177,12 @@ function toSnap(table: PublicGameMessage): TableSnap {
 export function PlayPage() {
   const { room, table, hand, events, notice, connected, send, clearNotice } = useGame();
   const [now, setNow] = useState(() => Date.now());
+  // The server freezes every clock while the room is paused, so the countdown stops too.
+  const [frozenAt, setFrozenAt] = useState<number | null>(null);
+  const roomPaused = room?.paused === true;
+  if (roomPaused && frozenAt === null) setFrozenAt(now);
+  if (!roomPaused && frozenAt !== null) setFrozenAt(null);
+  const [pauseBusy, setPauseBusy] = useState(false);
   const [redirectId, setRedirectId] = useState<string | null>(null);
   const [reporting, setReporting] = useState(false);
   const [hint, setHint] = useState<string | null>(null);
@@ -768,7 +776,7 @@ export function PlayPage() {
       setChoiceCards([]);
       setChoiceTarget(null);
     }
-    setRedirectId((current) => (current !== null && ids.has(current) ? current : null));
+    setRedirectId((current) => keptRedirectId(current, ids, hand.allowedActions));
     if (!hand.allowedActions.includes('reportLast')) setReporting(false);
     if (roundChanged) setHint(null);
   }, [hand, room?.selfId, selectionKey, table]);
@@ -807,7 +815,7 @@ export function PlayPage() {
         </p>
         {room && table ? (
           <p className="text-sm text-muted">
-            {room.code} · Tur {table.round} · {phaseName(table.phase)}
+            <RoomCode code={room.code} /> · Tur {table.round} · {phaseName(table.phase)}
           </p>
         ) : null}
         {room ? (
@@ -847,7 +855,18 @@ export function PlayPage() {
   const geometry = handGeometry(Math.max(fanCards.length, 1), fanWidth);
   const isOwner = room.ownerId === me;
   const secondsLeft =
-    table.deadlineAt === null ? null : Math.max(0, Math.ceil((table.deadlineAt - now) / 1000));
+    table.deadlineAt === null
+      ? null
+      : Math.max(0, Math.ceil((table.deadlineAt - (frozenAt ?? now)) / 1000));
+  const canPause = isOwner && room.status === 'playing';
+  const setHostPause = (paused: boolean): void => {
+    if (pauseBusy) return;
+    setPauseBusy(true);
+    clearNotice();
+    void send('room:pause', { paused }).finally(() => {
+      setPauseBusy(false);
+    });
+  };
   const callSeconds = callCountdownLabel(
     table.awaiting.some((item) => item.playerId === me && item.kind === 'sonYorum'),
     secondsLeft,
@@ -1116,6 +1135,10 @@ export function PlayPage() {
             directionTick={directionTick}
             secondsLeft={secondsLeft}
             paused={room.paused}
+            hostPaused={room.hostPaused}
+            canPause={canPause}
+            pauseBusy={pauseBusy}
+            onPauseChange={setHostPause}
             connected={connected}
             motionOn={motionOn}
             soundOn={soundOn}
@@ -1148,9 +1171,35 @@ export function PlayPage() {
           <PlayerRail seats={seats} connected={connected} pulse={pulse} />
         </div>
         <div className="play-scroll table-band flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-3 py-2 sm:px-4">
+          {room.hostPaused ? (
+            <div
+              className="mx-auto flex w-fit max-w-full flex-wrap items-center justify-center gap-x-3 gap-y-1 rounded-2xl border-2 border-warning bg-elevated px-4 py-2 text-center text-sm text-ink"
+              role="status"
+            >
+              <span>
+                <span aria-hidden="true">⏸ </span>
+                <span className="font-semibold">Oyun durduruldu.</span>{' '}
+                {canPause
+                  ? 'Süreler donduruldu; devam edince kaldığı yerden sürer.'
+                  : 'Oda sahibi devam ettirince kaldığı yerden sürer.'}
+              </span>
+              {canPause ? (
+                <button
+                  className="btn-play min-h-9 px-3 text-sm"
+                  type="button"
+                  disabled={pauseBusy}
+                  onClick={() => {
+                    setHostPause(false);
+                  }}
+                >
+                  Devam et
+                </button>
+              ) : null}
+            </div>
+          ) : null}
           {!evaluating && guide ? (
             <p
-              className="phase-guide mx-auto line-clamp-2 w-fit max-w-full rounded-full bg-elevated px-3 py-1 text-center text-xs leading-snug text-ink sm:line-clamp-none sm:text-sm"
+              className="phase-guide mx-auto w-fit max-w-full rounded-full bg-elevated px-3 py-1 text-center text-sm leading-snug text-ink max-sm:sr-only"
               role="status"
             >
               {guide.body}
@@ -1861,7 +1910,18 @@ export function PlayPage() {
         ) : null}
         {redirectId ? (
           <div className="mt-2 text-sm">
-            <p className="mb-2">Saldırıyı yönlendir:</p>
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+              <p>Saldırıyı yönlendir:</p>
+              <button
+                className="btn-quiet min-h-9 px-3 text-sm"
+                type="button"
+                onClick={() => {
+                  setRedirectId(null);
+                }}
+              >
+                Vazgeç
+              </button>
+            </div>
             <TargetPicker
               players={table.players.map((player) => ({
                 id: player.id,
@@ -1945,8 +2005,13 @@ export function PlayPage() {
           className="sticky -top-4 z-10 -mx-4 -mt-4 mb-4 flex items-center justify-between gap-3 border-b border-border bg-table px-4 py-3 sm:-top-6 sm:-mx-6 sm:-mt-6 sm:px-6"
         >
           <span className="font-semibold text-muted">Kurallar</span>
-          <button className="btn-quiet" type="submit">
-            Kapat
+          <button
+            className="toolbar-control toolbar-control-icon btn-quiet"
+            type="submit"
+            aria-label="Kapat"
+            title="Kapat"
+          >
+            <CloseIcon />
           </button>
         </form>
         <div className="flex flex-col gap-12">

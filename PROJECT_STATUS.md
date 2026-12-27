@@ -1,5 +1,22 @@
 # Son Yorum! proje durum raporu
 
+## Playtest geri bildirimleri 2 (28 Aralık 2026)
+
+Dokuz geri bildirim `feat/playtest-feedback-2` dalında uygulandı. Yayıncı modu, oyunu durdurma ve ikon biçimi kullanıcıyla netleştirildi. Commit, push ve deploy yapılmadı.
+
+- **Katalog.** `tweet_074` (“Bence düğünlerde gelin ve damat yerine konuklar oylamayla seçilmeli.”) ve `tweet_137` (“Waow FIFA paylaşmış.”) çıkarıldı. Kimlikler `tweet_142` gibi emekliye ayrıldı. Katalog 164 tweet, 472 yorum; belgelerdeki sayılar güncellendi.
+- **Son açık kart açıklaması.** Atık destesinin üstündeki özel kart artık odaklanabilir bir düğme. Fareyle üzerine gelince, klavyeyle odaklanınca veya dokununca kartın adı, kategorisi ve tam açıklaması (`pileCardHelp`) ipucu olarak görünür.
+- **Emoji.** Tweet ve yorum metnindeki emoji kümeleri (ten rengi, ZWJ ve bayraklar dahil) `EmojiText` ile metinden 1,3 kat büyük çizilir. Ekran okuyucu metni aynen okur.
+- **Klavye delikanlısı.** Açılan yazı artık yorum kartı boyutunda okunur; kart adı altta küçük etiket olarak kalır (`CardFace` `written`).
+- **Saldırıyı yönlendir.** Hedef seçici, oyuncu artık saldırıya cevap veremediğinde (saldırı çözüldü veya başkasına geçti) kendiliğinden kapanır (`keptRedirectId`). Ayrıca `Vazgeç` düğmesi var.
+- **İkonlar.** Site başlığında Ayarlar dişli ikon. Masadaki araç çubuğunda Ayarlar, Kurallar ve Ayrıl her zaman ikon (dişli, kitap, çıkış); kurallar penceresinin üstündeki Kapat ✕ ikonu. Her ikonun ekran okuyucu etiketi ve ipucu kendi adıdır. Genişliğe göre yazı/ikon seçen ölçüm (`toolbarUsesIcons`) artık gereksiz olduğu için kaldırıldı. Temalar yazılı liste yerine renk kutucukları; ad ipucunda ve etikette, seçili tema ✓ ve kalın kenarla, adı da başlığın yanında yazılı.
+- **Yayıncı modu.** Ayarlar'da yerel bir aç/kapa (`son-yorum:streamer`, varsayılan kapalı). Açıkken lobi, masa, bekleme ekranı ve sonuç ekranındaki oda kodu `••••••` olarak görünür; lobide `Kodu göster` ile anlık açılır. Davet linkini kopyalamak çalışır. Tarayıcının adres çubuğundaki `/room/KOD` yolu gizlenmez.
+- **Oyunu durdurma.** Yalnız güncel oda sahibi, oyun sürerken `room:pause` ile durdurur ve sürdürür (`GAME_DESIGN_V1.md` 22. karar). Durunca oyun komutları, otomatik zaman aşımları, bağlantı düşmesi ve oy tamamlanması `GAME_PAUSED` ile reddedilir; bütün süreler donar ve devam edince donuk süre her saate eklenir. Ayrılma, onay ve sahiplik devri çalışır. Durum anlık görüntüde `hostPausedAt` olarak saklanır, rövanşta temizlenir; sunucu yeniden başlarsa duraklama başlangıcı korunur. Herkese `Oyun durduruldu.` bandı görünür, oda sahibine `Devam et` düğmesi ve araç çubuğunda durdur/sürdür ikonu çıkar. Masadaki geri sayım oda duraklıyken (bağlantı kaynaklı duraklama dahil) donar.
+- **Ayrılınca destek kutusu.** “Oyunu beğendin mi? ☕ Bir kahve ısmarla” kutusu ortak `SupportBox` bileşenine taşındı. Sonuç ekranına ek olarak odadan ayrılınca, çıkarılınca veya oda süresi dolunca çıkan “Odadan ayrıldın.” ekranında da görünür. Katılımı reddedilen veya başka sekmede açılan oturumda görünmez. Bağlantı yine yalnız tıklanınca yeni sekmede açılır.
+- **Sıra ipucu mobilde gizli.** “Sıra sende ise bir kart oyna…” ipucu 640 px altında görünmez (`max-sm:sr-only`); ekran okuyucu duyurusu (`role="status"`) sürer. Masaüstünde değişmedi.
+
+Doğrulama: `pnpm format:check`, `pnpm lint`, `pnpm typecheck`, `pnpm build` geçti. Motor (110), içerik (7), paylaşılan (13), bot (11) ve web (212) testleri geçti. Sunucuda veritabanı gerektirmeyen testler (`src/**` ve `contentSecurity`, 49 test, yeni `hostPause.test.ts` dahil) geçti. PostgreSQL bu makinede çalışmadığı için sunucunun veritabanlı testleri, yeni `test/hostPause.test.ts` dahil, çalıştırılmadı. Atık kartı ipucu, Klavye delikanlısı ve emoji `/dev/game-feel` üzerinde geçici veriyle, ayarlar paneli ana sayfada tarayıcıda denendi; canlı masada durdurma, yayıncı modu ve 360 px / 16 oyunculu masa denenmedi.
+
 ## Bitiş ekranında destek bağlantısı (24 Aralık 2026)
 
 Sonuç ekranında (`ResultsPage.tsx`) düğmelerin altında “Oyunu beğendin mi?” kutusu var. Kutu, oyunun devam etmesi için destek isteyip `☕ Bir kahve ısmarla` bağlantısıyla Buy Me a Coffee sayfasını (`SUPPORT_URL`) yeni sekmede açar. Ekran okuyucuya yeni sekmede açıldığı söylenir. Oyun akışı, rövanş ve sıralama değişmedi; dış siteye yalnız tıklanınca gidilir, sayfa yüklenirken bir istek gönderilmez. `results.test.ts` adresi, metni ve yeni sekme özelliklerini korur.

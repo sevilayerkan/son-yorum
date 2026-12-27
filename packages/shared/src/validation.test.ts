@@ -84,6 +84,19 @@ describe('payloads', () => {
     expect(MUTATION_EVENTS.some((event) => event.includes('syncVote'))).toBe(false);
   });
 
+  it('validates the host pause payload strictly', () => {
+    const pause = envelopeSchema('room:pause');
+    const envelope = { commandId: 'abcdefgh', expectedVersion: 2 };
+    expect(pause.safeParse({ ...envelope, payload: { paused: true } }).success).toBe(true);
+    expect(pause.safeParse({ ...envelope, payload: { paused: false } }).success).toBe(true);
+    expect(pause.safeParse({ ...envelope, payload: {} }).success).toBe(false);
+    expect(pause.safeParse({ ...envelope, payload: { paused: 'yes' } }).success).toBe(false);
+    expect(pause.safeParse({ ...envelope, payload: { paused: true, until: 5 } }).success).toBe(
+      false,
+    );
+    expect(MUTATION_EVENTS).toContain('room:pause');
+  });
+
   it('rejects unknown keys and malformed envelopes', () => {
     expect(joinRoomSchema.safeParse({ code: 'K7M2QX', nickname: 'Ali', admin: true }).success).toBe(
       false,

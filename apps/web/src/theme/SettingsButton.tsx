@@ -17,7 +17,9 @@ import {
 } from '../game/table/toolbarLayout';
 import { AnalyticsConsentControl } from '../analytics/AnalyticsConsent';
 import type { TooltipBox } from '../game/table/cardTooltip';
+import { GearIcon } from './GearIcon';
 import { SeasonalToggles } from './SeasonalToggles';
+import { StreamerToggle } from './StreamerToggle';
 import { ThemePicker } from './ThemePicker';
 
 function boxOf(rect: DOMRect): TooltipBox {
@@ -135,6 +137,7 @@ export function SettingsButton() {
             <div className="flex flex-col gap-2">
               <ThemePicker />
               <SeasonalToggles />
+              <StreamerToggle />
               <button
                 className="btn-quiet min-h-11 w-full justify-between"
                 type="button"
@@ -191,8 +194,10 @@ export function SettingsButton() {
     <>
       <button
         ref={buttonRef}
-        className="btn-quiet min-h-11 shrink-0 px-2.5 text-sm sm:px-3 sm:text-base"
+        className="toolbar-control toolbar-control-icon btn-quiet shrink-0"
         type="button"
+        aria-label={TOOLBAR_LABELS.settings}
+        title={TOOLBAR_LABELS.settings}
         aria-expanded={open}
         aria-controls={panelId}
         onClick={() => {
@@ -200,7 +205,7 @@ export function SettingsButton() {
           setOpen((current) => !current);
         }}
       >
-        Ayarlar
+        <GearIcon />
       </button>
       {popover}
     </>

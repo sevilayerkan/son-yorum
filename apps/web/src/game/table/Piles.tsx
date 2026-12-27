@@ -1,6 +1,8 @@
 import type { SpecialEffectId } from '@son-yorum/engine';
-import type { ReactNode, Ref } from 'react';
+import { useRef, useState, type ReactNode, type Ref } from 'react';
+import { pileCardHelp } from '../cardHelp';
 import { effectName } from '../labels';
+import { CardHelpTip } from './CardHelpTip';
 import { CARD_BLURB } from './cardVisual';
 import { CardBack } from './CardBack';
 import { CardFace } from './PlayingCard';
@@ -45,6 +47,58 @@ function Stack({
         </span>
       ) : null}
     </div>
+  );
+}
+
+const PILE_HELP_ID = 'pile-card-help';
+
+/** The open special on the discard pile. Hover, focus or a tap shows its full description. */
+function OpenSpecial({ effectId }: { effectId: SpecialEffectId }) {
+  const ref = useRef<HTMLButtonElement>(null);
+  const [anchor, setAnchor] = useState<HTMLElement | null>(null);
+  const show = (): void => {
+    setAnchor(ref.current);
+  };
+  const hide = (): void => {
+    setAnchor(null);
+  };
+  return (
+    <>
+      <button
+        ref={ref}
+        type="button"
+        className="pile-card absolute top-0 left-1 z-[5] block cursor-help overflow-hidden rounded-xl p-0 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+        aria-label={`Son açık kart: ${effectName(effectId)}. Açıklamayı göster.`}
+        aria-describedby={anchor === null ? undefined : PILE_HELP_ID}
+        aria-expanded={anchor !== null}
+        onPointerEnter={(event) => {
+          if (event.pointerType === 'mouse') show();
+        }}
+        onPointerLeave={(event) => {
+          if (event.pointerType === 'mouse') hide();
+        }}
+        onFocus={show}
+        onBlur={hide}
+        onClick={() => {
+          if (anchor === null) show();
+          else hide();
+        }}
+        onKeyDown={(event) => {
+          if (event.key === 'Escape') hide();
+        }}
+      >
+        <CardFace
+          kind="special"
+          effectId={effectId}
+          title={effectName(effectId)}
+          body={CARD_BLURB[effectId]}
+          compact
+        />
+      </button>
+      {anchor !== null ? (
+        <CardHelpTip text={pileCardHelp(effectId)} anchor={anchor} id={PILE_HELP_ID} />
+      ) : null}
+    </>
   );
 }
 
@@ -100,15 +154,7 @@ export function Piles({
       <div className="flex flex-col items-center gap-1">
         <Stack count={discardCount} pileRef={discardPileRef}>
           {lastEffect !== null && discardCount > 0 ? (
-            <div className="pile-card absolute top-0 left-1 z-[5] overflow-hidden">
-              <CardFace
-                kind="special"
-                effectId={lastEffect}
-                title={effectName(lastEffect)}
-                body={CARD_BLURB[lastEffect]}
-                compact
-              />
-            </div>
+            <OpenSpecial key={lastEffect} effectId={lastEffect} />
           ) : null}
         </Stack>
         <span className="text-xs text-muted">

@@ -337,6 +337,13 @@
   z-index: 1;
 }
 
+/* Emoji in tweets and comments read one step larger than the words around them. */
+.text-emoji {
+  font-size: 1.3em;
+  line-height: 1;
+  vertical-align: -0.08em;
+}
+
 .card-tooltip {
   position: fixed;
   z-index: 70;
