@@ -24,8 +24,15 @@ export interface RoomSnapshot {
   ownerId: string;
   /** Absent on older rows. Those rooms are multiplayer. */
   mode?: 'multiplayer' | 'single';
-  /** `evaluationMode` is absent on older rows, which means host selection. */
-  settings: { timers: TimerSettings; evaluationMode?: EvaluationMode };
+  /**
+   * `evaluationMode` is absent on older rows, which means host selection.
+   * `startingComments` is absent until the host changes it, which means the default.
+   */
+  settings: {
+    timers: TimerSettings;
+    evaluationMode?: EvaluationMode;
+    startingComments?: number;
+  };
   members: Member[];
   nextJoinOrder: number;
   game: GameState | null;

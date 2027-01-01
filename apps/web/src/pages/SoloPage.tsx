@@ -1,7 +1,8 @@
-import type { TimerSettings } from '@son-yorum/engine';
+import { INITIAL_COMMENTS, type TimerSettings } from '@son-yorum/engine';
 import type { BotDifficulty, BotSpeed } from '@son-yorum/shared';
 import { useState, type SubmitEvent } from 'react';
 import { useNavigate } from 'react-router';
+import { StartingCommentsField } from '../game/StartingCommentsField';
 import { TimerFields } from '../game/TimerFields';
 import { useGame } from '../game/GameContext';
 import { FormFrame } from '../site/FormFrame';
@@ -32,16 +33,19 @@ export function SoloPage() {
   const [difficulty, setDifficulty] = useState<BotDifficulty>('normal');
   const [speed, setSpeed] = useState<BotSpeed>('normal');
   const [timers, setTimers] = useState<TimerSettings>(UNLIMITED);
+  const [startingComments, setStartingComments] = useState(INITIAL_COMMENTS);
   const [pending, setPending] = useState(false);
 
   const submit = (event: SubmitEvent<HTMLFormElement>): void => {
     event.preventDefault();
     clearNotice();
     setPending(true);
-    void startSolo({ nickname, botCount, difficulty, speed, timers }).then((session) => {
-      setPending(false);
-      if (session) void navigate(`/room/${session.roomCode}`);
-    });
+    void startSolo({ nickname, botCount, difficulty, speed, timers, startingComments }).then(
+      (session) => {
+        setPending(false);
+        if (session) void navigate(`/room/${session.roomCode}`);
+      },
+    );
   };
 
   return (
@@ -91,6 +95,7 @@ export function SoloPage() {
           options={SPEEDS}
           onChange={setSpeed}
         />
+        <StartingCommentsField value={startingComments} onChange={setStartingComments} />
         <details className="rounded-xl border border-border px-3">
           <summary className="cursor-pointer py-3 text-sm font-semibold">Süreler</summary>
           <div className="pb-3">

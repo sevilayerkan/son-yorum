@@ -10,6 +10,7 @@ import { z } from 'zod';
 import {
   commandIdSchema,
   evaluationModeSchema,
+  startingCommentsSchema,
   graphemeLength,
   hasControlCharacter,
   idSchema,
@@ -63,7 +64,7 @@ export interface RoomView {
   status: RoomStatus;
   ownerId: string;
   mode: 'multiplayer' | 'single';
-  settings: { timers: TimerSettings; evaluationMode: EvaluationMode };
+  settings: { timers: TimerSettings; evaluationMode: EvaluationMode; startingComments: number };
   members: MemberView[];
   selfId: string;
   /** True while play cannot continue: the host stopped it or too few players are connected. */
@@ -112,6 +113,7 @@ export const createSoloSchema = z.strictObject({
   difficulty: botDifficultySchema,
   speed: botSpeedSchema,
   timers: timerSettingsSchema,
+  startingComments: startingCommentsSchema.optional(),
 });
 export const joinRoomSchema = z.strictObject({ code: roomCodeSchema, nickname: nicknameSchema });
 export const resumeRoomSchema = z.strictObject({ code: roomCodeSchema, token: tokenSchema });
@@ -130,10 +132,11 @@ export const mutationPayloadSchemas = {
   'room:approve': z.strictObject({ playerId: idSchema }),
   'room:reject': z.strictObject({ playerId: idSchema }),
   'room:leave': z.strictObject({}),
-  /** Omitting `evaluationMode` keeps the current mode. */
+  /** Omitting `evaluationMode` or `startingComments` keeps the current value. */
   'room:updateSettings': z.strictObject({
     timers: timerSettingsSchema,
     evaluationMode: evaluationModeSchema.optional(),
+    startingComments: startingCommentsSchema.optional(),
   }),
   'room:transferOwner': z.strictObject({ playerId: idSchema }),
   /** Host only, while a game is running. Freezes every clock and rejects game commands. */

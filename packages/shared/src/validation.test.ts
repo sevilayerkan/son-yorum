@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  createSoloSchema,
   envelopeSchema,
   joinRoomSchema,
   MUTATION_EVENTS,
@@ -60,6 +61,25 @@ describe('payloads', () => {
     expect(timerSettingsSchema.safeParse({ ...base, voteMs: 9_999 }).success).toBe(false);
     expect(timerSettingsSchema.safeParse({ ...base, voteMs: 3_600_001 }).success).toBe(false);
     expect(timerSettingsSchema.safeParse({ ...base, voteMs: 10_500.5 }).success).toBe(false);
+  });
+
+  it('accepts 3 to 8 starting comments in the lobby and in solo, and lets old clients omit them', () => {
+    const timers = { normalTurnMs: null, reactionMs: null, evaluationMs: null };
+    const solo = { nickname: 'Ada', botCount: 2, difficulty: 'normal', speed: 'fast', timers };
+    const lobby = mutationPayloadSchemas['room:updateSettings'];
+    expect(lobby.safeParse({ timers }).success).toBe(true);
+    expect(createSoloSchema.safeParse(solo).success).toBe(true);
+    for (const [startingComments, ok] of [
+      [2, false],
+      [3, true],
+      [8, true],
+      [9, false],
+      [4.5, false],
+      ['5', false],
+    ] as const) {
+      expect(lobby.safeParse({ timers, startingComments }).success).toBe(ok);
+      expect(createSoloSchema.safeParse({ ...solo, startingComments }).success).toBe(ok);
+    }
   });
 
   it('validates the evaluation mode and the vote payload strictly', () => {

@@ -1,3 +1,4 @@
+import { STARTING_COMMENTS_MAX, STARTING_COMMENTS_MIN } from '@son-yorum/engine';
 import { z } from 'zod';
 
 export const NICKNAME_MIN = 2;
@@ -76,6 +77,13 @@ export const timerSettingsSchema = z.strictObject({
 
 /** Who decides the winning comment. Host selection is the default. */
 export const evaluationModeSchema = z.enum(['host', 'vote']);
+
+/** Comments in each starting hand. The guaranteed special card is not counted. */
+export const startingCommentsSchema = z
+  .number()
+  .int()
+  .min(STARTING_COMMENTS_MIN)
+  .max(STARTING_COMMENTS_MAX);
 
 export const FEEDBACK_CATEGORIES = ['bug', 'card', 'feature', 'content', 'other'] as const;
 

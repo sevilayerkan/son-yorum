@@ -1,3 +1,4 @@
+import { SOURCE_URL } from '@son-yorum/shared';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, NavLink } from 'react-router';
 import { SettingsButton } from '../theme/SettingsButton';
@@ -7,6 +8,7 @@ const NAV = [
   { to: '/rules', label: 'Nasıl oynanır?' },
   { to: '/cards', label: 'Kartlar' },
   { to: '/faq', label: 'SSS' },
+  { to: '/contact', label: 'İletişim' },
 ] as const;
 
 const FOOTER = [
@@ -133,6 +135,10 @@ export function SiteLayout({ children }: { children: ReactNode }) {
               {item.label}
             </Link>
           ))}
+          <a href={SOURCE_URL} target="_blank" rel="noopener noreferrer" className="hover:text-ink">
+            GitHub
+            <span className="sr-only"> (yeni sekmede açılır)</span>
+          </a>
         </nav>
       </footer>
     </div>

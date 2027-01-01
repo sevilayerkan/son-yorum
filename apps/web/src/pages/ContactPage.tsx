@@ -2,6 +2,7 @@ import { DEVELOPER_EMAIL, DEVELOPER_SITE } from '@son-yorum/shared';
 import { useState, type SubmitEvent } from 'react';
 import { trackBrowserAction } from '../analytics/browser';
 import { SERVER_URL, feedbackEndpoint } from '../game/serverEndpoint';
+import { ContributeNote } from '../site/ContributeNote';
 import { PageTitle, SiteLayout } from '../site/SiteLayout';
 
 export const CONTACT_SUCCESS_MESSAGE =
@@ -59,7 +60,10 @@ export function ContactPage() {
           title="İletişim"
           lede="Bir hata mı buldun? Yeni bir kart veya özellik önerin mi var? Görüşlerini bizimle paylaşabilirsin."
         />
-        <p className="text-muted">
+        <div className="mb-6">
+          <ContributeNote contactLink={false} />
+        </div>
+        <p className="mb-4 text-muted">
           <a className="underline" href={`mailto:${DEVELOPER_EMAIL}`}>
             {DEVELOPER_EMAIL}
           </a>

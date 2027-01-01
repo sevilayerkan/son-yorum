@@ -1,5 +1,6 @@
 import type { EvaluationMode, TimerSettings } from '@son-yorum/engine';
 import { useState } from 'react';
+import { StartingCommentsField } from '../game/StartingCommentsField';
 import { timerLabel, TimerFields } from '../game/TimerFields';
 import { useGame } from '../game/GameContext';
 import { evaluationModeLabel } from '../game/voting';
@@ -10,10 +11,12 @@ export function LobbyPage() {
   const { room, notice, send, clearNotice } = useGame();
   const [timers, setTimers] = useState<TimerSettings | null>(null);
   const [mode, setMode] = useState<EvaluationMode | null>(null);
+  const [comments, setComments] = useState<number | null>(null);
   const [copied, setCopied] = useState(false);
   if (room === null) return null;
   const settings = timers ?? room.settings.timers;
   const evaluationMode = mode ?? room.settings.evaluationMode;
+  const startingComments = comments ?? room.settings.startingComments;
   const me = room.selfId;
   const isOwner = room.ownerId === me;
   const players = room.members.filter((member) => member.role === 'player');
@@ -28,6 +31,12 @@ export function LobbyPage() {
     setMode(next);
     clearNotice();
     void send('room:updateSettings', { timers: settings, evaluationMode: next });
+  };
+
+  const saveComments = (next: number): void => {
+    setComments(next);
+    clearNotice();
+    void send('room:updateSettings', { timers: settings, evaluationMode, startingComments: next });
   };
 
   const copyLink = (): void => {
@@ -141,6 +150,11 @@ export function LobbyPage() {
               </p>
             )}
             {isOwner ? (
+              <div className="mb-3">
+                <StartingCommentsField value={startingComments} onChange={saveComments} />
+              </div>
+            ) : null}
+            {isOwner ? (
               <details className="rounded-xl border border-border px-3">
                 <summary className="cursor-pointer py-3 text-sm font-semibold">Süreler</summary>
                 <div className="pb-3">
@@ -162,7 +176,8 @@ export function LobbyPage() {
               </ul>
             )}
             <p className="mt-3 text-sm text-muted">
-              Destede 17 çeşit özel kart vardır. Başlangıç eli 5 yorum ve 1 özel karttır.
+              Destede 17 çeşit özel kart vardır. Başlangıç eli {startingComments} yorum ve 1 özel
+              karttır.
             </p>
           </section>
         </div>

@@ -154,6 +154,7 @@ export class RoomManager {
       difficulty: logic.SoloBotInput['difficulty'];
       speed: logic.SoloBotInput['speed'];
       timers: RoomSnapshot['settings']['timers'];
+      startingComments?: number | undefined;
     },
   ): Promise<{ ack: Ack<SessionInfo>; session?: Session }> {
     const ownerId = generateId();
@@ -350,7 +351,13 @@ export class RoomManager {
         return logic.leave(room, actorId, context);
       case 'room:updateSettings': {
         const settings = rawPayload as MutationPayload<'room:updateSettings'>;
-        return logic.updateSettings(room, actorId, settings.timers, settings.evaluationMode);
+        return logic.updateSettings(
+          room,
+          actorId,
+          settings.timers,
+          settings.evaluationMode,
+          settings.startingComments,
+        );
       }
       case 'room:transferOwner':
         return logic.transferOwner(room, actorId, str('playerId'), now);

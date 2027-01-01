@@ -144,7 +144,14 @@ describe('content catalog', () => {
     for (const card of [...catalog.tweets, ...catalog.comments]) {
       expect(card.tags, card.id).toHaveLength(1);
       expect(SUPPORTED_TAGS, card.id).toContain(card.tags[0]);
-      expect(Object.keys(card).sort()).toEqual(['id', 'tags', 'text', 'type']);
+      const extra = Object.keys(card).filter(
+        (key) => !['id', 'tags', 'text', 'type'].includes(key),
+      );
+      const allowed = card.type === 'tweet' ? ['image', 'imageAlt'] : ['image'];
+      expect(
+        extra.every((key) => allowed.includes(key)),
+        card.id,
+      ).toBe(true);
     }
   });
 });

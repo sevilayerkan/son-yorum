@@ -150,11 +150,15 @@ export function createSoloRoom(input: {
   tokenHash: string;
   now: number;
   timers: TimerSettings;
+  startingComments?: number | undefined;
   bots: SoloBotInput[];
 }): RoomSnapshot {
   const room = createRoom(input);
   room.mode = 'single';
-  room.settings = { timers: { ...input.timers } };
+  room.settings = {
+    timers: { ...input.timers },
+    ...(input.startingComments === undefined ? {} : { startingComments: input.startingComments }),
+  };
   for (const bot of input.bots) {
     room.members.push({
       id: bot.id,
@@ -375,16 +379,19 @@ export function updateSettings(
   actorId: string,
   timers: TimerSettings,
   evaluationMode?: EvaluationMode,
+  startingComments?: number,
 ): LogicResult {
   if (!isOwner(room, actorId)) return fail('NOT_OWNER');
   if (roomStatus(room) === 'playing') return fail('NOT_IN_LOBBY');
   if (evaluationMode === 'vote' && isSingle(room)) return fail('SOLO_PRIVATE');
   const next = clone(room);
   const mode = evaluationMode ?? room.settings.evaluationMode;
-  next.settings =
-    mode === undefined
-      ? { timers: { ...timers } }
-      : { timers: { ...timers }, evaluationMode: mode };
+  const comments = startingComments ?? room.settings.startingComments;
+  next.settings = {
+    timers: { ...timers },
+    ...(mode === undefined ? {} : { evaluationMode: mode }),
+    ...(comments === undefined ? {} : { startingComments: comments }),
+  };
   return done(next);
 }
 
@@ -414,6 +421,9 @@ function newGame(
       matchMode: isSingle(room) ? 'single' : 'multiplayer',
       ...(isSingle(room) ? { humanId: room.ownerId } : {}),
       evaluationMode: mode,
+      ...(room.settings.startingComments === undefined
+        ? {}
+        : { startingComments: room.settings.startingComments }),
     },
     { now },
   );

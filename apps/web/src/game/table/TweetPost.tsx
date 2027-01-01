@@ -1,13 +1,17 @@
 import { BrandMark } from '../../site/BrandMark';
+import type { CardImage } from '../content';
 import { EmojiText } from './EmojiText';
 
 export function TweetPost({
   text,
   round,
+  image,
   entering = false,
 }: {
   text: string;
   round: number;
+  /** A photo post: the picture sits above its caption. */
+  image?: CardImage | undefined;
   entering?: boolean;
 }) {
   return (
@@ -19,6 +23,13 @@ export function TweetPost({
           <span className="block text-xs text-muted">Tur {round}</span>
         </span>
       </header>
+      {image ? (
+        <img
+          src={image.src}
+          alt={image.alt}
+          className="mb-2 max-h-72 w-full rounded-xl bg-table object-contain"
+        />
+      ) : null}
       <p className="text-base leading-relaxed text-ink">
         <EmojiText text={text} />
       </p>

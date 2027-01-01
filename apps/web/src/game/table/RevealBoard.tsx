@@ -1,5 +1,6 @@
 import type { RevealedCommentEntry } from '@son-yorum/engine';
 import type { ReactNode } from 'react';
+import { cardImage, type CardImage } from '../content';
 import { CardBack } from './CardBack';
 import { EVALUATION_CLASS } from './handLayout';
 import { CardFace } from './PlayingCard';
@@ -29,6 +30,7 @@ function FlipCard({
   body,
   expanded = false,
   written = false,
+  image,
 }: {
   animate: boolean;
   delayMs: number;
@@ -38,6 +40,7 @@ function FlipCard({
   body: string;
   expanded?: boolean;
   written?: boolean;
+  image?: CardImage | undefined;
 }) {
   const face = (
     <CardFace
@@ -47,6 +50,7 @@ function FlipCard({
       body={body}
       expanded={expanded}
       written={written}
+      image={image}
     />
   );
   if (!animate) return <div className={expanded ? 'min-h-44 w-full' : 'h-44 w-36'}>{face}</div>;
@@ -213,6 +217,7 @@ export function RevealBoard({
                   delayMs={delays.get(card.instanceId) ?? 0}
                   kind="comment"
                   title={textOf(card.contentId)}
+                  image={cardImage(card.contentId)}
                   body=""
                   expanded
                 />

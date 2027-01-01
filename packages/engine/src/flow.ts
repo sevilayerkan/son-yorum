@@ -317,7 +317,8 @@ function admitJoins(state: GameState, events: GameEvent[]): void {
     state.hands[join.id] = [];
     state.seatOrder.push(join.id);
     staying.push(join.id);
-    for (let i = 0; i < INITIAL_COMMENTS; i++)
+    const startingComments = state.settings.startingComments ?? INITIAL_COMMENTS;
+    for (let i = 0; i < startingComments; i++)
       giveDrawn(state, join.id, 'comment', 'replacement', events);
     giveDrawn(state, join.id, 'special', 'replacement', events);
     events.push({ type: 'playerJoined', playerId: join.id });

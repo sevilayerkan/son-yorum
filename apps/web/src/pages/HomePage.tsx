@@ -3,15 +3,15 @@ import { effectName } from '../game/labels';
 import { CardBack } from '../game/table/CardBack';
 import { CARD_BLURB } from '../game/table/cardVisual';
 import { CardFace } from '../game/table/PlayingCard';
+import { ContributeNote } from '../site/ContributeNote';
 import { SiteLayout } from '../site/SiteLayout';
 import { HeroOrnament } from '../theme/SeasonalLayer';
-
-const STEPS = ['Odaya katıl', 'Yorumunu gönder', 'Kartlarını bitir'] as const;
+import { ExampleRound, HowToSteps } from './RulesPage';
 
 export function HomePage() {
   return (
     <SiteLayout>
-      <main className="flex flex-col gap-8">
+      <main className="flex flex-col gap-10">
         <section className="mx-auto flex w-full min-w-0 max-w-xl flex-col items-center gap-4 text-center">
           <p className="text-[11px] font-extrabold tracking-[0.2em] text-accent">
             2–16 KİŞİLİK PARTİ OYUNU
@@ -58,16 +58,14 @@ export function HomePage() {
           </div>
           <p className="text-xs text-muted">Üyelik yok · Oda koduyla oyna</p>
         </section>
-        <section className="grid gap-3 sm:grid-cols-3">
-          {STEPS.map((step, index) => (
-            <article key={step} className="rounded-2xl border border-border bg-surface p-4">
-              <p className="text-[11px] font-extrabold tracking-[0.16em] text-accent">
-                0{index + 1}
-              </p>
-              <h2 className="mt-1 font-semibold">{step}</h2>
-            </article>
-          ))}
-        </section>
+        <HowToSteps />
+        <ExampleRound />
+        <p className="text-center">
+          <Link to="/rules" className="btn-ghost">
+            Bütün kuralları oku
+          </Link>
+        </p>
+        <ContributeNote />
       </main>
     </SiteLayout>
   );

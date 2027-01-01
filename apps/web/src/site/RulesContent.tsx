@@ -9,7 +9,7 @@ export const RULE_SECTIONS: RuleSection[] = [
     title: 'Hızlı başlangıç',
     points: [
       'Oyun 2 ile 16 kişi arasında oynanır. Hesap açman gerekmez; bir takma ad ve oda kodu yeter. Odaya katılmak isteyen herkesi oda sahibi onaylar.',
-      'Her oyuncuya 5 yorum kartı ve 1 özel kart dağıtılır. Ortaya bir tweet açılır. Oyuna kimin başlayacağı rastgele belirlenir.',
+      'Her oyuncuya 5 yorum kartı ve 1 özel kart dağıtılır. Oda sahibi yorum kartı sayısını oyun başlamadan 3 ile 8 arasında seçebilir; özel kart sayısı değişmez. Ortaya bir tweet açılır. Oyuna kimin başlayacağı rastgele belirlenir.',
       'Oyuncular sırayla oynar. Oda sahibi dahil kimse başkasının elini ve henüz açılmamış yorumunu göremez.',
     ],
   },

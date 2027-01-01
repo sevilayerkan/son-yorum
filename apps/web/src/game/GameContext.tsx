@@ -44,6 +44,7 @@ export interface GameApi {
     difficulty: BotDifficulty;
     speed: BotSpeed;
     timers: TimerSettings;
+    startingComments: number;
   }) => Promise<SessionInfo | null>;
   joinRoom: (code: string, nickname: string) => Promise<SessionInfo | null>;
   resume: (code: string, token: string) => Promise<boolean>;
@@ -158,6 +159,7 @@ async function startSolo(input: {
   difficulty: BotDifficulty;
   speed: BotSpeed;
   timers: TimerSettings;
+  startingComments: number;
 }): Promise<SessionInfo | null> {
   const ack = await ensureSocket().emitWithAck('room:createSolo', input);
   if (!ack.ok) {

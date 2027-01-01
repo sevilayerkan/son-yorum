@@ -100,7 +100,7 @@ describe('voting settings and start', () => {
       clients,
       await owner.must('room:updateSettings', { timers, evaluationMode: 'vote' }),
     );
-    expect(second.room?.settings).toEqual({ timers, evaluationMode: 'vote' });
+    expect(second.room?.settings).toEqual({ timers, evaluationMode: 'vote', startingComments: 5 });
     await sync(clients, await owner.must('room:updateSettings', { timers: NO_TIMERS }));
     expect(second.room?.settings.evaluationMode).toBe('vote');
     await sync(clients, await owner.must('game:start', {}));
@@ -580,7 +580,7 @@ describe('voting', () => {
     await Promise.all(
       joiners.map((joiner) => joiner.until(() => joiner.privateState?.hand.length === 6)),
     );
-    expect(owner.room?.settings).toEqual({ timers, evaluationMode: 'vote' });
+    expect(owner.room?.settings).toEqual({ timers, evaluationMode: 'vote', startingComments: 5 });
     expect(owner.publicState).toMatchObject({
       phase: 'TURN',
       round: 1,

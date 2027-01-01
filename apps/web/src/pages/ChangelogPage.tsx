@@ -16,7 +16,8 @@ export function ChangelogPage() {
               Kurallar, kartlar ve iletişim formu. Mesajlar e-postaya gitmez;{' '}
               {FEEDBACK_RETENTION_DAYS} gün sonra silinir.
             </li>
-            <li>Katalog 156 tweet ve 427 yorumdur. Her maç 240 yorum ile 60 özel kart kullanır.</li>
+            <li>Başlangıç elindeki yorum kartı sayısı lobide 3 ile 8 arasında seçilebilir.</li>
+            <li>Katalog 164 tweet ve 472 yorumdur. Her maç 240 yorum ile 60 özel kart kullanır.</li>
           </ul>
         </article>
       </main>

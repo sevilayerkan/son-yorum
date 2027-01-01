@@ -58,7 +58,7 @@ function Special({ effectId }: { effectId: SpecialEffectId }) {
 const STEPS: { title: string; text: string; picture: ReactNode }[] = [
   {
     title: 'Kartlarını al',
-    text: 'Her oyuncuya 5 yorum kartı ve 1 özel kart dağıtılır. Ortaya bir tweet açılır. Oyuna kimin başlayacağı rastgele belirlenir.',
+    text: 'Her oyuncuya 5 yorum kartı ve 1 özel kart dağıtılır; oda sahibi yorum kartı sayısını değiştirebilir. Ortaya bir tweet açılır. Oyuna kimin başlayacağı rastgele belirlenir.',
     picture: (
       <div className="flex items-end justify-center -space-x-8">
         {[-12, -6, 0, 6, 12].map((angle) => (
@@ -147,13 +147,87 @@ const SON_YORUM_POINTS = [
   'Başka bir oyuncunun kartı yüzünden tek kartın kalsa da söylemen gerekir. Son kartını oynadığında ihbar hakkı kapanır.',
 ];
 
+/** The four steps. Shown on the home page, the Rules page and the in-game rules dialog. */
+export function HowToSteps() {
+  return (
+    <section aria-labelledby="steps-title">
+      <h2 id="steps-title" className="mb-4 text-2xl font-bold">
+        Dört adımda oyunu öğren
+      </h2>
+      <ol className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        {STEPS.map((step, index) => (
+          <li
+            key={step.title}
+            className="flex flex-col rounded-2xl border border-border bg-surface p-4"
+          >
+            <div className="mb-4 grid h-28 place-items-center overflow-hidden" aria-hidden="true">
+              {step.picture}
+            </div>
+            <p className={EYEBROW}>ADIM {index + 1}</p>
+            <h3 className="mt-1 font-semibold">{step.title}</h3>
+            <p className="mt-1 text-sm text-muted">{step.text}</p>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
+/** One worked round with real catalog cards. Shown in the same places as the steps. */
+export function ExampleRound() {
+  const tweet = cardText(EXAMPLE_TWEET_ID);
+  return (
+    <section aria-labelledby="example-title">
+      <h2 id="example-title" className="text-2xl font-bold">
+        Örnek bir tur
+      </h2>
+      <p className="mt-1 mb-4 max-w-2xl text-muted">
+        Ayşe, Bora ve Cem aynı tweete birer yorum gönderdi. Herkes gönderdikten sonra yorumlar,
+        kimin yazdığıyla birlikte aynı anda açılır.
+      </p>
+      <div className="grid gap-4 rounded-2xl border border-border bg-table p-4 sm:p-5">
+        <TweetPost text={tweet} round={1} />
+        <ul className="grid gap-3 sm:grid-cols-3" aria-label="Açılan yorumlar">
+          {EXAMPLE_COMMENTS.map((entry) => (
+            <li key={entry.contentId} className="flex min-w-0 flex-col gap-2">
+              <p className="flex items-center justify-between gap-2 text-sm font-semibold">
+                <span>{entry.player}</span>
+                {entry.winner ? (
+                  <span className="rounded-full bg-accent px-2 py-0.5 text-xs text-table">
+                    Kazanan
+                  </span>
+                ) : null}
+              </p>
+              <div
+                className={`h-24 rounded-xl sm:h-32 ${entry.winner ? 'ring-2 ring-accent ring-offset-2 ring-offset-table' : ''}`}
+              >
+                <CardFace kind="comment" title={cardText(entry.contentId)} body="" />
+              </div>
+            </li>
+          ))}
+        </ul>
+        <ol className="list-decimal space-y-1 pl-5 text-sm leading-6">
+          <li>
+            Oda sahibi Ayşe, kazanan olarak Bora’nın yorumunu seçti. Oylama açık olsaydı en çok oyu
+            alan yorum kazanırdı.
+          </li>
+          <li>
+            Bora’nın yorum kartı atılır ve yerine yenisi gelmez; Bora’nın eli bir kart azalır.
+          </li>
+          <li>Ayşe ile Cem kazanamadıkları için birer kart çeker.</li>
+          <li>Ardından yeni bir tweet açılır ve ilk sıra Bora’nındır.</li>
+        </ol>
+      </div>
+    </section>
+  );
+}
+
 /**
  * The How to Play body. The Rules page shows it, and so does the in-game rules dialog
  * (`inGame`), where the title is a dialog heading and links open in a new tab so the
  * player never leaves the match.
  */
 export function HowToPlayContent({ inGame = false }: { inGame?: boolean }) {
-  const tweet = cardText(EXAMPLE_TWEET_ID);
   const Title = inGame ? 'h2' : 'h1';
   const newTab = inGame ? { target: '_blank', rel: 'noopener noreferrer' } : {};
   return (
@@ -211,69 +285,9 @@ export function HowToPlayContent({ inGame = false }: { inGame?: boolean }) {
         </div>
       </section>
 
-      <section aria-labelledby="steps-title">
-        <h2 id="steps-title" className="mb-4 text-2xl font-bold">
-          Dört adımda oyunu öğren
-        </h2>
-        <ol className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {STEPS.map((step, index) => (
-            <li
-              key={step.title}
-              className="flex flex-col rounded-2xl border border-border bg-surface p-4"
-            >
-              <div className="mb-4 grid h-28 place-items-center overflow-hidden" aria-hidden="true">
-                {step.picture}
-              </div>
-              <p className={EYEBROW}>ADIM {index + 1}</p>
-              <h3 className="mt-1 font-semibold">{step.title}</h3>
-              <p className="mt-1 text-sm text-muted">{step.text}</p>
-            </li>
-          ))}
-        </ol>
-      </section>
+      <HowToSteps />
 
-      <section aria-labelledby="example-title">
-        <h2 id="example-title" className="text-2xl font-bold">
-          Örnek bir tur
-        </h2>
-        <p className="mt-1 mb-4 max-w-2xl text-muted">
-          Ayşe, Bora ve Cem aynı tweete birer yorum gönderdi. Herkes gönderdikten sonra yorumlar,
-          kimin yazdığıyla birlikte aynı anda açılır.
-        </p>
-        <div className="grid gap-4 rounded-2xl border border-border bg-table p-4 sm:p-5">
-          <TweetPost text={tweet} round={1} />
-          <ul className="grid gap-3 sm:grid-cols-3" aria-label="Açılan yorumlar">
-            {EXAMPLE_COMMENTS.map((entry) => (
-              <li key={entry.contentId} className="flex min-w-0 flex-col gap-2">
-                <p className="flex items-center justify-between gap-2 text-sm font-semibold">
-                  <span>{entry.player}</span>
-                  {entry.winner ? (
-                    <span className="rounded-full bg-accent px-2 py-0.5 text-xs text-table">
-                      Kazanan
-                    </span>
-                  ) : null}
-                </p>
-                <div
-                  className={`h-24 rounded-xl sm:h-32 ${entry.winner ? 'ring-2 ring-accent ring-offset-2 ring-offset-table' : ''}`}
-                >
-                  <CardFace kind="comment" title={cardText(entry.contentId)} body="" />
-                </div>
-              </li>
-            ))}
-          </ul>
-          <ol className="list-decimal space-y-1 pl-5 text-sm leading-6">
-            <li>
-              Oda sahibi Ayşe, kazanan olarak Bora’nın yorumunu seçti. Oylama açık olsaydı en çok
-              oyu alan yorum kazanırdı.
-            </li>
-            <li>
-              Bora’nın yorum kartı atılır ve yerine yenisi gelmez; Bora’nın eli bir kart azalır.
-            </li>
-            <li>Ayşe ile Cem kazanamadıkları için birer kart çeker.</li>
-            <li>Ardından yeni bir tweet açılır ve ilk sıra Bora’nındır.</li>
-          </ol>
-        </div>
-      </section>
+      <ExampleRound />
 
       <section aria-labelledby="judging-title">
         <h2 id="judging-title" className="mb-4 text-2xl font-bold">

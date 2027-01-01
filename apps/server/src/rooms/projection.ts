@@ -1,4 +1,4 @@
-import { awaitedActions, toPublicView, type GameState } from '@son-yorum/engine';
+import { INITIAL_COMMENTS, awaitedActions, toPublicView, type GameState } from '@son-yorum/engine';
 import type { PublicGameMessage, RoomView } from '@son-yorum/shared';
 import { roomStatus, type RoomSnapshot } from './types.js';
 
@@ -34,6 +34,7 @@ export function roomView(
     settings: {
       timers: { ...room.settings.timers },
       evaluationMode: room.settings.evaluationMode === 'vote' ? 'vote' : 'host',
+      startingComments: room.settings.startingComments ?? INITIAL_COMMENTS,
     },
     members: [...room.members]
       .sort((a, b) => a.joinOrder - b.joinOrder)

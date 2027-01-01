@@ -11,7 +11,7 @@ import { cardHelpText, unavailableReason } from '../game/cardHelp';
 import { interpretCardClick, keptRedirectId } from '../game/cardPlay';
 import { freshHostEvents } from '../game/freshEvents';
 import { useGame } from '../game/GameContext';
-import { cardText } from '../game/content';
+import { cardImage, cardText } from '../game/content';
 import { describeEvent, effectName, phaseName } from '../game/labels';
 import { selectionDraftFromServer } from '../game/selectionDraft';
 import { ActivityLog } from '../game/table/ActivityLog';
@@ -1247,6 +1247,7 @@ export function PlayPage() {
             ) : null}
             <TweetPost
               text={table.tweetContentId ? cardText(table.tweetContentId) : 'Tweet yok'}
+              image={table.tweetContentId ? cardImage(table.tweetContentId) : undefined}
               round={table.round}
               entering={motionOn && tweetMotion}
             />
@@ -1766,6 +1767,7 @@ export function PlayPage() {
                     fan={fanDegrees(index, fanCards.length, geometry.edgeAngle)}
                     arriving={arrivingIds.includes(card.instanceId)}
                     help={help}
+                    image={cardImage(card.contentId)}
                     onInspect={(anchor) => {
                       inspectCard(card.instanceId, anchor);
                     }}

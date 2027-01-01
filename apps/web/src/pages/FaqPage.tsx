@@ -30,6 +30,14 @@ const QUESTIONS: { q: string; a: string }[] = [
     a: 'Varsayılan süreler sınırsızdır; yalnızca normal sıra ayarlanmasa da en fazla 2 dakika sürer, sonra otomatik kart çekilir. Oda sahibi lobide normal sıra, saldırı yanıtı, değerlendirme ve oylama süresi koyabilir.',
   },
   {
+    q: 'Kaç kartla başlıyoruz?',
+    a: 'Varsayılan başlangıç eli 5 yorum ve 1 özel karttır. Oda sahibi lobide, tek oyunculuda ise sen, yorum kartı sayısını 3 ile 8 arasında seçebilirsin. Oyuna sonradan katılan da aynı sayıda kart alır.',
+  },
+  {
+    q: 'Kaynak kodu açık mı?',
+    a: 'Evet, kod GitHub’da herkese açık. Şimdilik pull request kabul edemiyorum; hata ve önerilerini GitHub Issues bölümüne ya da iletişim formuna yazabilirsin, hepsini inceleyeceğim.',
+  },
+  {
     q: 'Başkası elimi görür mü?',
     a: 'Hayır. Diğer oyuncular ve oda sahibi yalnız kart sayını görür. Kilitlenmemiş yorumun gizli kalır.',
   },
@@ -43,7 +51,7 @@ const QUESTIONS: { q: string; a: string }[] = [
   },
   {
     q: 'Tweet ve yorumlar kesin mi?',
-    a: 'Katalogda 156 tweet ve 427 yorum vardır. Her maç bunlardan 240 yorum ile 60 özel kart kullanır. Beğenmediğin metni iletişim formundan yazabilirsin; kendiliğinden değişmez.',
+    a: 'Katalogda 164 tweet ve 472 yorum vardır. Her maç bunlardan 240 yorum ile 60 özel kart kullanır. Beğenmediğin metni iletişim formundan yazabilirsin; kendiliğinden değişmez.',
   },
 ];
 
