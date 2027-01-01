@@ -65,6 +65,7 @@ describe('starting comments setting', () => {
         timers: TIMERS,
         startingComments,
         deckLanguage: undefined,
+        capsOnly: undefined,
         bots: [BOT],
       });
       const playing = must(startGame(room, 'p1', 7, loadCatalog(), 0));

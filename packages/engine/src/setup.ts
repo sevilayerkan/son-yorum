@@ -3,6 +3,7 @@ import type { GameEvent } from './events.js';
 import { templatesFromCards } from './deck.js';
 import { beginTweet, syncWait } from './flow.js';
 import {
+  CAPS_ONLY_MIN,
   INITIAL_COMMENTS,
   INITIAL_SPECIALS,
   STARTING_COMMENTS_MAX,
@@ -27,6 +28,7 @@ import {
 } from './types.js';
 
 export {
+  CAPS_ONLY_MIN,
   INITIAL_COMMENTS,
   INITIAL_SPECIALS,
   MATCH_DECK_COMMENTS,
@@ -54,6 +56,8 @@ export interface CreateGameInput {
   evaluationMode?: EvaluationMode;
   /** Comments dealt to each player, and to late joiners. Defaults to five. */
   startingComments?: number;
+  /** Uses only picture comments and repeats them to fill the match deck. */
+  capsOnly?: boolean;
 }
 
 /** Fewest players a voting match may start with. */
@@ -160,6 +164,45 @@ function sampleMatchComments(
   return selected;
 }
 
+/** Comments that can fill a caps-only match. */
+export function capsComments(catalog: ContentCatalog): CommentDefinition[] {
+  return catalog.comments.filter((comment) => comment.image !== undefined);
+}
+
+/** Spreads the match's comment cards over the pictures as evenly as possible. */
+function repeatCaps(
+  holder: { rngState: number },
+  caps: readonly CommentDefinition[],
+): CommentDefinition[] {
+  const picked = [...caps];
+  shuffleInPlace(holder, picked);
+  const used = picked.slice(0, MATCH_DECK_COMMENTS);
+  const copies = Math.floor(MATCH_DECK_COMMENTS / used.length);
+  const extra = MATCH_DECK_COMMENTS % used.length;
+  return used.map((comment, index) => ({
+    ...comment,
+    copyCount: copies + (index < extra ? 1 : 0),
+  }));
+}
+
+/** Takes the top comments, skipping a text or picture the hand already has while others remain. */
+function dealComments(
+  cards: Record<string, CardInstance>,
+  pile: string[],
+  count: number,
+): string[] {
+  const dealt: string[] = [];
+  const seen = new Set<string | undefined>();
+  while (dealt.length < count && pile.length > 0) {
+    const fresh = pile.findIndex((id) => !seen.has(cards[id]?.contentId));
+    const [id] = pile.splice(Math.max(fresh, 0), 1);
+    if (id === undefined) break;
+    seen.add(cards[id]?.contentId);
+    dealt.push(id);
+  }
+  return dealt;
+}
+
 export function createGame(input: CreateGameInput, context: CommandContext): CreateGameResult {
   const { players, ownerId, catalog } = input;
   if (players.length < MIN_PLAYERS || players.length > MAX_PLAYERS) {
@@ -208,8 +251,14 @@ export function createGame(input: CreateGameInput, context: CommandContext): Cre
   if (catalogError !== null)
     return { ok: false, error: engineError('INVALID_CONTENT', catalogError) };
 
+  const caps = input.capsOnly === true ? capsComments(catalog) : null;
+  if (caps !== null && caps.length < CAPS_ONLY_MIN) {
+    return { ok: false, error: engineError('INSUFFICIENT_CONTENT', 'Not enough pictures') };
+  }
+
   const rng = { rngState: normalizeSeed(input.seed) };
-  const comments = sampleMatchComments(rng, catalog.comments);
+  const comments =
+    caps === null ? sampleMatchComments(rng, catalog.comments) : repeatCaps(rng, caps);
   const { cards, commentIds, specialIds, tweets, tweetIds } = buildInstances({
     ...catalog,
     comments,
@@ -300,7 +349,7 @@ export function createGame(input: CreateGameInput, context: CommandContext): Cre
   shuffleInPlace(state, specialIds);
   for (const playerId of playerIds) {
     const hand = hands[playerId] ?? [];
-    hand.push(...commentIds.splice(0, startingComments));
+    hand.push(...dealComments(cards, commentIds, startingComments));
     hand.push(...specialIds.splice(0, INITIAL_SPECIALS));
   }
   state.drawPile = [...commentIds, ...specialIds];

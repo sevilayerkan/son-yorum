@@ -71,6 +71,8 @@ export interface RoomView {
     evaluationMode: EvaluationMode;
     startingComments: number;
     deckLanguage: DeckLanguage;
+    /** Every comment card is a picture, and pictures repeat to fill the deck. */
+    capsOnly: boolean;
   };
   members: MemberView[];
   selfId: string;
@@ -125,6 +127,7 @@ export const createSoloSchema = z.strictObject({
   timers: timerSettingsSchema,
   startingComments: startingCommentsSchema.optional(),
   deckLanguage: deckLanguageSchema.optional(),
+  capsOnly: z.boolean().optional(),
 });
 export const joinRoomSchema = z.strictObject({ code: roomCodeSchema, nickname: nicknameSchema });
 export const resumeRoomSchema = z.strictObject({ code: roomCodeSchema, token: tokenSchema });
@@ -149,6 +152,7 @@ export const mutationPayloadSchemas = {
     evaluationMode: evaluationModeSchema.optional(),
     startingComments: startingCommentsSchema.optional(),
     deckLanguage: deckLanguageSchema.optional(),
+    capsOnly: z.boolean().optional(),
   }),
   'room:transferOwner': z.strictObject({ playerId: idSchema }),
   /** Host only, while a game is running. Freezes every clock and rejects game commands. */

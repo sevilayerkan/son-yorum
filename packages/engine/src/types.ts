@@ -27,7 +27,9 @@ export interface TweetDefinition {
   tags: string[];
   /** Picture file in the web app's `media` folder. The tweet then shows as a photo post. */
   image?: string;
-  /** What the picture shows, for screen readers. Needed with `image`. */
+  /** Short clip in the `media` folder. The tweet then shows as a video post, `image` is its cover. */
+  video?: string;
+  /** What the picture or clip shows, for screen readers. Needed with `image` or `video`. */
   imageAlt?: string;
 }
 

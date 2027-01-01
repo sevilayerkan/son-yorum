@@ -66,3 +66,7 @@ V1 tek sunucu sürecidir. Üretim düzeni `docs/DEPLOYMENT_GUIDE.md` içindedir:
 Yönetici panosu `/admin` adresindedir ve oyuncu menüsünde yoktur. `ADMIN_TOKEN` en az 32 karakter olmalıdır. Boşsa veya yoksa `/admin` 404 döner. Belirteç tarayıcı paketine, adrese ve analitiğe konmaz. Oturum `sy_admin` çerezidir: HttpOnly, `SameSite=Strict`, `Path=/admin`, iki saat. `Secure` yalnız `NODE_ENV=production` iken yazılır. Giriş dakikada beş denemeyle sınırlıdır. Oda sahibi olmak veya oyuncu oturumu yönetici oturumu açmaz. Geliştirmede Vite `/admin/api` yolunu sunucuya vekil eder.
 
 İletişim adresi notdepressedeveloper@gmail.com, geliştirici sitesi https://notdepressedeveloper.github.io/tr/ . Form mesajı veritabanına yazar, e-posta göndermez ve 365 gün sonra silinir. Gizlilik ve kullanım metni hâlâ taslaktır. Kart metinleri kullanıcı incelemesi bekler.
+
+## Lisans
+
+Kod, GNU Affero General Public License v3.0 ile lisanslanmıştır (`AGPL-3.0-only`, bkz. `LICENSE`). Kart metinleri, capsler, fotoğraflar ve videolar bu lisansın dışındadır ve bütün hakları saklıdır (bkz. `LICENSE-CONTENT.md`). Değiştirilmiş bir sürümü ağ üzerinden sunan kişi, o sürümün kaynak kodunu kullanıcılarına açmak zorundadır.

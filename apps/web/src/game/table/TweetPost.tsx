@@ -1,18 +1,24 @@
 import { BrandMark } from '../../site/BrandMark';
-import type { CardImage } from '../content';
+import type { CardImage, CardVideo } from '../content';
 import { EmojiText } from './EmojiText';
+import { PostVideo } from './PostVideo';
 import { t } from '../../i18n';
 
 export function TweetPost({
   text,
   round,
   image,
+  video,
+  autoPlay = false,
   entering = false,
 }: {
   text: string;
   round: number;
   /** A photo post: the picture sits above its caption. */
   image?: CardImage | undefined;
+  /** A video post: the clip replaces the picture. */
+  video?: CardVideo | undefined;
+  autoPlay?: boolean;
   entering?: boolean;
 }) {
   return (
@@ -26,7 +32,9 @@ export function TweetPost({
           </span>
         </span>
       </header>
-      {image ? (
+      {video ? (
+        <PostVideo key={video.src} video={video} autoPlay={autoPlay} />
+      ) : image ? (
         <img
           src={image.src}
           alt={image.alt}

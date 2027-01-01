@@ -351,8 +351,8 @@ export const EN: Readonly<Record<string, string>> = {
     'The interface is available in Turkish and English; the deck language is chosen in the lobby.',
   'Başlangıç elindeki yorum kartı sayısı lobide 3 ile 8 arasında seçilebilir.':
     'The number of comment cards in the starting hand can be set from 3 to 8 in the lobby.',
-  'Türkçe deste 164 tweet ve 472 yorum, İngilizce deste 100 tweet ve 288 yorumdur. Her maç 240 yorum ile 60 özel kart kullanır.':
-    'The Turkish deck has 164 tweets and 472 comments; the English deck has 100 tweets and 288 comments. Each match uses 240 comments and 60 special cards.',
+  'Türkçe deste 164 tweet ve 86’sı caps 558 yorum, İngilizce deste 100 tweet ve 288 yorumdur. Her maç 240 yorum ile 60 özel kart kullanır.':
+    'The Turkish deck has 164 tweets and 558 comments, 86 of them pictures; the English deck has 100 tweets and 288 comments. Each match uses 240 comments and 60 special cards.',
   'Mesajınız başarıyla alındı. Geri bildiriminiz için teşekkür ederiz!':
     'Your message was received. Thank you for your feedback!',
   Hata: 'Bug',
@@ -404,8 +404,8 @@ export const EN: Readonly<Record<string, string>> = {
   'Evet. Arayüz dilini sayfanın üstündeki düğmeden ya da Ayarlar’dan seçersin; bu yalnız senin ekranını değiştirir. Tweet ve yorumların dilini oda sahibi lobide seçer ve o dil odadaki herkes için geçerlidir.':
     'Yes. Choose the interface language with the button at the top of the page or in Settings; it only changes your own screen. The host chooses the language of the tweets and comments in the lobby, and it applies to everyone in the room.',
   'Kaynak kodu açık mı?': 'Is the source code open?',
-  'Evet, kod GitHub’da herkese açık. Şimdilik pull request kabul edemiyorum; hata ve önerilerini GitHub Issues bölümüne ya da iletişim formuna yazabilirsin, hepsini inceleyeceğim.':
-    'Yes, the code is public on GitHub. I can’t accept pull requests for now, but you can share bugs and ideas in GitHub Issues or through the contact form. I’ll read them all.',
+  'Evet, kod GitHub’da herkese açık ve AGPL-3.0 lisanslı. Kart metinleri ve görseller bu lisansa dahil değil. Şimdilik pull request kabul edemiyorum; hata ve önerilerini GitHub Issues bölümüne ya da iletişim formuna yazabilirsin, hepsini inceleyeceğim.':
+    'Yes, the code is public on GitHub under the AGPL-3.0 license. Card texts and pictures are not covered by it. I can’t accept pull requests for now, but you can share bugs and ideas in GitHub Issues or through the contact form. I’ll read them all.',
   'Başkası elimi görür mü?': 'Can anyone see my hand?',
   'Hayır. Diğer oyuncular ve oda sahibi yalnız kart sayını görür. Kilitlenmemiş yorumun gizli kalır.':
     'No. Other players and the host only see how many cards you have. A comment you haven’t locked in stays hidden.',
@@ -416,8 +416,8 @@ export const EN: Readonly<Record<string, string>> = {
   'Hayır. İletişim formundaki içerik önerisi kendiliğinden desteye eklenmez.':
     'No. Suggestions sent through the contact form aren’t added automatically.',
   'Tweet ve yorumlar kesin mi?': 'Are the tweets and comments final?',
-  'Türkçe destede 164 tweet ve 472 yorum, İngilizce destede 100 tweet ve 288 yorum vardır. Her maç bunlardan 240 yorum ile 60 özel kart kullanır. Beğenmediğin metni iletişim formundan yazabilirsin; kendiliğinden değişmez.':
-    'The Turkish deck has 164 tweets and 472 comments; the English deck has 100 tweets and 288 comments. Each match uses 240 of the comments and 60 special cards. If you don’t like a text, tell us through the contact form; it isn’t changed automatically.',
+  'Türkçe destede 164 tweet ve 86’sı caps 558 yorum, İngilizce destede 100 tweet ve 288 yorum vardır. Her maç bunlardan 240 yorum ile 60 özel kart kullanır. Beğenmediğin metni iletişim formundan yazabilirsin; kendiliğinden değişmez.':
+    'The Turkish deck has 164 tweets and 558 comments, 86 of them pictures; the English deck has 100 tweets and 288 comments. Each match uses 240 of the comments and 60 special cards. If you don’t like a text, tell us through the contact form; it isn’t changed automatically.',
   'Merak edilenler': 'Questions and answers',
   'Oyun, odalar ve kartlarla ilgili sıkça sorulan sorular.':
     'Common questions about the game, rooms and cards.',
@@ -821,4 +821,14 @@ export const EN: Readonly<Record<string, string>> = {
   'Retro internet': 'Retro internet',
   'Geç saat': 'After hours',
   'Arayüz dili': 'Interface language',
+  'Yalnız caps ile oyna': 'Play with pictures only',
+  'Bütün yorum kartları görsel olur. Aynı caps birden fazla gelebilir.':
+    'Every comment card is a picture. The same picture can come up more than once.',
+  'Yalnız caps': 'Pictures only',
+  'Bu destede yeterli kart yok. Kart ayarlarını değiştir.':
+    'This deck doesn’t have enough cards. Change the card settings.',
+  'Videoyu durdur': 'Pause video',
+  'Videoyu oynat': 'Play video',
+  'Sesi aç': 'Turn sound on',
+  'Sesi kapat': 'Turn sound off',
 };

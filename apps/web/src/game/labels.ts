@@ -61,6 +61,7 @@ const ERRORS: Partial<Record<ErrorCode, string>> = {
   NO_CARDS_AVAILABLE: 'Çekilecek kart kalmadı.',
   CARD_NOT_IN_HAND: 'Bu kart elinde değil.',
   ACTIVE_LIMIT_REACHED: 'Bu tur aktif kart hakkın bitti.',
+  INSUFFICIENT_CONTENT: 'Bu destede yeterli kart yok. Kart ayarlarını değiştir.',
   NOTHING_TO_COPY: 'Kopyalanacak bir etki yok.',
   INVALID_TEXT: 'Yorum 1 ile 280 karakter arasında olmalı.',
   NOT_REPORTABLE: 'Bu ihbar geçersiz. Ceza uygulanmadı.',

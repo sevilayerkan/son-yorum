@@ -40,7 +40,7 @@ const QUESTIONS: { q: string; a: string }[] = [
   },
   {
     q: 'Kaynak kodu açık mı?',
-    a: 'Evet, kod GitHub’da herkese açık. Şimdilik pull request kabul edemiyorum; hata ve önerilerini GitHub Issues bölümüne ya da iletişim formuna yazabilirsin, hepsini inceleyeceğim.',
+    a: 'Evet, kod GitHub’da herkese açık ve AGPL-3.0 lisanslı. Kart metinleri ve görseller bu lisansa dahil değil. Şimdilik pull request kabul edemiyorum; hata ve önerilerini GitHub Issues bölümüne ya da iletişim formuna yazabilirsin, hepsini inceleyeceğim.',
   },
   {
     q: 'Başkası elimi görür mü?',
@@ -56,7 +56,7 @@ const QUESTIONS: { q: string; a: string }[] = [
   },
   {
     q: 'Tweet ve yorumlar kesin mi?',
-    a: 'Türkçe destede 164 tweet ve 472 yorum, İngilizce destede 100 tweet ve 288 yorum vardır. Her maç bunlardan 240 yorum ile 60 özel kart kullanır. Beğenmediğin metni iletişim formundan yazabilirsin; kendiliğinden değişmez.',
+    a: 'Türkçe destede 164 tweet ve 86’sı caps 558 yorum, İngilizce destede 100 tweet ve 288 yorum vardır. Her maç bunlardan 240 yorum ile 60 özel kart kullanır. Beğenmediğin metni iletişim formundan yazabilirsin; kendiliğinden değişmez.',
   },
 ];
 

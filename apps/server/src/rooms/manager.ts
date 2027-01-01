@@ -160,6 +160,7 @@ export class RoomManager {
       timers: RoomSnapshot['settings']['timers'];
       startingComments?: number | undefined;
       deckLanguage?: DeckLanguage | undefined;
+      capsOnly?: boolean | undefined;
     },
   ): Promise<{ ack: Ack<SessionInfo>; session?: Session }> {
     const ownerId = generateId();
@@ -188,6 +189,7 @@ export class RoomManager {
         timers: input.timers,
         startingComments: input.startingComments,
         deckLanguage: input.deckLanguage,
+        capsOnly: input.capsOnly,
         bots,
       });
       if (!(await this.deps.store.insert(lobby))) continue;

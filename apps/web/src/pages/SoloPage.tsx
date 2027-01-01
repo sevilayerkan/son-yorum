@@ -2,6 +2,8 @@ import { INITIAL_COMMENTS, type TimerSettings } from '@son-yorum/engine';
 import type { BotDifficulty, BotSpeed, DeckLanguage } from '@son-yorum/shared';
 import { useState, type SubmitEvent } from 'react';
 import { useNavigate } from 'react-router';
+import { CapsOnlyField } from '../game/CapsOnlyField';
+import { capsReady } from '../game/content';
 import { DeckLanguageField } from '../game/DeckLanguageField';
 import { StartingCommentsField } from '../game/StartingCommentsField';
 import { TimerFields } from '../game/TimerFields';
@@ -37,6 +39,8 @@ export function SoloPage() {
   const [timers, setTimers] = useState<TimerSettings>(UNLIMITED);
   const [startingComments, setStartingComments] = useState(INITIAL_COMMENTS);
   const [deckLanguage, setDeckLanguage] = useState<DeckLanguage>(getLanguage);
+  const [capsChoice, setCapsChoice] = useState(false);
+  const capsOnly = capsChoice && capsReady[deckLanguage];
   const [pending, setPending] = useState(false);
 
   const submit = (event: SubmitEvent<HTMLFormElement>): void => {
@@ -51,6 +55,7 @@ export function SoloPage() {
       timers,
       startingComments,
       deckLanguage,
+      capsOnly,
     }).then((session) => {
       setPending(false);
       if (session) void navigate(`/room/${session.roomCode}`);
@@ -105,6 +110,9 @@ export function SoloPage() {
           onChange={setSpeed}
         />
         <DeckLanguageField value={deckLanguage} onChange={setDeckLanguage} />
+        {capsReady[deckLanguage] ? (
+          <CapsOnlyField value={capsOnly} onChange={setCapsChoice} />
+        ) : null}
         <StartingCommentsField value={startingComments} onChange={setStartingComments} />
         <details className="rounded-xl border border-border px-3">
           <summary className="cursor-pointer py-3 text-sm font-semibold">{t('Süreler')}</summary>

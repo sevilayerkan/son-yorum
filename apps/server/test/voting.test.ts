@@ -105,6 +105,7 @@ describe('voting settings and start', () => {
       evaluationMode: 'vote',
       startingComments: 5,
       deckLanguage: 'tr',
+      capsOnly: false,
     });
     await sync(clients, await owner.must('room:updateSettings', { timers: NO_TIMERS }));
     expect(second.room?.settings.evaluationMode).toBe('vote');
@@ -590,6 +591,7 @@ describe('voting', () => {
       evaluationMode: 'vote',
       startingComments: 5,
       deckLanguage: 'tr',
+      capsOnly: false,
     });
     expect(owner.publicState).toMatchObject({
       phase: 'TURN',

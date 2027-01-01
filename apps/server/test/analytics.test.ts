@@ -352,6 +352,7 @@ describe('analytics persistence', () => {
     const solo = createSoloRoom({
       startingComments: undefined,
       deckLanguage: undefined,
+      capsOnly: undefined,
       id: randomUUID(),
       code: randomUUID(),
       ownerId: randomUUID(),

@@ -80,6 +80,7 @@ describe('single-player rematch', () => {
     const room = createSoloRoom({
       startingComments: undefined,
       deckLanguage: undefined,
+      capsOnly: undefined,
       id: 'room-1',
       code: 'ABCDEF',
       ownerId: 'human',

@@ -28,7 +28,7 @@ export function ChangelogPage() {
             </li>
             <li>
               {t(
-                'Türkçe deste 164 tweet ve 472 yorum, İngilizce deste 100 tweet ve 288 yorumdur. Her maç 240 yorum ile 60 özel kart kullanır.',
+                'Türkçe deste 164 tweet ve 86’sı caps 558 yorum, İngilizce deste 100 tweet ve 288 yorumdur. Her maç 240 yorum ile 60 özel kart kullanır.',
               )}
             </li>
           </ul>
