@@ -40,7 +40,7 @@ const QUESTIONS: { q: string; a: string }[] = [
   },
   {
     q: 'Kaynak kodu açık mı?',
-    a: 'Evet, kod GitHub’da herkese açık. Şimdilik pull request kabul edemiyorum; hata ve önerilerini GitHub Issues bölümüne ya da iletişim formuna yazabilirsin, hepsini inceleyeceğim.',
+    a: 'Evet, kod GitHub’da herkese açık ve AGPL-3.0 lisanslı. Kart metinleri ve görseller bu lisansa dahil değil. Şimdilik pull request kabul edemiyorum; hata ve önerilerini GitHub Issues bölümüne ya da iletişim formuna yazabilirsin, hepsini inceleyeceğim.',
   },
   {
     q: 'Başkası elimi görür mü?',

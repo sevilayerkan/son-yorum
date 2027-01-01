@@ -1,6 +1,8 @@
 import type { EvaluationMode, TimerSettings } from '@son-yorum/engine';
 import type { DeckLanguage } from '@son-yorum/shared';
 import { useState } from 'react';
+import { CapsOnlyField } from '../game/CapsOnlyField';
+import { capsReady } from '../game/content';
 import { DeckLanguageField } from '../game/DeckLanguageField';
 import { StartingCommentsField } from '../game/StartingCommentsField';
 import { timerLabel, TimerFields } from '../game/TimerFields';
@@ -17,12 +19,14 @@ export function LobbyPage() {
   const [mode, setMode] = useState<EvaluationMode | null>(null);
   const [comments, setComments] = useState<number | null>(null);
   const [deckChoice, setDeckChoice] = useState<DeckLanguage | null>(null);
+  const [capsChoice, setCapsChoice] = useState<boolean | null>(null);
   const [copied, setCopied] = useState(false);
   if (room === null) return null;
   const settings = timers ?? room.settings.timers;
   const evaluationMode = mode ?? room.settings.evaluationMode;
   const startingComments = comments ?? room.settings.startingComments;
   const deckLanguage = deckChoice ?? room.settings.deckLanguage;
+  const capsOnly = (capsChoice ?? room.settings.capsOnly) && capsReady[deckLanguage];
   const me = room.selfId;
   const isOwner = room.ownerId === me;
   const players = room.members.filter((member) => member.role === 'player');
@@ -46,9 +50,23 @@ export function LobbyPage() {
   };
 
   const saveDeckLanguage = (next: DeckLanguage): void => {
+    // The other deck may not have enough pictures, and then the match could not start.
+    const caps = capsOnly && capsReady[next];
     setDeckChoice(next);
+    setCapsChoice(caps);
     clearNotice();
-    void send('room:updateSettings', { timers: settings, evaluationMode, deckLanguage: next });
+    void send('room:updateSettings', {
+      timers: settings,
+      evaluationMode,
+      deckLanguage: next,
+      capsOnly: caps,
+    });
+  };
+
+  const saveCapsOnly = (next: boolean): void => {
+    setCapsChoice(next);
+    clearNotice();
+    void send('room:updateSettings', { timers: settings, evaluationMode, capsOnly: next });
   };
 
   const copyLink = (): void => {
@@ -169,11 +187,15 @@ export function LobbyPage() {
             {isOwner ? (
               <div className="mb-3 grid gap-3">
                 <DeckLanguageField value={deckLanguage} onChange={saveDeckLanguage} />
+                {capsReady[deckLanguage] ? (
+                  <CapsOnlyField value={capsOnly} onChange={saveCapsOnly} />
+                ) : null}
                 <StartingCommentsField value={startingComments} onChange={saveComments} />
               </div>
             ) : (
               <p className="mb-3 text-sm text-muted">
                 {t('Kartların dili')}: {LANGUAGE_NAMES[deckLanguage]}
+                {capsOnly ? ` · ${t('Yalnız caps')}` : ''}
               </p>
             )}
             {isOwner ? (

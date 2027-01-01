@@ -147,7 +147,7 @@ describe('content catalog', () => {
       const extra = Object.keys(card).filter(
         (key) => !['id', 'tags', 'text', 'type'].includes(key),
       );
-      const allowed = card.type === 'tweet' ? ['image', 'imageAlt'] : ['image'];
+      const allowed = card.type === 'tweet' ? ['image', 'imageAlt', 'video'] : ['image'];
       expect(
         extra.every((key) => allowed.includes(key)),
         card.id,

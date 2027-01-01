@@ -163,6 +163,7 @@ export function createSoloRoom(input: {
   // Required, so a caller cannot drop a chosen setting unnoticed.
   startingComments: number | undefined;
   deckLanguage: DeckLanguage | undefined;
+  capsOnly: boolean | undefined;
   bots: SoloBotInput[];
 }): RoomSnapshot {
   const room = createRoom(input);
@@ -171,6 +172,7 @@ export function createSoloRoom(input: {
     ...room.settings,
     timers: { ...input.timers },
     ...(input.startingComments === undefined ? {} : { startingComments: input.startingComments }),
+    ...(input.capsOnly === undefined ? {} : { capsOnly: input.capsOnly }),
   };
   for (const bot of input.bots) {
     room.members.push({
@@ -395,6 +397,7 @@ export function updateSettings(
     evaluationMode?: EvaluationMode | undefined;
     startingComments?: number | undefined;
     deckLanguage?: DeckLanguage | undefined;
+    capsOnly?: boolean | undefined;
   } = {},
 ): LogicResult {
   if (!isOwner(room, actorId)) return fail('NOT_OWNER');
@@ -404,11 +407,13 @@ export function updateSettings(
   const mode = changes.evaluationMode ?? room.settings.evaluationMode;
   const comments = changes.startingComments ?? room.settings.startingComments;
   const language = changes.deckLanguage ?? room.settings.deckLanguage;
+  const caps = changes.capsOnly ?? room.settings.capsOnly;
   next.settings = {
     timers: { ...timers },
     ...(mode === undefined ? {} : { evaluationMode: mode }),
     ...(comments === undefined ? {} : { startingComments: comments }),
     ...(language === undefined ? {} : { deckLanguage: language }),
+    ...(caps === undefined ? {} : { capsOnly: caps }),
   };
   return done(next);
 }
@@ -442,6 +447,7 @@ function newGame(
       ...(room.settings.startingComments === undefined
         ? {}
         : { startingComments: room.settings.startingComments }),
+      capsOnly: room.settings.capsOnly === true,
     },
     { now },
   );

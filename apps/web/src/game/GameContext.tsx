@@ -48,6 +48,7 @@ export interface GameApi {
     timers: TimerSettings;
     startingComments: number;
     deckLanguage: DeckLanguage;
+    capsOnly: boolean;
   }) => Promise<SessionInfo | null>;
   joinRoom: (code: string, nickname: string) => Promise<SessionInfo | null>;
   resume: (code: string, token: string) => Promise<boolean>;
@@ -167,6 +168,7 @@ async function startSolo(input: {
   timers: TimerSettings;
   startingComments: number;
   deckLanguage: DeckLanguage;
+  capsOnly: boolean;
 }): Promise<SessionInfo | null> {
   const ack = await ensureSocket().emitWithAck('room:createSolo', input);
   if (!ack.ok) {

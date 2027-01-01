@@ -40,6 +40,8 @@ export interface RoomSnapshot {
     startingComments?: number;
     /** Absent on older rows, which means the Turkish deck. */
     deckLanguage?: DeckLanguage;
+    /** Absent on older rows, which means the normal comment deck. */
+    capsOnly?: boolean;
   };
   members: Member[];
   nextJoinOrder: number;

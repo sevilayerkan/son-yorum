@@ -55,6 +55,7 @@ describe('deck language setting', () => {
       timers: TIMERS,
       startingComments: undefined,
       deckLanguage: 'en',
+      capsOnly: undefined,
       bots: [{ id: 'p2', nickname: 'Bot', tokenHash: 'h', difficulty: 'normal', speed: 'fast' }],
     });
     expect(language(room)).toBe('en');

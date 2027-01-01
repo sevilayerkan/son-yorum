@@ -1,5 +1,16 @@
 # Son Yorum! proje durum raporu
 
+## Lisans, caps modu ve videolu gönderi (1 Ocak 2027)
+
+`feat/caps-video-license` dalında uygulandı. Lisans, tekrar kuralı ve videonun yeri kullanıcıyla netleştirildi.
+
+- **Lisans.** `LICENSE` resmî AGPL-3.0 metnidir; `package.json`, README ve SSS de bunu söyler. Kart metinleri ve medya lisans dışıdır, bütün hakları saklıdır (`LICENSE-CONTENT.md`).
+- **Yalnız caps modu.** Motor, sunucu, lobi ve tek oyunculu hazır (`GAME_DESIGN_V1.md` 25. karar). Katalogda henüz görsel yok; bir dilde 30 caps olunca seçenek kendiliğinden görünür.
+- **Videolu gönderi.** Ortadaki gönderi kısa `mp4` oynatabilir (`CARD_CATALOG.md`). Katalogda henüz video yok.
+- **Açık iş.** Görsel ve video dosyalarını kullanıcı verecek.
+
+Doğrulama: biçim, lint, tip denetimi, derleme ve PostgreSQL dahil bütün testler geçti. Lobi ve tek oyunculu masa, 360 px’te geçici test görselleri ve klibiyle denendi; bu dosyalar silindi. Masaüstü genişliğinde ve gerçek telefonda denenmedi.
+
 ## İngilizce arayüz ve İngilizce deste (1 Ocak 2027)
 
 `feat/playtest-feedback-3` dalında uygulandı. Mizah tonu, deste dilini kimin seçeceği ve kart adları kullanıcıyla netleştirildi.

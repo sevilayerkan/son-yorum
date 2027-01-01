@@ -404,8 +404,8 @@ export const EN: Readonly<Record<string, string>> = {
   'Evet. Arayüz dilini sayfanın üstündeki düğmeden ya da Ayarlar’dan seçersin; bu yalnız senin ekranını değiştirir. Tweet ve yorumların dilini oda sahibi lobide seçer ve o dil odadaki herkes için geçerlidir.':
     'Yes. Choose the interface language with the button at the top of the page or in Settings; it only changes your own screen. The host chooses the language of the tweets and comments in the lobby, and it applies to everyone in the room.',
   'Kaynak kodu açık mı?': 'Is the source code open?',
-  'Evet, kod GitHub’da herkese açık. Şimdilik pull request kabul edemiyorum; hata ve önerilerini GitHub Issues bölümüne ya da iletişim formuna yazabilirsin, hepsini inceleyeceğim.':
-    'Yes, the code is public on GitHub. I can’t accept pull requests for now, but you can share bugs and ideas in GitHub Issues or through the contact form. I’ll read them all.',
+  'Evet, kod GitHub’da herkese açık ve AGPL-3.0 lisanslı. Kart metinleri ve görseller bu lisansa dahil değil. Şimdilik pull request kabul edemiyorum; hata ve önerilerini GitHub Issues bölümüne ya da iletişim formuna yazabilirsin, hepsini inceleyeceğim.':
+    'Yes, the code is public on GitHub under the AGPL-3.0 license. Card texts and pictures are not covered by it. I can’t accept pull requests for now, but you can share bugs and ideas in GitHub Issues or through the contact form. I’ll read them all.',
   'Başkası elimi görür mü?': 'Can anyone see my hand?',
   'Hayır. Diğer oyuncular ve oda sahibi yalnız kart sayını görür. Kilitlenmemiş yorumun gizli kalır.':
     'No. Other players and the host only see how many cards you have. A comment you haven’t locked in stays hidden.',
@@ -821,4 +821,14 @@ export const EN: Readonly<Record<string, string>> = {
   'Retro internet': 'Retro internet',
   'Geç saat': 'After hours',
   'Arayüz dili': 'Interface language',
+  'Yalnız caps ile oyna': 'Play with pictures only',
+  'Bütün yorum kartları görsel olur. Aynı caps birden fazla gelebilir.':
+    'Every comment card is a picture. The same picture can come up more than once.',
+  'Yalnız caps': 'Pictures only',
+  'Bu destede yeterli kart yok. Kart ayarlarını değiştir.':
+    'This deck doesn’t have enough cards. Change the card settings.',
+  'Videoyu durdur': 'Pause video',
+  'Videoyu oynat': 'Play video',
+  'Sesi aç': 'Turn sound on',
+  'Sesi kapat': 'Turn sound off',
 };

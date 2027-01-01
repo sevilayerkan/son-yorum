@@ -1,4 +1,4 @@
-import { existsSync } from 'node:fs';
+import { existsSync, statSync } from 'node:fs';
 import { loadCatalog } from '@son-yorum/content';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -7,14 +7,25 @@ import { cardImage } from './content';
 import { CardFace } from './table/PlayingCard';
 import { TweetPost } from './table/TweetPost';
 
-const catalog = loadCatalog();
+const cards = (['tr', 'en'] as const).flatMap((language) => {
+  const catalog = loadCatalog(language);
+  return [...catalog.tweets, ...catalog.comments];
+});
+const MAX_VIDEO_BYTES = 2_000_000;
 const image = { src: '/media/ornek.webp', alt: 'Şaşkın kedi' };
 
 describe('card pictures', () => {
   it('points every picture at a shipped file and describes photo posts', () => {
-    for (const card of [...catalog.tweets, ...catalog.comments]) {
+    for (const card of cards) {
       if (card.type === 'tweet') {
-        expect(card.image === undefined, card.id).toBe((card.imageAlt ?? '').trim() === '');
+        const textOnly = card.image === undefined && card.video === undefined;
+        expect(textOnly, card.id).toBe((card.imageAlt ?? '').trim() === '');
+        if (card.video !== undefined) {
+          expect(card.video, card.id).toMatch(/^[a-z0-9-]+\.mp4$/);
+          const clip = new URL(`../../public/media/${card.video}`, import.meta.url);
+          expect(existsSync(clip), `${card.id}: ${card.video}`).toBe(true);
+          expect(statSync(clip).size, card.video).toBeLessThanOrEqual(MAX_VIDEO_BYTES);
+        }
       }
       if (card.image === undefined) {
         expect(cardImage(card.id)).toBeUndefined();
@@ -32,6 +43,21 @@ describe('card pictures', () => {
     expect(caps).toContain('src="/media/ornek.webp"');
     expect(caps).toContain('alt="Şaşkın kedi"');
     expect(renderToStaticMarkup(createElement(CardFace, face))).not.toContain('<img');
+  });
+
+  it('draws a video post silent, described, and still when motion is off', () => {
+    const video = { src: '/media/ornek.mp4', alt: 'Kedi masadan düşüyor', poster: image.src };
+    const post = (autoPlay: boolean) =>
+      renderToStaticMarkup(
+        createElement(TweetPost, { text: 'Pazartesi', round: 1, video, image, autoPlay }),
+      );
+    expect(post(true)).toContain('autoPlay=""');
+    expect(post(true)).toContain('muted=""');
+    expect(post(true)).toContain('aria-label="Kedi masadan düşüyor"');
+    expect(post(true)).not.toContain('<img src="/media');
+    expect(post(true)).toContain('Videoyu durdur');
+    expect(post(false)).not.toContain('autoPlay');
+    expect(post(false)).toContain('Videoyu oynat');
   });
 
   it('draws a photo post above its caption', () => {
