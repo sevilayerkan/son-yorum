@@ -6,7 +6,11 @@ import { roomView } from './projection.js';
 import type { RoomSnapshot } from './types.js';
 
 const TIMERS = { normalTurnMs: null, reactionMs: null, evaluationMs: null };
-const base = loadCatalog();
+const catalog = loadCatalog();
+const base = {
+  ...catalog,
+  comments: catalog.comments.filter((card) => card.image === undefined),
+};
 const PICTURES: ContentCatalog = {
   ...base,
   comments: base.comments.map((card, index) =>
@@ -60,12 +64,8 @@ describe('caps-only setting', () => {
   });
 
   it('does not start with a deck that has too few pictures', () => {
-    const textOnly = {
-      ...base,
-      comments: base.comments.filter((card) => card.image === undefined),
-    };
     const room = must(updateSettings(lobby(), 'p1', TIMERS, { capsOnly: true }));
-    expect(startGame(room, 'p1', 7, textOnly, 0)).toMatchObject({
+    expect(startGame(room, 'p1', 7, base, 0)).toMatchObject({
       ok: false,
       errorCode: 'INSUFFICIENT_CONTENT',
     });

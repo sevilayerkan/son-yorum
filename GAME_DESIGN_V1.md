@@ -19,7 +19,7 @@ Recorded 8 December 2026. These are approved rules, not open questions.
 11. **Zero comments.** When no valid submission remains and every submission obligation is cleared, open the next tweet automatically.
 12. **Pause and drafts.** Freeze every deadline while the game is paused. Keep private drafts and restore the remaining durations on resume.
 13. **Character counting.** Klavye delikanlısı allows at most 280 grapheme clusters.
-14. **Deck composition.** Each match uses 240 comments and 60 special cards. The shipped special-card weights stay fixed. The 23 December 2026 catalog is larger: 164 tweets and 472 comments. A new match or rematch samples 240 unique comments with the injected RNG and uses every tweet. Tags do not filter that sample. A saved match keeps the cards already dealt.
+14. **Deck composition.** Each match uses 240 comments and 60 special cards. The shipped special-card weights stay fixed. The 23 December 2026 catalog is larger: 164 tweets and 558 comments, 86 of them picture comments. A new match or rematch samples 240 unique comments with the injected RNG and uses every tweet. Tags do not filter that sample. A saved match keeps the cards already dealt.
 15. **Late joining.** An approved new player may enter on the next tweet after the first competitor has finished, while the game is still running. A finished competitor cannot re-enter that game.
 16. **Retweet exclusions.** Viral oldu can be copied. Linç Savar cancels the chain and does not update permanent Retweet memory.
 17. **Automatic progression.** After the host's judgement and any Başa sabitle bonus, the next tweet starts on its own. There is no host confirmation button.

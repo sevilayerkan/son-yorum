@@ -65,9 +65,10 @@ describe('content catalog', () => {
     expect(validateCatalog(catalog)).toBeNull();
   });
 
-  it('holds 164 tweets, 472 comments, and 60 special copies', () => {
+  it('holds 164 tweets, 558 comments (86 pictures), and 60 special copies', () => {
     expect(catalog.tweets).toHaveLength(164);
-    expect(catalog.comments).toHaveLength(472);
+    expect(catalog.comments).toHaveLength(558);
+    expect(catalog.comments.filter((card) => card.image !== undefined)).toHaveLength(86);
     const specialCopies = catalog.specials.reduce((sum, s) => sum + s.copyCount, 0);
     expect(specialCopies).toBe(60);
   });
@@ -100,7 +101,7 @@ describe('content catalog', () => {
       ).filter((id) => !RETIRED_TWEET_IDS.includes(id)),
     );
     expect(catalog.comments.map((card) => card.id)).toEqual(
-      Array.from({ length: 472 }, (_, index) => `comment_${String(index + 1).padStart(3, '0')}`),
+      Array.from({ length: 558 }, (_, index) => `comment_${String(index + 1).padStart(3, '0')}`),
     );
     for (const text of texts) {
       expect(text.includes('[TEST]'), text).toBe(false);

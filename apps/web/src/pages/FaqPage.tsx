@@ -56,7 +56,7 @@ const QUESTIONS: { q: string; a: string }[] = [
   },
   {
     q: 'Tweet ve yorumlar kesin mi?',
-    a: 'Türkçe destede 164 tweet ve 472 yorum, İngilizce destede 100 tweet ve 288 yorum vardır. Her maç bunlardan 240 yorum ile 60 özel kart kullanır. Beğenmediğin metni iletişim formundan yazabilirsin; kendiliğinden değişmez.',
+    a: 'Türkçe destede 164 tweet ve 86’sı caps 558 yorum, İngilizce destede 100 tweet ve 288 yorum vardır. Her maç bunlardan 240 yorum ile 60 özel kart kullanır. Beğenmediğin metni iletişim formundan yazabilirsin; kendiliğinden değişmez.',
   },
 ];
 

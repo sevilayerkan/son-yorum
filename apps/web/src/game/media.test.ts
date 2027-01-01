@@ -3,7 +3,7 @@ import { loadCatalog } from '@son-yorum/content';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { cardImage } from './content';
+import { capsReady, cardImage } from './content';
 import { CardFace } from './table/PlayingCard';
 import { TweetPost } from './table/TweetPost';
 
@@ -15,6 +15,10 @@ const MAX_VIDEO_BYTES = 2_000_000;
 const image = { src: '/media/ornek.webp', alt: 'Şaşkın kedi' };
 
 describe('card pictures', () => {
+  it('opens the caps-only mode for the Turkish deck alone', () => {
+    expect(capsReady).toEqual({ tr: true, en: false });
+  });
+
   it('points every picture at a shipped file and describes photo posts', () => {
     for (const card of cards) {
       if (card.type === 'tweet') {
