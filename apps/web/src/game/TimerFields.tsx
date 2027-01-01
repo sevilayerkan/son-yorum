@@ -1,4 +1,5 @@
 import type { TimerSettings } from '@son-yorum/engine';
+import { t } from '../i18n';
 
 const PRESETS: { label: string; value: number | null }[] = [
   { label: 'Sınırsız', value: null },
@@ -11,7 +12,7 @@ const PRESETS: { label: string; value: number | null }[] = [
 export const UNSET_TURN_LABEL = 'Ayarsız (en fazla 2 dk)';
 
 function unsetLabel(key: keyof TimerSettings): string {
-  return key === 'normalTurnMs' ? UNSET_TURN_LABEL : 'Sınırsız';
+  return key === 'normalTurnMs' ? t(UNSET_TURN_LABEL) : t('Sınırsız');
 }
 
 const TIMER_FIELDS: { key: keyof TimerSettings; label: string }[] = [
@@ -23,10 +24,10 @@ const TIMER_FIELDS: { key: keyof TimerSettings; label: string }[] = [
 const VOTE_FIELD: { key: keyof TimerSettings; label: string } = { key: 'voteMs', label: 'Oylama' };
 
 export function timerLabel(value: number | null, key?: keyof TimerSettings): string {
-  if (value === null) return key === undefined ? 'Sınırsız' : unsetLabel(key);
+  if (value === null) return key === undefined ? t('Sınırsız') : unsetLabel(key);
   const match = PRESETS.find((preset) => preset.value === value);
-  if (match) return match.label;
-  return `${String(Math.round(value / 1000))} sn`;
+  if (match) return t(match.label);
+  return t('{0} sn', Math.round(value / 1000));
 }
 
 export function TimerFields({
@@ -44,7 +45,7 @@ export function TimerFields({
     <div className="grid gap-3">
       {fields.map((field) => (
         <label key={field.key} className="flex flex-col gap-1 text-sm">
-          {field.label}
+          {t(field.label)}
           <select
             className="field"
             value={String(value[field.key] ?? null)}
@@ -55,7 +56,7 @@ export function TimerFields({
           >
             {PRESETS.map((preset) => (
               <option key={preset.label} value={String(preset.value)}>
-                {preset.value === null ? unsetLabel(field.key) : preset.label}
+                {preset.value === null ? unsetLabel(field.key) : t(preset.label)}
               </option>
             ))}
           </select>

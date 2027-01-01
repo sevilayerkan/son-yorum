@@ -9,13 +9,16 @@ import type {
 import { z } from 'zod';
 import {
   commandIdSchema,
+  deckLanguageSchema,
   evaluationModeSchema,
+  startingCommentsSchema,
   graphemeLength,
   hasControlCharacter,
   idSchema,
   nicknameSchema,
   roomCodeSchema,
   timerSettingsSchema,
+  type DeckLanguage,
   tokenSchema,
 } from './validation.js';
 
@@ -63,7 +66,12 @@ export interface RoomView {
   status: RoomStatus;
   ownerId: string;
   mode: 'multiplayer' | 'single';
-  settings: { timers: TimerSettings; evaluationMode: EvaluationMode };
+  settings: {
+    timers: TimerSettings;
+    evaluationMode: EvaluationMode;
+    startingComments: number;
+    deckLanguage: DeckLanguage;
+  };
   members: MemberView[];
   selfId: string;
   /** True while play cannot continue: the host stopped it or too few players are connected. */
@@ -101,7 +109,10 @@ export interface ServerToClientEvents {
   'game:event': (message: GameEventsMessage) => void;
 }
 
-export const createRoomSchema = z.strictObject({ nickname: nicknameSchema });
+export const createRoomSchema = z.strictObject({
+  nickname: nicknameSchema,
+  deckLanguage: deckLanguageSchema.optional(),
+});
 export const botDifficultySchema = z.enum(['easy', 'normal', 'hard']);
 export const botSpeedSchema = z.enum(['fast', 'normal', 'slow']);
 export type BotDifficulty = z.infer<typeof botDifficultySchema>;
@@ -112,6 +123,8 @@ export const createSoloSchema = z.strictObject({
   difficulty: botDifficultySchema,
   speed: botSpeedSchema,
   timers: timerSettingsSchema,
+  startingComments: startingCommentsSchema.optional(),
+  deckLanguage: deckLanguageSchema.optional(),
 });
 export const joinRoomSchema = z.strictObject({ code: roomCodeSchema, nickname: nicknameSchema });
 export const resumeRoomSchema = z.strictObject({ code: roomCodeSchema, token: tokenSchema });
@@ -130,10 +143,12 @@ export const mutationPayloadSchemas = {
   'room:approve': z.strictObject({ playerId: idSchema }),
   'room:reject': z.strictObject({ playerId: idSchema }),
   'room:leave': z.strictObject({}),
-  /** Omitting `evaluationMode` keeps the current mode. */
+  /** Omitted settings keep their current value. */
   'room:updateSettings': z.strictObject({
     timers: timerSettingsSchema,
     evaluationMode: evaluationModeSchema.optional(),
+    startingComments: startingCommentsSchema.optional(),
+    deckLanguage: deckLanguageSchema.optional(),
   }),
   'room:transferOwner': z.strictObject({ playerId: idSchema }),
   /** Host only, while a game is running. Freezes every clock and rejects game commands. */

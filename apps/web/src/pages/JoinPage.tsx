@@ -2,6 +2,7 @@ import { useState, type SubmitEvent } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { useGame } from '../game/GameContext';
 import { FormFrame } from '../site/FormFrame';
+import { t } from '../i18n';
 
 export function JoinPage() {
   const { joinRoom, notice, clearNotice } = useGame();
@@ -22,10 +23,10 @@ export function JoinPage() {
   };
 
   return (
-    <FormFrame title="Masaya katıl">
+    <FormFrame title={t('Masaya katıl')}>
       <form onSubmit={submit} className="flex flex-col gap-3">
         <label className="flex flex-col gap-1 text-sm font-semibold" htmlFor="nickname">
-          Takma ad
+          {t('Takma ad')}
           <input
             id="nickname"
             className="field"
@@ -38,7 +39,7 @@ export function JoinPage() {
           />
         </label>
         <label className="flex flex-col gap-1 text-sm font-semibold" htmlFor="code">
-          Oda kodu
+          {t('Oda kodu')}
           <input
             id="code"
             className="field uppercase"
@@ -52,7 +53,7 @@ export function JoinPage() {
         </label>
         {notice ? <p className="text-sm text-warning">{notice}</p> : null}
         <button className="btn-primary" type="submit" disabled={pending}>
-          {pending ? 'Katılıyor…' : 'Katıl'}
+          {pending ? t('Katılıyor…') : t('Katıl')}
         </button>
       </form>
     </FormFrame>

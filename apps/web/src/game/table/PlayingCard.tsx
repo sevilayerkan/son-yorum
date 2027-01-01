@@ -7,10 +7,12 @@ import {
   type PointerEvent,
   type Ref,
 } from 'react';
+import type { CardImage } from '../content';
 import { LONG_PRESS_MS, pointerDragSuppressesClick } from '../cardPress';
 import { cardFamily, cardMarkId, FAMILY_LABEL, type CardFamily } from './cardVisual';
 import { CardMark } from './CardMark';
 import { EmojiText } from './EmojiText';
+import { t } from '../../i18n';
 
 const FACE: Record<CardFamily, string> = {
   comment: 'bg-comment',
@@ -27,6 +29,7 @@ export function CardFace({
   compact = false,
   expanded = false,
   written = false,
+  image,
 }: {
   kind: 'comment' | 'special';
   effectId?: SpecialEffectId | undefined;
@@ -36,9 +39,25 @@ export function CardFace({
   expanded?: boolean | undefined;
   /** A special that carries player text (Klavye delikanlısı): the text reads like a comment. */
   written?: boolean | undefined;
+  /** A caps comment: the picture takes the place of the text. */
+  image?: CardImage | undefined;
 }) {
   const family = cardFamily(kind, effectId);
   const comment = kind === 'comment' || written;
+  if (image !== undefined) {
+    return (
+      <span
+        className={`relative flex w-full min-h-0 overflow-hidden rounded-xl border-2 border-white/30 shadow-md ${expanded ? 'h-auto min-h-44' : 'h-full'} ${FACE[family]}`}
+      >
+        <img
+          src={image.src}
+          alt={image.alt}
+          draggable={false}
+          className={`w-full object-contain ${expanded ? 'max-h-80' : 'h-full'}`}
+        />
+      </span>
+    );
+  }
   return (
     <span
       className={`relative flex w-full min-h-0 flex-col overflow-hidden rounded-xl border-2 border-white/30 text-card-ink shadow-md ${expanded ? 'h-auto min-h-44' : 'h-full'} ${FACE[family]}`}
@@ -48,7 +67,7 @@ export function CardFace({
         className={`flex shrink-0 items-center justify-between font-semibold tracking-wide ${compact ? 'px-1.5 pt-1 text-[8px]' : 'px-2 pt-1.5 text-[10px]'}`}
       >
         <CardMark markId={cardMarkId(kind, effectId)} />
-        <span>{FAMILY_LABEL[family]}</span>
+        <span>{t(FAMILY_LABEL[family])}</span>
       </span>
       {comment ? null : (
         <span className={`grid min-h-0 flex-1 place-items-center ${compact ? 'py-0' : 'py-1'}`}>
@@ -101,6 +120,7 @@ export function PlayingCard({
   fan,
   arriving = false,
   help,
+  image,
   ref,
   onClick,
   onInspect,
@@ -115,6 +135,7 @@ export function PlayingCard({
   fan: number;
   arriving?: boolean | undefined;
   help?: string | undefined;
+  image?: CardImage | undefined;
   ref?: Ref<HTMLButtonElement> | undefined;
   onClick: () => void;
   onInspect?: ((anchor: HTMLElement | null) => void) | undefined;
@@ -212,6 +233,7 @@ export function PlayingCard({
         {...(effectId === undefined ? {} : { effectId })}
         title={title}
         body={body}
+        image={image}
       />
     </button>
   );

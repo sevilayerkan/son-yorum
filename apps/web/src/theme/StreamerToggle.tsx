@@ -1,5 +1,6 @@
 import { useId } from 'react';
 import { useStreamerMode } from './useStreamerMode';
+import { t } from '../i18n';
 
 export function StreamerToggle() {
   const { on, set } = useStreamerMode();
@@ -15,10 +16,10 @@ export function StreamerToggle() {
             set(event.target.checked);
           }}
         />
-        Yayıncı modu
+        {t('Yayıncı modu')}
       </label>
       <p id={hintId} className="px-1 text-xs text-muted">
-        Oda kodu ekranda gizlenir. Davet linkini kopyalamak çalışır.
+        {t('Oda kodu ekranda gizlenir. Davet linkini kopyalamak çalışır.')}
       </p>
     </div>
   );

@@ -4,6 +4,7 @@ import {
   closeAll,
   roomWithPlayers,
   startTestServer,
+  sync,
   type TestServer,
 } from './harness.js';
 
@@ -95,6 +96,34 @@ describe('room lobby', () => {
       await owner.send('room:updateSettings', { timers: { ...timers, normalTurnMs: 1000 } }),
     ).toMatchObject({ errorCode: 'INVALID_PAYLOAD' });
     closeAll([owner, other]);
+  });
+
+  it('lets only the owner set the starting comments, applies them and keeps them on other saves', async () => {
+    const clients = await roomWithPlayers(ctx.url, 2);
+    const [owner, other] = clients;
+    if (!owner || !other) throw new Error('setup');
+    const timers = { normalTurnMs: null, reactionMs: null, evaluationMs: null };
+    expect(owner.room?.settings.startingComments).toBe(5);
+    expect(await other.send('room:updateSettings', { timers, startingComments: 3 })).toMatchObject({
+      errorCode: 'NOT_OWNER',
+    });
+    expect(await owner.send('room:updateSettings', { timers, startingComments: 9 })).toMatchObject({
+      errorCode: 'INVALID_PAYLOAD',
+    });
+    await sync(clients, await owner.must('room:updateSettings', { timers, startingComments: 8 }));
+    expect(other.room?.settings.startingComments).toBe(8);
+    await sync(clients, await owner.must('room:updateSettings', { timers }));
+    expect(other.room?.settings.startingComments).toBe(8);
+    await sync(clients, await owner.must('game:start', {}));
+    for (const client of clients) {
+      await client.until(() => client.privateState !== null);
+      expect(client.privateState?.hand.filter((card) => card.kind === 'comment')).toHaveLength(8);
+      expect(client.privateState?.hand.filter((card) => card.kind === 'special')).toHaveLength(1);
+    }
+    expect(await owner.send('room:updateSettings', { timers, startingComments: 3 })).toMatchObject({
+      errorCode: 'NOT_IN_LOBBY',
+    });
+    closeAll(clients);
   });
 
   it('T02: a game needs at least two players', async () => {

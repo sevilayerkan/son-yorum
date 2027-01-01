@@ -1,6 +1,7 @@
 import type { SpecialEffectId, StatusEffectType } from '@son-yorum/engine';
 import type { TargetFacts } from '../targetReason';
 import { unavailableTargetReason } from '../targetReason';
+import { t } from '../../i18n';
 
 export interface TargetChoice {
   id: string;
@@ -29,7 +30,8 @@ export function TargetPicker({
   onSelect: (id: string) => void;
 }) {
   const others = players.filter((player) => player.id !== selfId);
-  if (others.length === 0) return <p className="text-sm text-muted">Şu anda geçerli hedef yok.</p>;
+  if (others.length === 0)
+    return <p className="text-sm text-muted">{t('Şu anda geçerli hedef yok.')}</p>;
   return (
     <div className="flex flex-wrap gap-2">
       {others.map((player) => {

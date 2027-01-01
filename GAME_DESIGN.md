@@ -1,7 +1,7 @@
 # Oyun tasarımı
 ## Oda ve başlangıç
 - 2–16 oyuncu, takma ad, özel kod/link. Oda sahibi başlatır, grup kararını kaydeder, turu ilerletir; başkalarının elini göremez. Sahiplik elle veya onaylı kopma kuralıyla devredilebilir.
-- Her oyuncuya 5 yorum + 1 özel kart. İlk dağıtım ayrı tür havuzlarından; ardından kalan yorum ve özel kartlar tek çekme destesine karıştırılır. Tweet destesi ayrıdır. Fiziksel kart kimlikleri benzersizdir; aynı metnin farklı kopyaları olabilir.
+- Her oyuncuya varsayılan 5 yorum + 1 özel kart; oda sahibi yorum sayısını lobide 3–8 arasında seçer (`GAME_DESIGN_V1.md` 23. karar). İlk dağıtım ayrı tür havuzlarından; ardından kalan yorum ve özel kartlar tek çekme destesine karıştırılır. Tweet destesi ayrıdır. Fiziksel kart kimlikleri benzersizdir; aynı metnin farklı kopyaları olabilir.
 - Çekme destesi biterse atık karıştırılır; eldeki veya çözülmekte olan kartlar dahil edilmez.
 - Geç katılım oda sahibi onayıyla, sonraki turda 5+1 kartla; ilk derece verildikten sonra kapanır. Yeniden bağlanma yeni katılım değildir. Kopan oyuncu elini korur; sahiplik 30 saniye sonra otomatik devredilir, sahip elle de devredebilir.
 ## Tur

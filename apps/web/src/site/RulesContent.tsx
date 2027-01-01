@@ -1,3 +1,5 @@
+import { t } from '../i18n';
+
 export interface RuleSection {
   title: string;
   points: string[];
@@ -9,7 +11,7 @@ export const RULE_SECTIONS: RuleSection[] = [
     title: 'Hızlı başlangıç',
     points: [
       'Oyun 2 ile 16 kişi arasında oynanır. Hesap açman gerekmez; bir takma ad ve oda kodu yeter. Odaya katılmak isteyen herkesi oda sahibi onaylar.',
-      'Her oyuncuya 5 yorum kartı ve 1 özel kart dağıtılır. Ortaya bir tweet açılır. Oyuna kimin başlayacağı rastgele belirlenir.',
+      'Her oyuncuya 5 yorum kartı ve 1 özel kart dağıtılır. Oda sahibi yorum kartı sayısını oyun başlamadan 3 ile 8 arasında seçebilir; özel kart sayısı değişmez. Ortaya bir tweet açılır. Oyuna kimin başlayacağı rastgele belirlenir.',
       'Oyuncular sırayla oynar. Oda sahibi dahil kimse başkasının elini ve henüz açılmamış yorumunu göremez.',
     ],
   },
@@ -82,7 +84,7 @@ export function RulesAccordions() {
       {RULE_SECTIONS.map((section) => (
         <details key={section.title} className="group rounded-xl border border-border bg-surface">
           <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-xl px-4 py-3 font-semibold hover:bg-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
-            <span>{section.title}</span>
+            <span>{t(section.title)}</span>
             <span
               aria-hidden="true"
               className="text-xl leading-none text-muted transition-transform group-open:rotate-45 motion-reduce:transition-none"
@@ -92,7 +94,7 @@ export function RulesAccordions() {
           </summary>
           <ul className="list-disc space-y-2 pr-4 pb-4 pl-9 text-sm leading-6">
             {section.points.map((point) => (
-              <li key={point}>{point}</li>
+              <li key={point}>{t(point)}</li>
             ))}
           </ul>
         </details>

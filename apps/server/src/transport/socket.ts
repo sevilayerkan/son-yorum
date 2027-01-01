@@ -115,7 +115,11 @@ export function createSocketServer(
             metrics.recordCommand(false);
             return { ok: false, errorCode: 'INVALID_PAYLOAD' };
           }
-          const { ack: result, session } = await manager.create(socket.id, parsed.data.nickname);
+          const { ack: result, session } = await manager.create(
+            socket.id,
+            parsed.data.nickname,
+            parsed.data.deckLanguage,
+          );
           metrics.recordCommand(result.ok);
           await bindSession(session);
           return result;

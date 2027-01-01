@@ -1,13 +1,15 @@
 import type { SpecialEffectId } from '@son-yorum/engine';
+import { t } from '../i18n';
 
 /** Category shown beside the effect. Retweet inherits the copied effect at the table. */
 export function cardCategory(effectId: SpecialEffectId): string {
   if (effectId === 'attack_two' || effectId === 'attack_four' || effectId === 'verified')
-    return 'Hamle ve reaksiyon';
-  if (effectId === 'shield') return 'Reaksiyon';
-  if (effectId === 'keyboard' || effectId === 'pin' || effectId === 'flood') return 'Yorum desteği';
-  if (effectId === 'retweet') return 'Kopyalanan kartın kategorisi';
-  return 'Hamle';
+    return t('Hamle ve reaksiyon');
+  if (effectId === 'shield') return t('Reaksiyon');
+  if (effectId === 'keyboard' || effectId === 'pin' || effectId === 'flood')
+    return t('Yorum desteği');
+  if (effectId === 'retweet') return t('Kopyalanan kartın kategorisi');
+  return t('Hamle');
 }
 
 /** Short effect text. Counts come from the content catalog, not from this map. */

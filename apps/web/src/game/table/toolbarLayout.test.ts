@@ -105,6 +105,6 @@ describe('icon-only actions', () => {
     expect(toolbar).toContain('aria-label={label}');
     expect(toolbar).not.toContain('TOOLBAR_LABELS.rules}</');
     expect(page).toContain('<CloseIcon />');
-    expect(page).toContain('aria-label="Kapat"');
+    expect(page).toContain("aria-label={t('Kapat')}");
   });
 });

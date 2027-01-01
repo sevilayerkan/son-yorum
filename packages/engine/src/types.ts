@@ -25,6 +25,10 @@ export interface TweetDefinition {
   type: 'tweet';
   text: string;
   tags: string[];
+  /** Picture file in the web app's `media` folder. The tweet then shows as a photo post. */
+  image?: string;
+  /** What the picture shows, for screen readers. Needed with `image`. */
+  imageAlt?: string;
 }
 
 export interface CommentDefinition {
@@ -32,6 +36,8 @@ export interface CommentDefinition {
   type: 'comment';
   text: string;
   tags: string[];
+  /** Caps file in the web app's `media` folder. It fills the card, and `text` describes it. */
+  image?: string;
   copyCount?: number;
 }
 
@@ -95,6 +101,8 @@ export type EvaluationMode = 'host' | 'vote';
 export interface GameSettings {
   timers: TimerSettings;
   evaluationMode?: EvaluationMode;
+  /** Comments in a starting hand. Absent on older snapshots, which means the default. */
+  startingComments?: number;
 }
 
 export type StatusEffectType = 'blocked' | 'shadowBanned' | 'verified';

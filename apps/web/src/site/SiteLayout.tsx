@@ -1,12 +1,16 @@
+import { SOURCE_URL } from '@son-yorum/shared';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, NavLink } from 'react-router';
+import { LanguageSwitch } from '../i18n/LanguagePicker';
 import { SettingsButton } from '../theme/SettingsButton';
 import { BrandMark } from './BrandMark';
+import { t } from '../i18n';
 
 const NAV = [
   { to: '/rules', label: 'Nasıl oynanır?' },
   { to: '/cards', label: 'Kartlar' },
   { to: '/faq', label: 'SSS' },
+  { to: '/contact', label: 'İletişim' },
 ] as const;
 
 const FOOTER = [
@@ -68,7 +72,7 @@ export function SiteLayout({ children }: { children: ReactNode }) {
         setMenuOpen(false);
       }}
     >
-      {item.label}
+      {t(item.label)}
     </NavLink>
   ));
 
@@ -78,7 +82,7 @@ export function SiteLayout({ children }: { children: ReactNode }) {
         href="#icerik"
         className="sr-only focus:not-sr-only focus:absolute focus:top-3 focus:left-3 focus:z-50 focus:rounded-lg focus:bg-accent focus:px-3 focus:py-2 focus:text-table"
       >
-        İçeriğe geç
+        {t('İçeriğe geç')}
       </a>
       <header className="site-header min-w-0 border-b border-border">
         <div className="mx-auto flex w-full max-w-[70rem] items-center justify-between gap-2 px-3 py-3 sm:px-6">
@@ -102,7 +106,7 @@ export function SiteLayout({ children }: { children: ReactNode }) {
                     setMenuOpen((current) => !current);
                   }}
                 >
-                  Menü
+                  {t('Menü')}
                 </button>
                 {menuOpen ? (
                   <div className="absolute right-0 z-30 mt-2 flex w-44 flex-col gap-2 rounded-xl border border-border bg-dialog p-3 shadow-lg">
@@ -113,6 +117,7 @@ export function SiteLayout({ children }: { children: ReactNode }) {
             ) : (
               links
             )}
+            <LanguageSwitch />
             <SettingsButton />
           </nav>
         </div>
@@ -126,13 +131,17 @@ export function SiteLayout({ children }: { children: ReactNode }) {
       <footer className="site-footer border-t border-border">
         <nav
           className="mx-auto flex w-full max-w-[70rem] flex-wrap justify-center gap-x-4 gap-y-2 px-4 py-5 text-xs text-muted"
-          aria-label="Alt"
+          aria-label={t('Alt')}
         >
           {FOOTER.map((item) => (
             <Link key={item.to} to={item.to} className="hover:text-ink">
-              {item.label}
+              {t(item.label)}
             </Link>
           ))}
+          <a href={SOURCE_URL} target="_blank" rel="noopener noreferrer" className="hover:text-ink">
+            GitHub
+            <span className="sr-only"> {t('(yeni sekmede açılır)')}</span>
+          </a>
         </nav>
       </footer>
     </div>

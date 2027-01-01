@@ -100,7 +100,12 @@ describe('voting settings and start', () => {
       clients,
       await owner.must('room:updateSettings', { timers, evaluationMode: 'vote' }),
     );
-    expect(second.room?.settings).toEqual({ timers, evaluationMode: 'vote' });
+    expect(second.room?.settings).toEqual({
+      timers,
+      evaluationMode: 'vote',
+      startingComments: 5,
+      deckLanguage: 'tr',
+    });
     await sync(clients, await owner.must('room:updateSettings', { timers: NO_TIMERS }));
     expect(second.room?.settings.evaluationMode).toBe('vote');
     await sync(clients, await owner.must('game:start', {}));
@@ -147,11 +152,11 @@ describe('voting settings and start', () => {
       now: 0,
     });
     room.mode = 'single';
-    expect(updateSettings(room, 'h', NO_TIMERS, 'vote')).toEqual({
+    expect(updateSettings(room, 'h', NO_TIMERS, { evaluationMode: 'vote' })).toEqual({
       ok: false,
       errorCode: 'SOLO_PRIVATE',
     });
-    expect(updateSettings(room, 'h', NO_TIMERS, 'host').ok).toBe(true);
+    expect(updateSettings(room, 'h', NO_TIMERS, { evaluationMode: 'host' }).ok).toBe(true);
   });
 });
 
@@ -580,7 +585,12 @@ describe('voting', () => {
     await Promise.all(
       joiners.map((joiner) => joiner.until(() => joiner.privateState?.hand.length === 6)),
     );
-    expect(owner.room?.settings).toEqual({ timers, evaluationMode: 'vote' });
+    expect(owner.room?.settings).toEqual({
+      timers,
+      evaluationMode: 'vote',
+      startingComments: 5,
+      deckLanguage: 'tr',
+    });
     expect(owner.publicState).toMatchObject({
       phase: 'TURN',
       round: 1,

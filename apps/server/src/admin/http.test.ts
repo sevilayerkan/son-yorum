@@ -53,7 +53,7 @@ function runtime(input: {
     sessions,
     trustedProxies: [],
     analytics: {} as unknown as AnalyticsStore,
-    catalog,
+    catalogs: [catalog],
     snapshot: () => {
       throw new Error('snapshot');
     },

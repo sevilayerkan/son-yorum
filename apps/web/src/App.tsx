@@ -32,6 +32,7 @@ import { ResultsPage } from './pages/ResultsPage';
 import { RulesPage } from './pages/RulesPage';
 import { SoloPage } from './pages/SoloPage';
 import { TermsPage } from './pages/TermsPage';
+import { t, useLanguage } from './i18n';
 
 const AdminApp = lazy(() =>
   import('./admin/AdminApp').then((module) => ({ default: module.AdminApp })),
@@ -76,16 +77,16 @@ function RoomGate({ children }: { children: ReactNode }) {
   if (closed) {
     return (
       <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center gap-4 px-6">
-        <p>{closed}</p>
+        <p>{t(closed)}</p>
         <Link to="/" className="btn-primary">
-          Ana sayfa
+          {t('Ana sayfa')}
         </Link>
         {closed === LEFT_ROOM_MESSAGE ? <SupportBox /> : null}
       </main>
     );
   }
   if (!code || room?.code !== code) {
-    return <p className="p-8 text-muted">{notice ?? 'Odaya bağlanılıyor…'}</p>;
+    return <p className="p-8 text-muted">{notice ?? t('Odaya bağlanılıyor…')}</p>;
   }
   return children;
 }
@@ -119,6 +120,8 @@ function RoomLayout() {
 }
 
 export function App() {
+  // A language change re-renders the whole tree, so plain t() calls stay current.
+  useLanguage();
   return (
     <BrowserRouter>
       <ThemeSync />
@@ -128,7 +131,9 @@ export function App() {
           <Route
             path="/dev/sounds"
             element={
-              <Suspense fallback={<p className="p-8 text-muted">Ses laboratuvarı açılıyor…</p>}>
+              <Suspense
+                fallback={<p className="p-8 text-muted">{t('Ses laboratuvarı açılıyor…')}</p>}
+              >
                 <SoundLabPage />
               </Suspense>
             }
@@ -139,7 +144,9 @@ export function App() {
             path="/dev/game-feel"
             element={
               <Suspense
-                fallback={<p className="p-8 text-muted">Oyun hissi laboratuvarı açılıyor…</p>}
+                fallback={
+                  <p className="p-8 text-muted">{t('Oyun hissi laboratuvarı açılıyor…')}</p>
+                }
               >
                 <GameFeelPage />
               </Suspense>
@@ -149,7 +156,7 @@ export function App() {
         <Route
           path="/admin"
           element={
-            <Suspense fallback={<main className="p-8 text-muted">Rapor hazırlanıyor…</main>}>
+            <Suspense fallback={<main className="p-8 text-muted">{t('Rapor hazırlanıyor…')}</main>}>
               <AdminApp />
             </Suspense>
           }

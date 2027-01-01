@@ -350,6 +350,8 @@ describe('analytics persistence', () => {
     const played = lobby(MARCH);
     const pending = lobby(MARCH);
     const solo = createSoloRoom({
+      startingComments: undefined,
+      deckLanguage: undefined,
       id: randomUUID(),
       code: randomUUID(),
       ownerId: randomUUID(),

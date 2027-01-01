@@ -34,14 +34,46 @@ export const BOT_NICKNAMES = [
   'Gökçe',
 ] as const;
 
+export const ENGLISH_BOT_NICKNAMES = [
+  'Alex',
+  'Bella',
+  'Casey',
+  'Dana',
+  'Eli',
+  'Fiona',
+  'Gus',
+  'Hazel',
+  'Isaac',
+  'Jade',
+  'Kyle',
+  'Lena',
+  'Max',
+  'Nora',
+  'Oscar',
+  'Piper',
+  'Quinn',
+  'Ruby',
+  'Sam',
+  'Tessa',
+  'Uma',
+  'Victor',
+  'Wendy',
+  'Zoe',
+] as const;
+
 function nicknameKey(nickname: string): string {
   return nickname.trim().replace(/\s+/g, ' ').toLocaleLowerCase('tr');
 }
 
-/** Unique Turkish-friendly nicknames that do not collide with the human. */
-export function botNicknames(human: string, count: number, rng: BotRng): string[] {
+/** Unique nicknames that do not collide with the human. */
+export function botNicknames(
+  human: string,
+  count: number,
+  rng: BotRng,
+  names: readonly string[] = BOT_NICKNAMES,
+): string[] {
   const taken = new Set([nicknameKey(human)]);
-  const pool = [...BOT_NICKNAMES];
+  const pool = [...names];
   for (let index = pool.length - 1; index > 0; index -= 1) {
     const swap = rng.int(index + 1);
     const current = pool[index];

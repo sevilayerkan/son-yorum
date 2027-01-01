@@ -6,6 +6,7 @@ import { CardHelpTip } from './CardHelpTip';
 import { CARD_BLURB } from './cardVisual';
 import { CardBack } from './CardBack';
 import { CardFace } from './PlayingCard';
+import { t } from '../../i18n';
 
 function Stack({
   count,
@@ -27,7 +28,7 @@ function Stack({
     >
       {count === 0 ? (
         <div className="grid h-full w-full place-items-center rounded-xl border border-dashed border-border text-xs text-muted">
-          boş
+          {t('boş')}
         </div>
       ) : (
         Array.from({ length: layers }, (_, index) => (
@@ -68,7 +69,7 @@ function OpenSpecial({ effectId }: { effectId: SpecialEffectId }) {
         ref={ref}
         type="button"
         className="pile-card absolute top-0 left-1 z-[5] block cursor-help overflow-hidden rounded-xl p-0 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-        aria-label={`Son açık kart: ${effectName(effectId)}. Açıklamayı göster.`}
+        aria-label={t('Son açık kart: {0}. Açıklamayı göster.', effectName(effectId))}
         aria-describedby={anchor === null ? undefined : PILE_HELP_ID}
         aria-expanded={anchor !== null}
         onPointerEnter={(event) => {
@@ -91,7 +92,7 @@ function OpenSpecial({ effectId }: { effectId: SpecialEffectId }) {
           kind="special"
           effectId={effectId}
           title={effectName(effectId)}
-          body={CARD_BLURB[effectId]}
+          body={t(CARD_BLURB[effectId])}
           compact
         />
       </button>
@@ -128,10 +129,14 @@ export function Piles({
     return (
       <div className="flex w-full min-w-0 flex-wrap items-center justify-center gap-x-4 gap-y-1 px-2 text-xs text-muted">
         <div ref={drawPileRef} data-draw-pile="">
-          Çekme · {drawCount}
+          {t('Çekme')} · {drawCount}
         </div>
-        <div ref={submitRef}>Yorumlar · {submitCount}</div>
-        <div ref={discardPileRef}>Atık · {discardCount}</div>
+        <div ref={submitRef}>
+          {t('Yorumlar')} · {submitCount}
+        </div>
+        <div ref={discardPileRef}>
+          {t('Atık')} · {discardCount}
+        </div>
       </div>
     );
   }
@@ -139,7 +144,9 @@ export function Piles({
     <div className="pile-row flex w-full min-w-0 items-end justify-center gap-2 overflow-visible px-2 sm:gap-6 sm:px-4">
       <div className="flex flex-col items-center gap-1">
         <Stack count={drawCount} pileRef={drawPileRef} marker />
-        <span className="text-xs text-muted">Çekme · {drawCount}</span>
+        <span className="text-xs text-muted">
+          {t('Çekme')} · {drawCount}
+        </span>
       </div>
       <div className="flex flex-col items-center gap-1">
         <div ref={submitRef} className="pile-stack relative overflow-visible">
@@ -149,7 +156,9 @@ export function Piles({
             <div className="pile-card rounded-xl border border-dashed border-border" />
           )}
         </div>
-        <span className="text-xs text-muted">Yorumlar · {submitCount}</span>
+        <span className="text-xs text-muted">
+          {t('Yorumlar')} · {submitCount}
+        </span>
       </div>
       <div className="flex flex-col items-center gap-1">
         <Stack count={discardCount} pileRef={discardPileRef}>
@@ -158,7 +167,8 @@ export function Piles({
           ) : null}
         </Stack>
         <span className="text-xs text-muted">
-          {lastEffect !== null && discardCount > 0 ? 'Son açık kart' : 'Atık'} · {discardCount}
+          {lastEffect !== null && discardCount > 0 ? t('Son açık kart') : t('Atık')} ·{' '}
+          {discardCount}
         </span>
       </div>
     </div>

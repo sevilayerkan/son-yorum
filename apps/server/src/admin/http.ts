@@ -8,7 +8,15 @@ import { resolveClientIp } from '../security/clientIp.js';
 import { fillActivityDays, parseAnalyticsQuery, parseFeedbackQuery } from './query.js';
 import { sameSecret } from './secrets.js';
 import { AdminSessions } from './session.js';
-import { cardBody, gameBody, overviewBody, roomBody, systemBody } from './view.js';
+import {
+  cardBody,
+  commentText,
+  gameBody,
+  overviewBody,
+  roomBody,
+  systemBody,
+  tweetText,
+} from './view.js';
 
 const COOKIE = 'sy_admin';
 const CSRF_COOKIE = 'sy_csrf';
@@ -39,7 +47,8 @@ export function adminRuntime(input: {
   sessions: AdminSessions;
   trustedProxies: readonly string[];
   analytics: AnalyticsStore;
-  catalog: ContentCatalog;
+  /** Every deck, so a played card shows its text in any language. */
+  catalogs: readonly ContentCatalog[];
   snapshot: () => OperationalSnapshot;
   listFeedback: AdminRuntime['listFeedback'];
 }): AdminRuntime {
@@ -53,8 +62,8 @@ export function adminRuntime(input: {
     sessions: input.sessions,
     trustedProxies: input.trustedProxies,
     analytics: input.analytics,
-    comments: new Map(input.catalog.comments.map((comment) => [comment.id, comment.text])),
-    tweets: new Map(input.catalog.tweets.map((tweet) => [tweet.id, tweet.text])),
+    comments: new Map(input.catalogs.flatMap((catalog) => [...commentText(catalog)])),
+    tweets: new Map(input.catalogs.flatMap((catalog) => [...tweetText(catalog)])),
     snapshot: input.snapshot,
     listFeedback: input.listFeedback,
   };

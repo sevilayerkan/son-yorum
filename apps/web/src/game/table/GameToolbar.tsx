@@ -13,6 +13,8 @@ import {
   volumePercentLabel,
   volumeSliderDisabled,
 } from './toolbarLayout';
+import { t } from '../../i18n';
+import { LanguagePicker } from '../../i18n/LanguagePicker';
 
 export interface GameToolbarProps {
   roomCode: string;
@@ -240,7 +242,9 @@ export function GameToolbar({
     <div className="min-w-0">
       <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-accent">
         <RoomCode code={roomCode} />
-        <span>Tur {round}</span>
+        <span>
+          {t('Tur')} {round}
+        </span>
         <span className="rounded-full bg-accent px-2 py-0.5 text-xs font-semibold text-table">
           {phaseLabel}
         </span>
@@ -248,13 +252,13 @@ export function GameToolbar({
           key={`${direction}-${directionTick}`}
           className={directionTick > 0 ? 'direction-tick' : undefined}
         >
-          yön {direction === 1 ? 'düz →' : '← ters'}
+          {t('yön')} {direction === 1 ? t('düz →') : t('← ters')}
         </span>
       </p>
       <p className="text-sm text-muted">
-        {secondsLeft === null ? 'Süre yok' : `${String(secondsLeft)} sn`}
-        {hostPaused ? ' · oyun durduruldu' : paused ? ' · oda duraklatıldı' : ''}
-        {connected ? '' : ' · bağlantı yok'}
+        {secondsLeft === null ? t('Süre yok') : t('{0} sn', secondsLeft)}
+        {hostPaused ? ` · ${t('oyun durduruldu')}` : paused ? ` · ${t('oda duraklatıldı')}` : ''}
+        {connected ? '' : ` · ${t('bağlantı yok')}`}
       </p>
     </div>
   );
@@ -266,7 +270,7 @@ export function GameToolbar({
             ref={popoverRef}
             id="game-settings"
             role="dialog"
-            aria-label={TOOLBAR_LABELS.settings}
+            aria-label={t(TOOLBAR_LABELS.settings)}
             className="settings-popover"
             style={{ visibility: 'hidden' }}
           >
@@ -279,8 +283,8 @@ export function GameToolbar({
                   onMotionChange(!motionOn);
                 }}
               >
-                <span>{TOOLBAR_LABELS.motion}</span>
-                <span>{motionOn ? 'Açık' : 'Kapalı'}</span>
+                <span>{t(TOOLBAR_LABELS.motion)}</span>
+                <span>{motionOn ? t('Açık') : t('Kapalı')}</span>
               </button>
               <button
                 className="btn-quiet min-h-11 w-full justify-between"
@@ -290,12 +294,12 @@ export function GameToolbar({
                   onSoundChange(!soundOn);
                 }}
               >
-                <span>{TOOLBAR_LABELS.sound}</span>
-                <span>{soundOn ? 'Açık' : 'Kapalı'}</span>
+                <span>{t(TOOLBAR_LABELS.sound)}</span>
+                <span>{soundOn ? t('Açık') : t('Kapalı')}</span>
               </button>
               <label className="flex flex-col gap-1 px-1 text-sm">
                 <span className="flex items-center justify-between">
-                  <span>{TOOLBAR_LABELS.volume}</span>
+                  <span>{t(TOOLBAR_LABELS.volume)}</span>
                   <span className="tabular-nums">{volumePercentLabel(volume)}</span>
                 </span>
                 <input
@@ -306,7 +310,7 @@ export function GameToolbar({
                   step="0.1"
                   value={volume}
                   disabled={sliderDisabled}
-                  aria-label={TOOLBAR_LABELS.volume}
+                  aria-label={t(TOOLBAR_LABELS.volume)}
                   aria-valuetext={volumePercentLabel(volume)}
                   onChange={(event) => {
                     onVolumeChange(Number(event.target.value));
@@ -314,6 +318,7 @@ export function GameToolbar({
                 />
               </label>
               <div className="mt-1 border-t border-border pt-2">
+                <LanguagePicker />
                 <StreamerToggle />
                 <SeasonalToggles />
                 <ThemePicker />
@@ -334,7 +339,7 @@ export function GameToolbar({
       <div className="flex shrink-0 flex-nowrap items-center gap-2">
         {canPause ? (
           <ToolbarButton
-            label={hostPaused ? TOOLBAR_LABELS.resume : TOOLBAR_LABELS.pause}
+            label={hostPaused ? t(TOOLBAR_LABELS.resume) : t(TOOLBAR_LABELS.pause)}
             disabled={pauseBusy}
             onClick={() => {
               onPauseChange(!hostPaused);
@@ -344,7 +349,7 @@ export function GameToolbar({
           </ToolbarButton>
         ) : null}
         <ToolbarButton
-          label={TOOLBAR_LABELS.settings}
+          label={t(TOOLBAR_LABELS.settings)}
           buttonRef={settingsRef}
           expanded={open}
           controls="game-settings"
@@ -352,10 +357,10 @@ export function GameToolbar({
         >
           <GearIcon />
         </ToolbarButton>
-        <ToolbarButton label={TOOLBAR_LABELS.rules} onClick={onRules}>
+        <ToolbarButton label={t(TOOLBAR_LABELS.rules)} onClick={onRules}>
           <BookIcon />
         </ToolbarButton>
-        <ToolbarButton label={TOOLBAR_LABELS.leave} onClick={onLeave}>
+        <ToolbarButton label={t(TOOLBAR_LABELS.leave)} onClick={onLeave}>
           <LeaveIcon />
         </ToolbarButton>
       </div>

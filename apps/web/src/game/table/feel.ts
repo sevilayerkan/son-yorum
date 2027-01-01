@@ -1,4 +1,5 @@
 import type { Phase, SpecialEffectId } from '@son-yorum/engine';
+import { t } from '../../i18n';
 
 export interface PublicSnap {
   version: number;
@@ -36,20 +37,20 @@ export function feelCues(prev: PublicSnap | null, next: PublicSnap): FeelCue[] {
 export function cueLabel(cue: FeelCue): string {
   switch (cue) {
     case 'deal':
-      return 'Kartlar dağıtıldı.';
+      return t('Kartlar dağıtıldı.');
     case 'tweet':
-      return 'Gündem değişti.';
+      return t('Gündem değişti.');
     case 'direction':
-      return 'Yön değişti.';
+      return t('Yön değişti.');
     case 'attack':
-      return 'Saldırı.';
+      return t('Saldırı.');
     case 'reveal':
-      return 'Yorumlar açıldı.';
+      return t('Yorumlar açıldı.');
     case 'winner':
-      return 'Tur kazananı belli.';
+      return t('Tur kazananı belli.');
     case 'draw':
-      return 'Kart çekildi.';
+      return t('Kart çekildi.');
     case 'play':
-      return 'Kart oynandı.';
+      return t('Kart oynandı.');
   }
 }

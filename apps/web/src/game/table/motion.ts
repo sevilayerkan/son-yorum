@@ -7,6 +7,7 @@ import type {
 } from '@son-yorum/engine';
 import { effectName } from '../labels.js';
 import type { SoundCue } from './audioPolicy.js';
+import { t } from '../../i18n';
 
 export interface SeatSnap {
   id: string;
@@ -161,7 +162,7 @@ function dealEvent(next: TableSnap): VisualEvent {
   return blank({
     id: `deal:${next.round}:${next.version}`,
     kind: 'deal',
-    label: 'Kartlar dağıtıldı.',
+    label: t('Kartlar dağıtıldı.'),
     sound: 'deal',
     faceDown: true,
   });
@@ -172,9 +173,9 @@ function attackAmount(latest: 'attack_two' | 'attack_four'): number {
 }
 
 function statusLabel(type: StatusEffectType): string {
-  if (type === 'verified') return 'Mavi tik açıldı.';
-  if (type === 'blocked') return 'Engelle uygulandı.';
-  return 'Gölge ban uygulandı.';
+  if (type === 'verified') return t('Mavi tik açıldı.');
+  if (type === 'blocked') return t('Engelle uygulandı.');
+  return t('Gölge ban uygulandı.');
 }
 
 function unlockedCount(prev: TableSnap, next: TableSnap): number {
@@ -259,8 +260,8 @@ export function planTableVisuals(prev: TableSnap | null, next: TableSnap): Visua
         kind: 'tweet',
         label: trendNow
           ? returned
-            ? 'Gündem değişti. Kilitli yorumlar geri döndü.'
-            : 'Gündem değişti.'
+            ? t('Gündem değişti. Kilitli yorumlar geri döndü.')
+            : t('Gündem değişti.')
           : '',
         sound: null,
         faceDown: true,
@@ -274,7 +275,7 @@ export function planTableVisuals(prev: TableSnap | null, next: TableSnap): Visua
       blank({
         id: `dir:${next.version}:${next.direction}`,
         kind: 'direction',
-        label: next.direction === 1 ? 'Yön düz.' : 'Yön ters.',
+        label: next.direction === 1 ? t('Yön düz.') : t('Yön ters.'),
         sound: 'direction',
         faceDown: true,
         effect: 'reverse',
@@ -289,12 +290,12 @@ export function planTableVisuals(prev: TableSnap | null, next: TableSnap): Visua
       next.attack.targetId !== prev.attack.targetId)
   ) {
     const amount = attackAmount(next.attack.latest);
-    const name = next.attack.latest === 'attack_four' ? 'Viral oldu' : 'Linç';
+    const name = next.attack.latest === 'attack_four' ? t('Viral oldu') : t('Linç');
     events.push(
       blank({
         id: `attack:${next.version}:${next.attack.targetId}:${next.attack.total}`,
         kind: 'attack',
-        label: `${name} +${amount}. Zincir +${next.attack.total}.`,
+        label: t('{0} +{1}. Zincir +{2}.', name, amount, next.attack.total),
         sound: 'attack',
         faceDown: true,
         playerId: next.attack.initiatorId,
@@ -311,7 +312,7 @@ export function planTableVisuals(prev: TableSnap | null, next: TableSnap): Visua
       blank({
         id: `shield:${next.version}`,
         kind: 'defense',
-        label: 'Linç Savar zinciri iptal etti.',
+        label: t('Linç Savar zinciri iptal etti.'),
         sound: 'defense',
         faceDown: true,
         playerId: prev.attack.targetId,
@@ -328,7 +329,7 @@ export function planTableVisuals(prev: TableSnap | null, next: TableSnap): Visua
       blank({
         id: `retweet:${next.version}`,
         kind: 'play',
-        label: copied ? `Retweet: ${effectName(copied)}.` : 'Retweet.',
+        label: copied ? t('Retweet: {0}.', effectName(copied)) : t('Retweet.'),
         sound: 'play',
         faceDown: true,
         effect: 'retweet',
@@ -340,7 +341,7 @@ export function planTableVisuals(prev: TableSnap | null, next: TableSnap): Visua
       blank({
         id: `flood:${next.version}`,
         kind: 'play',
-        label: 'Flood iki yorum kilitledi.',
+        label: t('Flood iki yorum kilitledi.'),
         sound: 'play',
         faceDown: true,
         effect: 'flood',
@@ -352,7 +353,7 @@ export function planTableVisuals(prev: TableSnap | null, next: TableSnap): Visua
       blank({
         id: `keyboard:${next.version}`,
         kind: 'play',
-        label: 'Klavye delikanlısı gönderildi.',
+        label: t('Klavye delikanlısı gönderildi.'),
         sound: 'play',
         faceDown: true,
         effect: 'keyboard',
@@ -365,7 +366,7 @@ export function planTableVisuals(prev: TableSnap | null, next: TableSnap): Visua
       blank({
         id: `${next.lastEffect}:${next.version}`,
         kind: 'exchange',
-        label: next.lastEffect === 'dm' ? 'DM kutusu kart değiştirdi.' : 'Eller değişti.',
+        label: next.lastEffect === 'dm' ? t('DM kutusu kart değiştirdi.') : t('Eller değişti.'),
         sound: 'exchange',
         faceDown: true,
         playerId: pair?.[0] ?? null,
@@ -380,7 +381,7 @@ export function planTableVisuals(prev: TableSnap | null, next: TableSnap): Visua
       blank({
         id: `unfollow:${next.version}`,
         kind: 'transfer',
-        label: 'Takipten çık bir kart verdi.',
+        label: t('Takipten çık bir kart verdi.'),
         sound: 'exchange',
         faceDown: true,
         playerId: pair?.from ?? null,
@@ -394,7 +395,7 @@ export function planTableVisuals(prev: TableSnap | null, next: TableSnap): Visua
       blank({
         id: `edit:${next.version}`,
         kind: 'transfer',
-        label: 'Edit kartları değiştirdi.',
+        label: t('Edit kartları değiştirdi.'),
         sound: 'exchange',
         faceDown: true,
         effect: 'edit',
@@ -406,7 +407,7 @@ export function planTableVisuals(prev: TableSnap | null, next: TableSnap): Visua
       blank({
         id: `note:${next.version}`,
         kind: 'transfer',
-        label: 'Topluluk notu yorumu geri verdi.',
+        label: t('Topluluk notu yorumu geri verdi.'),
         sound: 'exchange',
         faceDown: true,
         effect: 'note',
@@ -437,7 +438,7 @@ export function planTableVisuals(prev: TableSnap | null, next: TableSnap): Visua
       blank({
         id: `reveal:${next.round}:${next.version}`,
         kind: 'reveal',
-        label: 'Yorumlar açıldı.',
+        label: t('Yorumlar açıldı.'),
         sound: 'reveal',
         faceDown: false,
       }),
@@ -449,7 +450,7 @@ export function planTableVisuals(prev: TableSnap | null, next: TableSnap): Visua
       blank({
         id: `winner:${next.round}:${next.winnerId}:${next.winningCommentId ?? ''}`,
         kind: 'winner',
-        label: 'Tur kazananı belli.',
+        label: t('Tur kazananı belli.'),
         sound: 'winner',
         faceDown: false,
         playerId: next.winnerId,
@@ -462,7 +463,7 @@ export function planTableVisuals(prev: TableSnap | null, next: TableSnap): Visua
       blank({
         id: `match:${next.version}`,
         kind: 'match',
-        label: 'Oyun bitti.',
+        label: t('Oyun bitti.'),
         sound: 'match',
         faceDown: true,
       }),
@@ -477,7 +478,7 @@ export function planTableVisuals(prev: TableSnap | null, next: TableSnap): Visua
         blank({
           id: `last:${seat.id}:${next.round}`,
           kind: 'last-call',
-          label: 'Son Yorum!',
+          label: t('Son Yorum!'),
           sound: 'last-call',
           faceDown: true,
           playerId: seat.id,
@@ -489,7 +490,7 @@ export function planTableVisuals(prev: TableSnap | null, next: TableSnap): Visua
         blank({
           id: `place:${seat.id}:${seat.rank}`,
           kind: 'placement',
-          label: `${seat.rank}. sıra.`,
+          label: t('{0}. sıra.', seat.rank),
           sound: null,
           faceDown: true,
           playerId: seat.id,
@@ -504,7 +505,7 @@ export function planTableVisuals(prev: TableSnap | null, next: TableSnap): Visua
       blank({
         id: `pin:${next.version}`,
         kind: 'discard',
-        label: 'Başa sabitle bir kart attı.',
+        label: t('Başa sabitle bir kart attı.'),
         sound: 'play',
         faceDown: true,
         playerId: next.pinPlayerId,
@@ -524,7 +525,7 @@ export function planTableVisuals(prev: TableSnap | null, next: TableSnap): Visua
         blank({
           id: `penalty:${next.version}:${target}`,
           kind: 'draw',
-          label: `Saldırı cezası: ${grown.delta} kart.`,
+          label: t('Saldırı cezası: {0} kart.', grown.delta),
           sound: 'draw',
           faceDown: true,
           playerId: target,
@@ -549,7 +550,7 @@ export function planTableVisuals(prev: TableSnap | null, next: TableSnap): Visua
         blank({
           id: `draw:${delta.id}:${next.version}`,
           kind: 'draw',
-          label: delta.delta === 1 ? 'Kart çekildi.' : `${delta.delta} kart çekildi.`,
+          label: delta.delta === 1 ? t('Kart çekildi.') : t('{0} kart çekildi.', delta.delta),
           sound: 'draw',
           faceDown: true,
           playerId: delta.id,
@@ -629,7 +630,7 @@ export function reportVisual(targetId: string, version: number): VisualEvent {
   return blank({
     id: `report:${targetId}:${version}`,
     kind: 'report',
-    label: 'İhbar tuttu. Hedef 2 kart çeker.',
+    label: t('İhbar tuttu. Hedef 2 kart çeker.'),
     sound: 'draw',
     faceDown: true,
     targetId,
@@ -652,7 +653,7 @@ export function publicWinningContent(
 
 export function callCountdownLabel(open: boolean, seconds: number | null): string | null {
   if (!open || seconds === null) return null;
-  return `${seconds} sn`;
+  return t('{0} sn', seconds);
 }
 
 export function planDeal(playerCount: number, localIndex: number): DealPlan {

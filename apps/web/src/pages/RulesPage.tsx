@@ -9,6 +9,7 @@ import { TweetPost } from '../game/table/TweetPost';
 import { CARD_BLURB } from '../game/table/cardVisual';
 import { RulesAccordions } from '../site/RulesContent';
 import { SiteLayout } from '../site/SiteLayout';
+import { getLanguage, t } from '../i18n';
 
 /** Catalog content for the example round. Ids, so the text always matches the real deck. */
 export const EXAMPLE_TWEET_ID = 'tweet_015';
@@ -17,6 +18,9 @@ export const EXAMPLE_COMMENTS: { player: string; contentId: string; winner: bool
   { player: 'Bora', contentId: 'comment_049', winner: true },
   { player: 'Cem', contentId: 'comment_053', winner: false },
 ];
+/** The same round with the English deck, in the same player order. */
+export const EXAMPLE_TWEET_ID_EN = 'en_tweet_013';
+export const EXAMPLE_COMMENT_IDS_EN = ['en_comment_001', 'en_comment_188', 'en_comment_025'];
 
 export const SHOWCASE_CARDS: { effectId: SpecialEffectId; text: string }[] = [
   {
@@ -49,17 +53,17 @@ function Special({ effectId }: { effectId: SpecialEffectId }) {
       kind="special"
       effectId={effectId}
       title={effectName(effectId)}
-      body={CARD_BLURB[effectId]}
+      body={t(CARD_BLURB[effectId])}
       compact
     />
   );
 }
 
-const STEPS: { title: string; text: string; picture: ReactNode }[] = [
+const STEPS: { title: string; text: string; picture: () => ReactNode }[] = [
   {
     title: 'Kartlarını al',
-    text: 'Her oyuncuya 5 yorum kartı ve 1 özel kart dağıtılır. Ortaya bir tweet açılır. Oyuna kimin başlayacağı rastgele belirlenir.',
-    picture: (
+    text: 'Her oyuncuya 5 yorum kartı ve 1 özel kart dağıtılır; oda sahibi yorum kartı sayısını değiştirebilir. Ortaya bir tweet açılır. Oyuna kimin başlayacağı rastgele belirlenir.',
+    picture: () => (
       <div className="flex items-end justify-center -space-x-8">
         {[-12, -6, 0, 6, 12].map((angle) => (
           <MiniCard key={angle} className="origin-bottom">
@@ -77,14 +81,14 @@ const STEPS: { title: string; text: string; picture: ReactNode }[] = [
   {
     title: 'Sıran gelince oyna',
     text: 'Sıra sana gelince bir kart oynarsın ya da desteden bir kart çekersin. Çektiğin kartı hemen oynayabilir ya da elinde tutabilirsin. Yorumunu gönderdikten sonra bu tweet bitene kadar sıra sana gelmez, ama saldırılara cevap verebilirsin.',
-    picture: (
+    picture: () => (
       <div className="flex items-center justify-center gap-3">
         <MiniCard>
           <CardBack />
         </MiniCard>
-        <span className="text-xs font-semibold text-muted">çek ya da oyna</span>
+        <span className="text-xs font-semibold text-muted">{t('çek ya da oyna')}</span>
         <MiniCard>
-          <Comment title="Yorum" />
+          <Comment title={t('Yorum')} />
         </MiniCard>
       </div>
     ),
@@ -92,21 +96,21 @@ const STEPS: { title: string; text: string; picture: ReactNode }[] = [
   {
     title: 'Kazanan yorumu belirle',
     text: 'Herkes yorumunu gönderince bütün yorumlar aynı anda açılır. Kazananı oda sahibi seçer ya da oyuncular oylar. Yalnızca tek yorum varsa o yorum kendiliğinden kazanır.',
-    picture: (
+    picture: () => (
       <div className="flex items-end justify-center gap-2">
         <MiniCard className="opacity-70">
-          <Comment title="Yorum" />
+          <Comment title={t('Yorum')} />
         </MiniCard>
         <div className="flex flex-col items-center gap-1">
           <MiniCard className="rounded-xl ring-2 ring-accent">
             <Comment />
           </MiniCard>
           <span className="rounded-full bg-accent px-2 text-[10px] font-bold text-table">
-            Kazanan
+            {t('Kazanan')}
           </span>
         </div>
         <MiniCard className="opacity-70">
-          <Comment title="Yorum" />
+          <Comment title={t('Yorum')} />
         </MiniCard>
       </div>
     ),
@@ -114,10 +118,10 @@ const STEPS: { title: string; text: string; picture: ReactNode }[] = [
   {
     title: 'Kartlarını ilk sen bitir',
     text: 'Kazananın yorum kartı elinden çıkar; diğerleri gönderdikleri yorum kadar kart çeker. Elindeki son kartı oynayan oyunu bitirir: ilk bitiren birinci, sonraki ikinci olur. Oyunda tek kişi kalınca oyun sona erer.',
-    picture: (
+    picture: () => (
       <div className="flex items-center justify-center gap-3">
         <MiniCard>
-          <Comment title="Son kart" />
+          <Comment title={t('Son kart')} />
         </MiniCard>
         <span className="grid h-12 w-12 place-items-center rounded-full border-2 border-accent bg-elevated text-lg font-black text-ink">
           1.
@@ -147,13 +151,100 @@ const SON_YORUM_POINTS = [
   'Başka bir oyuncunun kartı yüzünden tek kartın kalsa da söylemen gerekir. Son kartını oynadığında ihbar hakkı kapanır.',
 ];
 
+/** The four steps. Shown on the home page, the Rules page and the in-game rules dialog. */
+export function HowToSteps() {
+  return (
+    <section aria-labelledby="steps-title">
+      <h2 id="steps-title" className="mb-4 text-2xl font-bold">
+        {t('Dört adımda oyunu öğren')}
+      </h2>
+      <ol className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        {STEPS.map((step, index) => (
+          <li
+            key={step.title}
+            className="flex flex-col rounded-2xl border border-border bg-surface p-4"
+          >
+            <div className="mb-4 grid h-28 place-items-center overflow-hidden" aria-hidden="true">
+              {step.picture()}
+            </div>
+            <p className={EYEBROW}>
+              {t('ADIM')} {index + 1}
+            </p>
+            <h3 className="mt-1 font-semibold">{t(step.title)}</h3>
+            <p className="mt-1 text-sm text-muted">{t(step.text)}</p>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
+/** One worked round with real catalog cards. Shown in the same places as the steps. */
+export function ExampleRound() {
+  const english = getLanguage() === 'en';
+  const tweet = cardText(english ? EXAMPLE_TWEET_ID_EN : EXAMPLE_TWEET_ID);
+  return (
+    <section aria-labelledby="example-title">
+      <h2 id="example-title" className="text-2xl font-bold">
+        {t('Örnek bir tur')}
+      </h2>
+      <p className="mt-1 mb-4 max-w-2xl text-muted">
+        {t(
+          'Ayşe, Bora ve Cem aynı tweete birer yorum gönderdi. Herkes gönderdikten sonra yorumlar, kimin yazdığıyla birlikte aynı anda açılır.',
+        )}
+      </p>
+      <div className="grid gap-4 rounded-2xl border border-border bg-table p-4 sm:p-5">
+        <TweetPost text={tweet} round={1} />
+        <ul className="grid gap-3 sm:grid-cols-3" aria-label={t('Açılan yorumlar')}>
+          {EXAMPLE_COMMENTS.map((entry, index) => (
+            <li key={entry.contentId} className="flex min-w-0 flex-col gap-2">
+              <p className="flex items-center justify-between gap-2 text-sm font-semibold">
+                <span>{t(entry.player)}</span>
+                {entry.winner ? (
+                  <span className="rounded-full bg-accent px-2 py-0.5 text-xs text-table">
+                    {t('Kazanan')}
+                  </span>
+                ) : null}
+              </p>
+              <div
+                className={`h-24 rounded-xl sm:h-32 ${entry.winner ? 'ring-2 ring-accent ring-offset-2 ring-offset-table' : ''}`}
+              >
+                <CardFace
+                  kind="comment"
+                  title={cardText(
+                    (english ? EXAMPLE_COMMENT_IDS_EN[index] : undefined) ?? entry.contentId,
+                  )}
+                  body=""
+                />
+              </div>
+            </li>
+          ))}
+        </ul>
+        <ol className="list-decimal space-y-1 pl-5 text-sm leading-6">
+          <li>
+            {t(
+              'Oda sahibi Ayşe, kazanan olarak Bora’nın yorumunu seçti. Oylama açık olsaydı en çok oyu alan yorum kazanırdı.',
+            )}
+          </li>
+          <li>
+            {t(
+              'Bora’nın yorum kartı atılır ve yerine yenisi gelmez; Bora’nın eli bir kart azalır.',
+            )}
+          </li>
+          <li>{t('Ayşe ile Cem kazanamadıkları için birer kart çeker.')}</li>
+          <li>{t('Ardından yeni bir tweet açılır ve ilk sıra Bora’nındır.')}</li>
+        </ol>
+      </div>
+    </section>
+  );
+}
+
 /**
  * The How to Play body. The Rules page shows it, and so does the in-game rules dialog
  * (`inGame`), where the title is a dialog heading and links open in a new tab so the
  * player never leaves the match.
  */
 export function HowToPlayContent({ inGame = false }: { inGame?: boolean }) {
-  const tweet = cardText(EXAMPLE_TWEET_ID);
   const Title = inGame ? 'h2' : 'h1';
   const newTab = inGame ? { target: '_blank', rel: 'noopener noreferrer' } : {};
   return (
@@ -163,33 +254,35 @@ export function HowToPlayContent({ inGame = false }: { inGame?: boolean }) {
         className="grid items-center gap-6 rounded-3xl border border-border bg-surface p-5 sm:p-8 md:grid-cols-[minmax(0,1fr)_auto]"
       >
         <div className="min-w-0">
-          <p className={EYEBROW}>NASIL OYNANIR</p>
+          <p className={EYEBROW}>{t('NASIL OYNANIR')}</p>
           <Title id="rules-title" className="mt-1 text-3xl font-bold tracking-tight sm:text-4xl">
-            Nasıl oynanır?
+            {t('Nasıl oynanır?')}
           </Title>
           <p className="mt-3 max-w-xl text-lg text-ink">
-            Ortadaki tweete en iyi yorumu yap, elindeki kartları ilk sen bitir.
+            {t('Ortadaki tweete en iyi yorumu yap, elindeki kartları ilk sen bitir.')}
           </p>
           <p className="mt-2 max-w-xl text-muted">
-            Her turda ortaya bir tweet gelir ve herkes elindeki yorum kartlarından birini gönderir.
-            Kazanan yorumun kartı elden çıkar, diğerleri kart çeker. Elindeki kartları ilk bitiren
-            birinci olur.
+            {t(
+              'Her turda ortaya bir tweet gelir ve herkes elindeki yorum kartlarından birini gönderir. Kazanan yorumun kartı elden çıkar, diğerleri kart çeker. Elindeki kartları ilk bitiren birinci olur.',
+            )}
           </p>
-          <ul className="mt-4 flex flex-wrap gap-2 text-xs font-semibold" aria-label="Kısaca">
-            {['2–16 oyuncu', 'Hesap yok', 'Oda koduyla oyna', 'Tek oyunculu mod'].map((fact) => (
-              <li key={fact} className="rounded-full border border-border bg-elevated px-3 py-1">
-                {fact}
-              </li>
-            ))}
+          <ul className="mt-4 flex flex-wrap gap-2 text-xs font-semibold" aria-label={t('Kısaca')}>
+            {[t('2–16 oyuncu'), t('Hesap yok'), t('Oda koduyla oyna'), t('Tek oyunculu mod')].map(
+              (fact) => (
+                <li key={fact} className="rounded-full border border-border bg-elevated px-3 py-1">
+                  {fact}
+                </li>
+              ),
+            )}
           </ul>
           <div className="mt-5 flex flex-wrap gap-2">
             {inGame ? null : (
               <Link to="/create" className="btn-primary">
-                Oda oluştur
+                {t('Oda oluştur')}
               </Link>
             )}
             <Link to="/cards" className="btn-ghost" {...newTab}>
-              Kartları incele
+              {t('Kartları incele')}
             </Link>
           </div>
         </div>
@@ -202,120 +295,64 @@ export function HowToPlayContent({ inGame = false }: { inGame?: boolean }) {
               kind="special"
               effectId="attack_two"
               title={effectName('attack_two')}
-              body={CARD_BLURB.attack_two}
+              body={t(CARD_BLURB.attack_two)}
             />
           </div>
           <div className="absolute top-0 left-1/2 h-36 w-24 -translate-x-1/2">
-            <CardFace kind="comment" title={cardText('comment_049')} body="" />
+            <CardFace
+              kind="comment"
+              title={cardText(getLanguage() === 'en' ? 'en_comment_001' : 'comment_049')}
+              body=""
+            />
           </div>
         </div>
       </section>
 
-      <section aria-labelledby="steps-title">
-        <h2 id="steps-title" className="mb-4 text-2xl font-bold">
-          Dört adımda oyunu öğren
-        </h2>
-        <ol className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {STEPS.map((step, index) => (
-            <li
-              key={step.title}
-              className="flex flex-col rounded-2xl border border-border bg-surface p-4"
-            >
-              <div className="mb-4 grid h-28 place-items-center overflow-hidden" aria-hidden="true">
-                {step.picture}
-              </div>
-              <p className={EYEBROW}>ADIM {index + 1}</p>
-              <h3 className="mt-1 font-semibold">{step.title}</h3>
-              <p className="mt-1 text-sm text-muted">{step.text}</p>
-            </li>
-          ))}
-        </ol>
-      </section>
+      <HowToSteps />
 
-      <section aria-labelledby="example-title">
-        <h2 id="example-title" className="text-2xl font-bold">
-          Örnek bir tur
-        </h2>
-        <p className="mt-1 mb-4 max-w-2xl text-muted">
-          Ayşe, Bora ve Cem aynı tweete birer yorum gönderdi. Herkes gönderdikten sonra yorumlar,
-          kimin yazdığıyla birlikte aynı anda açılır.
-        </p>
-        <div className="grid gap-4 rounded-2xl border border-border bg-table p-4 sm:p-5">
-          <TweetPost text={tweet} round={1} />
-          <ul className="grid gap-3 sm:grid-cols-3" aria-label="Açılan yorumlar">
-            {EXAMPLE_COMMENTS.map((entry) => (
-              <li key={entry.contentId} className="flex min-w-0 flex-col gap-2">
-                <p className="flex items-center justify-between gap-2 text-sm font-semibold">
-                  <span>{entry.player}</span>
-                  {entry.winner ? (
-                    <span className="rounded-full bg-accent px-2 py-0.5 text-xs text-table">
-                      Kazanan
-                    </span>
-                  ) : null}
-                </p>
-                <div
-                  className={`h-24 rounded-xl sm:h-32 ${entry.winner ? 'ring-2 ring-accent ring-offset-2 ring-offset-table' : ''}`}
-                >
-                  <CardFace kind="comment" title={cardText(entry.contentId)} body="" />
-                </div>
-              </li>
-            ))}
-          </ul>
-          <ol className="list-decimal space-y-1 pl-5 text-sm leading-6">
-            <li>
-              Oda sahibi Ayşe, kazanan olarak Bora’nın yorumunu seçti. Oylama açık olsaydı en çok
-              oyu alan yorum kazanırdı.
-            </li>
-            <li>
-              Bora’nın yorum kartı atılır ve yerine yenisi gelmez; Bora’nın eli bir kart azalır.
-            </li>
-            <li>Ayşe ile Cem kazanamadıkları için birer kart çeker.</li>
-            <li>Ardından yeni bir tweet açılır ve ilk sıra Bora’nındır.</li>
-          </ol>
-        </div>
-      </section>
+      <ExampleRound />
 
       <section aria-labelledby="judging-title">
         <h2 id="judging-title" className="mb-4 text-2xl font-bold">
-          Kazananı kim seçer?
+          {t('Kazananı kim seçer?')}
         </h2>
         <div className="grid gap-3 md:grid-cols-2">
           <article className="rounded-2xl border border-border bg-surface p-4">
-            <p className={EYEBROW}>VARSAYILAN</p>
-            <h3 className="mt-1 text-lg font-semibold">Oda sahibi seçer</h3>
+            <p className={EYEBROW}>{t('VARSAYILAN')}</p>
+            <h3 className="mt-1 text-lg font-semibold">{t('Oda sahibi seçer')}</h3>
             <ul className="mt-2 list-disc space-y-1.5 pl-5 text-sm leading-6">
               {HOST_POINTS.map((point) => (
-                <li key={point}>{point}</li>
+                <li key={point}>{t(point)}</li>
               ))}
             </ul>
           </article>
           <article className="rounded-2xl border border-border bg-surface p-4">
-            <p className={EYEBROW}>LOBİDE SEÇİLİR</p>
-            <h3 className="mt-1 text-lg font-semibold">Oylama</h3>
+            <p className={EYEBROW}>{t('LOBİDE SEÇİLİR')}</p>
+            <h3 className="mt-1 text-lg font-semibold">{t('Oylama')}</h3>
             <ul className="mt-2 list-disc space-y-1.5 pl-5 text-sm leading-6">
               {VOTE_POINTS.map((point) => (
-                <li key={point}>{point}</li>
+                <li key={point}>{t(point)}</li>
               ))}
             </ul>
           </article>
         </div>
         <p className="mt-3 rounded-xl border border-border bg-elevated px-4 py-3 text-sm">
-          <strong>Yalnızca tek yorum varsa</strong> iki yöntemde de o yorum kendiliğinden kazanır;
-          seçim ya da oylama yapılmaz.
+          <strong>{t('Yalnızca tek yorum varsa')}</strong>{' '}
+          {t('iki yöntemde de o yorum kendiliğinden kazanır; seçim ya da oylama yapılmaz.')}
         </p>
       </section>
 
       <section aria-labelledby="cards-title">
         <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
           <h2 id="cards-title" className="text-2xl font-bold">
-            Üç kartla tanış
+            {t('Üç kartla tanış')}
           </h2>
           <Link
             to="/cards"
             className="text-sm font-semibold text-accent underline-offset-4 hover:underline"
             {...newTab}
           >
-            17 kartın tamamını Kartlar sayfasında incele
+            {t('17 kartın tamamını Kartlar sayfasında incele')}
           </Link>
         </div>
         <ul className="grid gap-3 lg:grid-cols-3">
@@ -329,23 +366,25 @@ export function HowToPlayContent({ inGame = false }: { inGame?: boolean }) {
                   kind="special"
                   effectId={card.effectId}
                   title={effectName(card.effectId)}
-                  body={CARD_BLURB[card.effectId]}
+                  body={t(CARD_BLURB[card.effectId])}
                   compact
                 />
               </div>
               <div className="min-w-0">
                 <h3 className="font-semibold">{effectName(card.effectId)}</h3>
-                <p className="mt-1 text-sm text-muted">{card.text}</p>
+                <p className="mt-1 text-sm text-muted">{t(card.text)}</p>
               </div>
             </li>
           ))}
         </ul>
         <div className="mt-3 rounded-2xl border border-border bg-surface p-4">
-          <h3 className="font-semibold">Örnek saldırı</h3>
+          <h3 className="font-semibold">{t('Örnek saldırı')}</h3>
           <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm leading-6">
-            <li>Ayşe, Bora’ya Linç oynar: Bora’yı 2 kart cezası bekler.</li>
-            <li>Bora üstüne bir Linç daha ekleyip cezayı Cem’e aktarır: ceza artık 4 kart.</li>
-            <li>Cem Linç Savar oynar: cezanın tamamı iptal olur, kimse kart çekmez.</li>
+            <li>{t('Ayşe, Bora’ya Linç oynar: Bora’yı 2 kart cezası bekler.')}</li>
+            <li>
+              {t('Bora üstüne bir Linç daha ekleyip cezayı Cem’e aktarır: ceza artık 4 kart.')}
+            </li>
+            <li>{t('Cem Linç Savar oynar: cezanın tamamı iptal olur, kimse kart çekmez.')}</li>
           </ol>
         </div>
       </section>
@@ -354,24 +393,25 @@ export function HowToPlayContent({ inGame = false }: { inGame?: boolean }) {
         aria-labelledby="son-yorum-title"
         className="rounded-2xl border-2 border-accent bg-elevated p-5"
       >
-        <p className={EYEBROW}>UNUTMA</p>
+        <p className={EYEBROW}>{t('UNUTMA')}</p>
         <h2 id="son-yorum-title" className="mt-1 text-2xl font-bold">
-          Tek kartın mı kaldı? “Son Yorum!” de
+          {t('Tek kartın mı kaldı? “Son Yorum!” de')}
         </h2>
         <ul className="mt-3 list-disc space-y-1.5 pl-5 text-sm leading-6">
           {SON_YORUM_POINTS.map((point) => (
-            <li key={point}>{point}</li>
+            <li key={point}>{t(point)}</li>
           ))}
         </ul>
       </section>
 
       <section aria-labelledby="details-title">
         <h2 id="details-title" className="text-2xl font-bold">
-          Ayrıntılı kurallar
+          {t('Ayrıntılı kurallar')}
         </h2>
         <p className="mt-1 mb-4 max-w-2xl text-muted">
-          Kuralların tamamı burada. Bir başlığı açmak için üzerine tıkla ya da klavyeyle seçip
-          Enter’a bas.
+          {t(
+            'Kuralların tamamı burada. Bir başlığı açmak için üzerine tıkla ya da klavyeyle seçip Enter’a bas.',
+          )}
         </p>
         <RulesAccordions />
       </section>

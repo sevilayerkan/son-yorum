@@ -13,7 +13,13 @@ import {
   type GameEvent,
   type TimerSettings,
 } from '@son-yorum/engine';
-import { nicknameKey, type BotDifficulty, type BotSpeed, type ErrorCode } from '@son-yorum/shared';
+import {
+  nicknameKey,
+  type BotDifficulty,
+  type BotSpeed,
+  type DeckLanguage,
+  type ErrorCode,
+} from '@son-yorum/shared';
 import { roomStatus, type Member, type RoomSnapshot } from './types.js';
 
 export interface LogicContext {
@@ -109,6 +115,7 @@ export function createRoom(input: {
   nickname: string;
   tokenHash: string;
   now: number;
+  deckLanguage?: DeckLanguage | undefined;
 }): RoomSnapshot {
   return {
     schemaVersion: V1_SNAPSHOT_SCHEMA,
@@ -117,7 +124,10 @@ export function createRoom(input: {
     version: 1,
     ownerId: input.ownerId,
     mode: 'multiplayer',
-    settings: { timers: { ...DEFAULT_TIMERS } },
+    settings: {
+      timers: { ...DEFAULT_TIMERS },
+      ...(input.deckLanguage === undefined ? {} : { deckLanguage: input.deckLanguage }),
+    },
     members: [
       {
         id: input.ownerId,
@@ -150,11 +160,18 @@ export function createSoloRoom(input: {
   tokenHash: string;
   now: number;
   timers: TimerSettings;
+  // Required, so a caller cannot drop a chosen setting unnoticed.
+  startingComments: number | undefined;
+  deckLanguage: DeckLanguage | undefined;
   bots: SoloBotInput[];
 }): RoomSnapshot {
   const room = createRoom(input);
   room.mode = 'single';
-  room.settings = { timers: { ...input.timers } };
+  room.settings = {
+    ...room.settings,
+    timers: { ...input.timers },
+    ...(input.startingComments === undefined ? {} : { startingComments: input.startingComments }),
+  };
   for (const bot of input.bots) {
     room.members.push({
       id: bot.id,
@@ -374,17 +391,25 @@ export function updateSettings(
   room: RoomSnapshot,
   actorId: string,
   timers: TimerSettings,
-  evaluationMode?: EvaluationMode,
+  changes: {
+    evaluationMode?: EvaluationMode | undefined;
+    startingComments?: number | undefined;
+    deckLanguage?: DeckLanguage | undefined;
+  } = {},
 ): LogicResult {
   if (!isOwner(room, actorId)) return fail('NOT_OWNER');
   if (roomStatus(room) === 'playing') return fail('NOT_IN_LOBBY');
-  if (evaluationMode === 'vote' && isSingle(room)) return fail('SOLO_PRIVATE');
+  if (changes.evaluationMode === 'vote' && isSingle(room)) return fail('SOLO_PRIVATE');
   const next = clone(room);
-  const mode = evaluationMode ?? room.settings.evaluationMode;
-  next.settings =
-    mode === undefined
-      ? { timers: { ...timers } }
-      : { timers: { ...timers }, evaluationMode: mode };
+  const mode = changes.evaluationMode ?? room.settings.evaluationMode;
+  const comments = changes.startingComments ?? room.settings.startingComments;
+  const language = changes.deckLanguage ?? room.settings.deckLanguage;
+  next.settings = {
+    timers: { ...timers },
+    ...(mode === undefined ? {} : { evaluationMode: mode }),
+    ...(comments === undefined ? {} : { startingComments: comments }),
+    ...(language === undefined ? {} : { deckLanguage: language }),
+  };
   return done(next);
 }
 
@@ -414,6 +439,9 @@ function newGame(
       matchMode: isSingle(room) ? 'single' : 'multiplayer',
       ...(isSingle(room) ? { humanId: room.ownerId } : {}),
       evaluationMode: mode,
+      ...(room.settings.startingComments === undefined
+        ? {}
+        : { startingComments: room.settings.startingComments }),
     },
     { now },
   );

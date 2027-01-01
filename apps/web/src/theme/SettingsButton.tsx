@@ -21,6 +21,8 @@ import { GearIcon } from './GearIcon';
 import { SeasonalToggles } from './SeasonalToggles';
 import { StreamerToggle } from './StreamerToggle';
 import { ThemePicker } from './ThemePicker';
+import { t } from '../i18n';
+import { LanguagePicker } from '../i18n/LanguagePicker';
 
 function boxOf(rect: DOMRect): TooltipBox {
   return { top: rect.top, left: rect.left, width: rect.width, height: rect.height };
@@ -130,11 +132,12 @@ export function SettingsButton() {
             ref={popoverRef}
             id={panelId}
             role="dialog"
-            aria-label="Görünüm ve ses"
+            aria-label={t('Görünüm ve ses')}
             className="settings-popover"
             style={{ visibility: 'hidden' }}
           >
             <div className="flex flex-col gap-2">
+              <LanguagePicker />
               <ThemePicker />
               <SeasonalToggles />
               <StreamerToggle />
@@ -146,8 +149,8 @@ export function SettingsButton() {
                   commit({ ...prefs, motionOn: !prefs.motionOn });
                 }}
               >
-                <span>{TOOLBAR_LABELS.motion}</span>
-                <span>{prefs.motionOn ? 'Açık' : 'Kapalı'}</span>
+                <span>{t(TOOLBAR_LABELS.motion)}</span>
+                <span>{prefs.motionOn ? t('Açık') : t('Kapalı')}</span>
               </button>
               <button
                 className="btn-quiet min-h-11 w-full justify-between"
@@ -160,12 +163,12 @@ export function SettingsButton() {
                   else releaseSound();
                 }}
               >
-                <span>{TOOLBAR_LABELS.sound}</span>
-                <span>{prefs.soundOn ? 'Açık' : 'Kapalı'}</span>
+                <span>{t(TOOLBAR_LABELS.sound)}</span>
+                <span>{prefs.soundOn ? t('Açık') : t('Kapalı')}</span>
               </button>
               <label className="flex flex-col gap-1 px-1 text-sm">
                 <span className="flex items-center justify-between">
-                  <span>{TOOLBAR_LABELS.volume}</span>
+                  <span>{t(TOOLBAR_LABELS.volume)}</span>
                   <span className="tabular-nums">{volumePercentLabel(prefs.volume)}</span>
                 </span>
                 <input
@@ -176,7 +179,7 @@ export function SettingsButton() {
                   step="0.1"
                   value={prefs.volume}
                   disabled={sliderDisabled}
-                  aria-label={TOOLBAR_LABELS.volume}
+                  aria-label={t(TOOLBAR_LABELS.volume)}
                   aria-valuetext={volumePercentLabel(prefs.volume)}
                   onChange={(event) => {
                     commit({ ...prefs, volume: clampVolume(Number(event.target.value)) });
@@ -196,8 +199,8 @@ export function SettingsButton() {
         ref={buttonRef}
         className="toolbar-control toolbar-control-icon btn-quiet shrink-0"
         type="button"
-        aria-label={TOOLBAR_LABELS.settings}
-        title={TOOLBAR_LABELS.settings}
+        aria-label={t(TOOLBAR_LABELS.settings)}
+        title={t(TOOLBAR_LABELS.settings)}
         aria-expanded={open}
         aria-controls={panelId}
         onClick={() => {

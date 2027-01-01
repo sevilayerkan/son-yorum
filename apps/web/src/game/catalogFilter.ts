@@ -1,4 +1,5 @@
 import type { SpecialEffectId } from '@son-yorum/engine';
+import { t } from '../i18n';
 
 export const CATALOG_FILTERS = ['all', 'action', 'reaction', 'support', 'dynamic'] as const;
 
@@ -28,6 +29,6 @@ export function cardMatchesFilter(effectId: SpecialEffectId, filter: CatalogFilt
 
 export function catalogCategoryLabel(effectId: SpecialEffectId): string {
   return catalogKinds(effectId)
-    .map((kind) => CATALOG_FILTER_LABEL[kind])
+    .map((kind) => t(CATALOG_FILTER_LABEL[kind]))
     .join(' · ');
 }

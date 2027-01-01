@@ -14,6 +14,7 @@ import {
   trackBrowserPage,
   watchAppearance,
 } from './browser';
+import { t } from '../i18n';
 
 function useConsentChoice(): ReturnType<typeof browserConsent> {
   const [choice, setChoice] = useState(browserConsent);
@@ -35,7 +36,7 @@ export function AnalyticsConsentControl() {
   if (!config.enabled) return null;
   return (
     <div className="flex flex-col gap-2 border-t border-border pt-2">
-      <p className="px-1 text-sm text-muted">Kullanım ölçümü</p>
+      <p className="px-1 text-sm text-muted">{t('Kullanım ölçümü')}</p>
       <div className="flex gap-2">
         <button
           className="btn-quiet min-h-11 flex-1"
@@ -45,7 +46,7 @@ export function AnalyticsConsentControl() {
             chooseAnalyticsConsent('rejected');
           }}
         >
-          Reddet
+          {t('Reddet')}
         </button>
         <button
           className="btn-quiet min-h-11 flex-1"
@@ -55,7 +56,7 @@ export function AnalyticsConsentControl() {
             chooseAnalyticsConsent('accepted');
           }}
         >
-          Kabul et
+          {t('Kabul et')}
         </button>
       </div>
     </div>
@@ -66,13 +67,13 @@ function AnalyticsConsentBanner() {
   return (
     <div
       role="dialog"
-      aria-label="Kullanım ölçümü"
+      aria-label={t('Kullanım ölçümü')}
       className="fixed inset-x-3 bottom-3 z-[70] mx-auto flex max-w-xl flex-col gap-3 rounded-xl border border-border bg-surface p-3 text-sm shadow-lg sm:flex-row sm:items-center"
     >
       <p className="min-w-0 flex-1 text-muted">
-        Sayfa ve görünüm tercihlerini ölçmek için onayın gerekir.{' '}
+        {t('Sayfa ve görünüm tercihlerini ölçmek için onayın gerekir.')}{' '}
         <Link className="underline" to="/privacy">
-          Gizlilik
+          {t('Gizlilik')}
         </Link>
       </p>
       <div className="flex gap-2">
@@ -83,7 +84,7 @@ function AnalyticsConsentBanner() {
             chooseAnalyticsConsent('rejected');
           }}
         >
-          Reddet
+          {t('Reddet')}
         </button>
         <button
           className="btn-quiet min-h-11 flex-1"
@@ -92,7 +93,7 @@ function AnalyticsConsentBanner() {
             chooseAnalyticsConsent('accepted');
           }}
         >
-          Kabul et
+          {t('Kabul et')}
         </button>
       </div>
     </div>

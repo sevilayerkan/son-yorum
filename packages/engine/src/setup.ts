@@ -5,6 +5,8 @@ import { beginTweet, syncWait } from './flow.js';
 import {
   INITIAL_COMMENTS,
   INITIAL_SPECIALS,
+  STARTING_COMMENTS_MAX,
+  STARTING_COMMENTS_MIN,
   MATCH_DECK_COMMENTS,
   MAX_PLAYERS,
   MIN_PLAYERS,
@@ -24,7 +26,15 @@ import {
   type TweetInstance,
 } from './types.js';
 
-export { INITIAL_COMMENTS, INITIAL_SPECIALS, MATCH_DECK_COMMENTS, MAX_PLAYERS, MIN_PLAYERS };
+export {
+  INITIAL_COMMENTS,
+  INITIAL_SPECIALS,
+  MATCH_DECK_COMMENTS,
+  MAX_PLAYERS,
+  MIN_PLAYERS,
+  STARTING_COMMENTS_MAX,
+  STARTING_COMMENTS_MIN,
+};
 
 export interface NewPlayer {
   id: string;
@@ -42,6 +52,8 @@ export interface CreateGameInput {
   humanId?: string;
   /** Defaults to host selection. Voting needs a multiplayer match of at least three players. */
   evaluationMode?: EvaluationMode;
+  /** Comments dealt to each player, and to late joiners. Defaults to five. */
+  startingComments?: number;
 }
 
 /** Fewest players a voting match may start with. */
@@ -178,6 +190,20 @@ export function createGame(input: CreateGameInput, context: CommandContext): Cre
       error: engineError('NOT_ENOUGH_VOTERS', `Voting needs ${String(MIN_VOTERS)} players`),
     };
   }
+  const startingComments = input.startingComments ?? INITIAL_COMMENTS;
+  if (
+    !Number.isInteger(startingComments) ||
+    startingComments < STARTING_COMMENTS_MIN ||
+    startingComments > STARTING_COMMENTS_MAX
+  ) {
+    return {
+      ok: false,
+      error: engineError(
+        'INVALID_SETTINGS',
+        `Starting comments must be between ${String(STARTING_COMMENTS_MIN)} and ${String(STARTING_COMMENTS_MAX)}`,
+      ),
+    };
+  }
   const catalogError = validateCatalog(catalog);
   if (catalogError !== null)
     return { ok: false, error: engineError('INVALID_CONTENT', catalogError) };
@@ -189,7 +215,7 @@ export function createGame(input: CreateGameInput, context: CommandContext): Cre
     comments,
   });
   if (
-    commentIds.length < players.length * INITIAL_COMMENTS ||
+    commentIds.length < players.length * startingComments ||
     specialIds.length < players.length * INITIAL_SPECIALS
   ) {
     return { ok: false, error: engineError('INSUFFICIENT_CONTENT', 'Not enough cards to deal') };
@@ -198,6 +224,7 @@ export function createGame(input: CreateGameInput, context: CommandContext): Cre
   const settings: GameSettings = {
     timers: { ...DEFAULT_TIMERS, ...input.timers },
     evaluationMode,
+    startingComments,
   };
   const playerStates: Record<string, PlayerState> = {};
   const hands: Record<string, string[]> = {};
@@ -273,7 +300,7 @@ export function createGame(input: CreateGameInput, context: CommandContext): Cre
   shuffleInPlace(state, specialIds);
   for (const playerId of playerIds) {
     const hand = hands[playerId] ?? [];
-    hand.push(...commentIds.splice(0, INITIAL_COMMENTS));
+    hand.push(...commentIds.splice(0, startingComments));
     hand.push(...specialIds.splice(0, INITIAL_SPECIALS));
   }
   state.drawPile = [...commentIds, ...specialIds];

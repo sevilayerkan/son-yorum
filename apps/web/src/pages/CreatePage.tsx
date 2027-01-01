@@ -2,6 +2,7 @@ import { useState, type SubmitEvent } from 'react';
 import { useNavigate } from 'react-router';
 import { useGame } from '../game/GameContext';
 import { FormFrame } from '../site/FormFrame';
+import { t } from '../i18n';
 
 export function CreatePage() {
   const { createRoom, notice, clearNotice } = useGame();
@@ -20,10 +21,10 @@ export function CreatePage() {
   };
 
   return (
-    <FormFrame title="Kendi masanı kur">
+    <FormFrame title={t('Kendi masanı kur')}>
       <form onSubmit={submit} className="flex flex-col gap-3">
         <label className="flex flex-col gap-1 text-sm font-semibold" htmlFor="nickname">
-          Takma ad
+          {t('Takma ad')}
           <input
             id="nickname"
             className="field"
@@ -37,7 +38,7 @@ export function CreatePage() {
         </label>
         {notice ? <p className="text-sm text-warning">{notice}</p> : null}
         <button className="btn-primary" type="submit" disabled={pending}>
-          {pending ? 'Oluşturuluyor…' : 'Oda oluştur'}
+          {pending ? t('Oluşturuluyor…') : t('Oda oluştur')}
         </button>
       </form>
     </FormFrame>

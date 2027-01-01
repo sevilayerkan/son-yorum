@@ -1,6 +1,7 @@
 import type { PlayerStatus, SelectionStatus, StatusEffectType } from '@son-yorum/engine';
 import { useEffect, useRef } from 'react';
 import type { PulseKind } from './motion';
+import { t } from '../../i18n';
 
 export interface SeatCard {
   id: string;
@@ -36,22 +37,22 @@ const EFFECT_MARK: Record<StatusEffectType, string> = {
 /** Compact facts for one seat. Effects stay as icons; these labels wrap. */
 export function seatStatusLabels(seat: SeatCard, socketDown: boolean): string[] {
   const labels: string[] = [];
-  if (seat.self) labels.push('Sen');
-  if (seat.owner) labels.push('Oda sahibi');
-  if (seat.bot) labels.push('Bot');
-  if (seat.turn) labels.push(seat.self ? 'Sıra sende' : 'Oynuyor');
-  if (seat.target) labels.push('Hedef');
-  if (seat.selectionStatus === 'locked') labels.push('Gönderdi');
-  if (seat.selectionStatus === 'passed') labels.push('Pas');
-  if (seat.lastCall === 'called') labels.push('Son Yorum');
-  if (seat.lastCall === 'notCalled') labels.push('Son Yorum yok');
-  if (seat.disconnected || (seat.self && socketDown)) labels.push('Bağlantı koptu');
-  if (seat.status === 'left') labels.push('Ayrıldı');
+  if (seat.self) labels.push(t('Sen'));
+  if (seat.owner) labels.push(t('Oda sahibi'));
+  if (seat.bot) labels.push(t('Bot'));
+  if (seat.turn) labels.push(seat.self ? t('Sıra sende') : t('Oynuyor'));
+  if (seat.target) labels.push(t('Hedef'));
+  if (seat.selectionStatus === 'locked') labels.push(t('Gönderdi'));
+  if (seat.selectionStatus === 'passed') labels.push(t('Pas'));
+  if (seat.lastCall === 'called') labels.push(t('Son Yorum'));
+  if (seat.lastCall === 'notCalled') labels.push(t('Son Yorum yok'));
+  if (seat.disconnected || (seat.self && socketDown)) labels.push(t('Bağlantı koptu'));
+  if (seat.status === 'left') labels.push(t('Ayrıldı'));
   if (seat.status === 'finished') {
-    if (seat.rank === null) labels.push('Bitirdi');
+    if (seat.rank === null) labels.push(t('Bitirdi'));
     else if (seat.placement === 'cards')
-      labels.push(`Bitirdi · ${String(seat.rank)}. · kalan kart`);
-    else labels.push(`Bitirdi · ${String(seat.rank)}.`);
+      labels.push(t('Bitirdi · {0}. · kalan kart', String(seat.rank)));
+    else labels.push(t('Bitirdi · {0}.', String(seat.rank)));
   }
   const waiting =
     !seat.turn &&
@@ -62,7 +63,7 @@ export function seatStatusLabels(seat: SeatCard, socketDown: boolean): string[] 
     !seat.disconnected &&
     !(seat.self && socketDown) &&
     !seat.target;
-  if (waiting) labels.push('Bekliyor');
+  if (waiting) labels.push(t('Bekliyor'));
   return labels;
 }
 
@@ -89,17 +90,17 @@ export function PlayerRail({
   }, [focusId]);
 
   return (
-    <aside ref={railRef} className="player-rail" aria-label="Oyuncular">
-      <h2 className="sr-only">Oyuncular</h2>
+    <aside ref={railRef} className="player-rail" aria-label={t('Oyuncular')}>
+      <h2 className="sr-only">{t('Oyuncular')}</h2>
       {seats.map((seat) => {
         const labels = seatStatusLabels(seat, !connected);
         const effects = seat.effects ?? (seat.effect === null ? [] : [seat.effect]);
-        const spoken = [...labels, ...effects.map((effect) => EFFECT_LABEL[effect])];
+        const spoken = [...labels, ...effects.map((effect) => t(EFFECT_LABEL[effect]))];
         return (
           <div
             key={seat.id}
             data-seat-id={seat.id}
-            aria-label={`${seat.nickname}, ${String(seat.handCount)} kart. ${spoken.join(', ')}`}
+            aria-label={`${seat.nickname}, ${t('{0} kart', seat.handCount)}. ${spoken.join(', ')}`}
             className={`flex w-28 shrink-0 flex-col items-center gap-0.5 rounded-xl bg-surface px-1.5 py-1 text-center ${seat.target ? 'ring-2 ring-attack' : seat.turn ? 'ring-2 ring-accent' : 'border border-border'} ${pulse?.ids.includes(seat.id) ? `seat-pulse seat-${pulse.kind}` : ''}`}
           >
             <span className="flex w-full items-center gap-1">
@@ -117,7 +118,7 @@ export function PlayerRail({
                   {seat.nickname}
                 </span>
                 <span className="block text-[10px] leading-tight text-muted">
-                  {seat.handCount} kart
+                  {t('{0} kart', seat.handCount)}
                 </span>
               </span>
             </span>
@@ -134,7 +135,7 @@ export function PlayerRail({
             {effects.length > 0 ? (
               <span className="flex h-4 items-center gap-1 text-xs" aria-hidden="true">
                 {effects.map((effect) => (
-                  <span key={effect} title={EFFECT_LABEL[effect]}>
+                  <span key={effect} title={t(EFFECT_LABEL[effect])}>
                     {EFFECT_MARK[effect]}
                   </span>
                 ))}

@@ -8,6 +8,7 @@ import {
   writeTheme,
   type ThemeId,
 } from './themes';
+import { t } from '../i18n';
 
 function browserStorage(): PrefStorage | null {
   try {
@@ -66,8 +67,8 @@ export function ThemePicker() {
   return (
     <div className="flex flex-col gap-1">
       <p id={labelId} className="flex items-baseline justify-between px-1 text-sm font-semibold">
-        <span>Görünüm</span>
-        <span className="text-xs font-normal text-muted">{current?.label}</span>
+        <span>{t('Görünüm')}</span>
+        <span className="text-xs font-normal text-muted">{current ? t(current.label) : null}</span>
       </p>
       <div role="group" aria-labelledby={labelId} className="grid grid-cols-4 gap-2">
         {THEMES.map((item) => {
@@ -77,8 +78,8 @@ export function ThemePicker() {
               key={item.id}
               type="button"
               className={`theme-tile relative grid min-h-11 place-items-center rounded-lg border-2 p-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${selected ? 'border-accent' : 'border-transparent hover:border-border'}`}
-              aria-label={item.label}
-              title={item.label}
+              aria-label={t(item.label)}
+              title={t(item.label)}
               aria-pressed={selected}
               onClick={() => {
                 choose(item.id);

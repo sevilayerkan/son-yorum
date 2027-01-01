@@ -3,6 +3,7 @@ import type {
   Ack,
   BotDifficulty,
   BotSpeed,
+  DeckLanguage,
   ClientToServerEvents,
   MutationEvent,
   MutationPayload,
@@ -26,6 +27,7 @@ import { SERVER_URL, socketEndpoint } from './serverEndpoint';
 import { clearSession, saveSession } from './session';
 import { trackBrowserAction } from '../analytics/browser';
 import { emitWithStaleRetry } from './voting';
+import { getLanguage, t } from '../i18n';
 
 type GameSocket = Socket<ServerToClientEvents, ClientToServerEvents>;
 
@@ -44,6 +46,8 @@ export interface GameApi {
     difficulty: BotDifficulty;
     speed: BotSpeed;
     timers: TimerSettings;
+    startingComments: number;
+    deckLanguage: DeckLanguage;
   }) => Promise<SessionInfo | null>;
   joinRoom: (code: string, nickname: string) => Promise<SessionInfo | null>;
   resume: (code: string, token: string) => Promise<boolean>;
@@ -89,7 +93,7 @@ function ensureSocket(): GameSocket {
     bridge?.setConnected(false);
   });
   next.on('connect_error', () => {
-    bridge?.setNotice('Sunucuya bağlanılamadı. Sunucu çalışıyor mu?');
+    bridge?.setNotice(t('Sunucuya bağlanılamadı. Sunucu çalışıyor mu?'));
   });
   next.on('room:state', (view) => {
     version = view.version;
@@ -106,12 +110,12 @@ function ensureSocket(): GameSocket {
   });
   next.on('room:closed', (reason) => {
     if (reason === 'replaced') {
-      bridge?.setClosed('Bu hesap başka bir sekmede açıldı.');
+      bridge?.setClosed(t('Bu hesap başka bir sekmede açıldı.'));
       return;
     }
     if (session) clearSession(session.roomCode);
     session = null;
-    bridge?.setClosed(reason === 'rejected' ? 'Katılım isteğin reddedildi.' : LEFT_ROOM_MESSAGE);
+    bridge?.setClosed(reason === 'rejected' ? t('Katılım isteğin reddedildi.') : LEFT_ROOM_MESSAGE);
   });
   socket = next;
   return next;
@@ -142,7 +146,10 @@ function remember(next: SessionInfo): void {
 }
 
 async function createRoom(nickname: string): Promise<SessionInfo | null> {
-  const ack = await ensureSocket().emitWithAck('room:create', { nickname });
+  const ack = await ensureSocket().emitWithAck('room:create', {
+    nickname,
+    deckLanguage: getLanguage(),
+  });
   if (!ack.ok) {
     bridge?.setNotice(failMessage(ack));
     return null;
@@ -158,6 +165,8 @@ async function startSolo(input: {
   difficulty: BotDifficulty;
   speed: BotSpeed;
   timers: TimerSettings;
+  startingComments: number;
+  deckLanguage: DeckLanguage;
 }): Promise<SessionInfo | null> {
   const ack = await ensureSocket().emitWithAck('room:createSolo', input);
   if (!ack.ok) {

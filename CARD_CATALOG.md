@@ -1,6 +1,10 @@
 # Kart kataloğu
 164 özgün tweet, 472 özgün yorum ve 60 özel kart. Her maç bu yorumlardan 240 tanesini seçer ve 60 özel kartla karıştırır. Oynanabilir deste 300 karttır: yüzde 80 yorum, yüzde 20 özel kart. Tweet destesi katalogdaki 164 tweetin tamamıdır. Viral oldu en fazla 2 kopyadır. İçerik Türkçe; ilişki, aile, ekonomi, iş, absürt gündem ve argo karışık. Gerçek kişilere yönelik saldırı veya kişisel veri kullanma. Aşağıdaki örnek tam içerik destesi değildir.
 
+Görselli içerik: `comments.json` kaydına `"image": "kedi-saskin.webp"` eklenirse kart caps olarak çizilir; `text` görseli anlatır ve ekran okuyucuda okunur. `tweets.json` kaydında `"image"` ile birlikte `"imageAlt"` zorunludur; gönderi fotoğraflı görünür, `text` altyazıdır. Dosyalar `apps/web/public/media/` altına konur; ad yalnız küçük harf, rakam ve tire içerir, uzantı `webp`, `png` veya `jpg` olur. Yalnız kullanım hakkı olan görselleri ekle. `media.test.ts` eksik dosyayı ve açıklamasız gönderiyi yakalar.
+
+İngilizce deste: `packages/content/en/` içinde 100 tweet (`en_tweet_001`…) ve 288 yorum (`en_comment_001`…) vardır. Çeviri değildir; genel internet mizahına göre, küfürsüz ve gerçek kişilere değinmeden yazılmıştır. Kimlikleri Türkçe desteyle çakışmaz. Özel kartlar ve adetleri ortaktır. İngilizce özel kart adları: Pile-on (Linç), Gone viral (Viral oldu), Damage control (Linç Savar), Block (Engelle), Edit, DM inbox (DM kutusu), New topic (Gündem değişti), Keyboard warrior (Klavye delikanlısı), Pin to top (Başa sabitle), Shadowban (Gölge ban), Retweet, Unfollow (Takipten çık), Hacked (Hesap çalındı), Community note (Topluluk notu), Blue check (Mavi tik), U-turn (U dönüşü), Double post (Flood). “Son Yorum!” çağrısı “Last Comment!” olur; oyunun adı değişmez.
+
 | ID | Kart | Adet | Etki |
 |---|---|---:|---|
 | attack_two | Linç | 6 | Hamle ve reaksiyon. Hedefe +2, zincirlenebilir |
