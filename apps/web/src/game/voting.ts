@@ -1,5 +1,6 @@
 import type { AllowedAction, EvaluationMode, PublicVote, VoteResult } from '@son-yorum/engine';
 import type { Ack, MutationEvent } from '@son-yorum/shared';
+import { t } from '../i18n';
 
 /** Retries after STALE_VERSION per vote, with the same commandId. */
 export const VOTE_STALE_RETRIES = 3;
@@ -53,7 +54,7 @@ export function evaluationPickKey(round: number, vote: PublicVote | null): strin
 }
 
 export function evaluationModeLabel(mode: EvaluationMode): string {
-  return mode === 'vote' ? 'Oylama' : 'Oda sahibi seçer';
+  return mode === 'vote' ? t('Oylama') : t('Oda sahibi seçer');
 }
 
 interface EvaluationView {
@@ -67,27 +68,27 @@ export function evaluationCopy(
   allowed: ReadonlySet<AllowedAction>,
   myVote: string | null,
 ): string {
-  if (view.singleComment) return 'Tek yorum var. Kendiliğinden kazanır.';
+  if (view.singleComment) return t('Tek yorum var. Kendiliğinden kazanır.');
   const vote = view.vote;
   if (vote === null) {
     return allowed.has('chooseWinner')
-      ? 'Yorumlar açıldı. Kazanan yorumu seç.'
-      : 'Oda sahibinin kazanan yorumu seçmesi bekleniyor.';
+      ? t('Yorumlar açıldı. Kazanan yorumu seç.')
+      : t('Oda sahibinin kazanan yorumu seçmesi bekleniyor.');
   }
-  const voters = `Oy veren: ${String(vote.votedCount)}`;
+  const voters = t('Oy veren: {0}', String(vote.votedCount));
   if (vote.stage === 'voting') {
-    if (allowed.has('castVote')) return `Oylama açık. Bir yoruma oy ver. ${voters}.`;
-    if (myVote !== null) return `Oyun alındı. Oylama sürüyor. ${voters}.`;
-    return `Oylama sürüyor. ${voters}.`;
+    if (allowed.has('castVote')) return t('Oylama açık. Bir yoruma oy ver. {0}.', voters);
+    if (myVote !== null) return t('Oyun alındı. Oylama sürüyor. {0}.', voters);
+    return t('Oylama sürüyor. {0}.', voters);
   }
   if (vote.stage === 'tieBreak') {
     return allowed.has('chooseWinner')
-      ? 'Oylar eşit. Eşit oy alan yorumlardan birini seç.'
-      : 'Oylar eşit. Oda sahibi eşit yorumlardan birini seçecek.';
+      ? t('Oylar eşit. Eşit oy alan yorumlardan birini seç.')
+      : t('Oylar eşit. Oda sahibi eşit yorumlardan birini seçecek.');
   }
   return allowed.has('chooseWinner')
-    ? 'Kimse oy vermedi. Kazanan yorumu sen seç.'
-    : 'Kimse oy vermedi. Oda sahibi kazananı seçecek.';
+    ? t('Kimse oy vermedi. Kazanan yorumu sen seç.')
+    : t('Kimse oy vermedi. Oda sahibi kazananı seçecek.');
 }
 
 /** Comments the viewer may pick now, or null when every revealed comment is selectable. */
@@ -117,7 +118,7 @@ export function lastVoteLines(lastVote: VoteResult, nameOf: (id: string) => stri
     seen.set(entry.ownerId, index);
     const label =
       (perOwner.get(entry.ownerId) ?? 0) > 1
-        ? `${nameOf(entry.ownerId)} · Yorum ${String(index)}`
+        ? t('{0} · Yorum {1}', nameOf(entry.ownerId), String(index))
         : nameOf(entry.ownerId);
     return `${label}: ${String(entry.votes)} oy`;
   });

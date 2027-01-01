@@ -12,6 +12,7 @@ import { CARD_DETAILS } from '../site/cardDetails';
 import { PageTitle, SiteLayout } from '../site/SiteLayout';
 import { CARD_BLURB } from '../game/table/cardVisual';
 import { CardFace } from '../game/table/PlayingCard';
+import { t, useLanguage } from '../i18n';
 
 const FILTERS: { id: CatalogFilter; label: string }[] = [
   { id: 'all', label: 'Tüm kart türleri' },
@@ -22,38 +23,41 @@ const FILTERS: { id: CatalogFilter; label: string }[] = [
 ];
 
 export function CardsPage() {
+  const language = useLanguage();
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<CatalogFilter>('all');
   const visible = useMemo(() => {
-    const needle = query.trim().toLocaleLowerCase('tr');
+    const needle = query.trim().toLocaleLowerCase(language);
     return specialCards.filter((card) => {
-      const name = effectName(card.effectId).toLocaleLowerCase('tr');
+      const name = effectName(card.effectId).toLocaleLowerCase(language);
       return name.includes(needle) && cardMatchesFilter(card.effectId, filter);
     });
-  }, [filter, query]);
+  }, [filter, language, query]);
 
   return (
     <SiteLayout>
       <main>
         <PageTitle
-          title="Kartları tanı"
-          lede="Özel kartların ne işe yaradığını ve hangi durumlarda kullanılabileceğini keşfet. Bazı özel kartlar destede birden fazla bulunur."
+          title={t('Kartları tanı')}
+          lede={t(
+            'Özel kartların ne işe yaradığını ve hangi durumlarda kullanılabileceğini keşfet. Bazı özel kartlar destede birden fazla bulunur.',
+          )}
         />
         <CardPoolStats />
         <div className="mb-4 grid gap-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
           <label className="flex flex-col gap-1 text-sm font-semibold">
-            Kart ara
+            {t('Kart ara')}
             <input
               className="field"
               value={query}
-              placeholder="Kart adı ara"
+              placeholder={t('Kart adı ara')}
               onChange={(event) => {
                 setQuery(event.target.value);
               }}
             />
           </label>
           <label className="flex flex-col gap-1 text-sm font-semibold">
-            Tür
+            {t('Tür')}
             <select
               className="field"
               value={filter}
@@ -63,14 +67,14 @@ export function CardsPage() {
             >
               {FILTERS.map((item) => (
                 <option key={item.id} value={item.id}>
-                  {item.label}
+                  {t(item.label)}
                 </option>
               ))}
             </select>
           </label>
         </div>
         {visible.length === 0 ? (
-          <p className="text-muted">Bu aramaya uyan kart yok.</p>
+          <p className="text-muted">{t('Bu aramaya uyan kart yok.')}</p>
         ) : (
           <ul className="grid gap-3 sm:grid-cols-2">
             {visible.map((card) => (
@@ -83,15 +87,15 @@ export function CardsPage() {
                     kind="special"
                     effectId={card.effectId}
                     title={effectName(card.effectId)}
-                    body={CARD_BLURB[card.effectId]}
+                    body={t(CARD_BLURB[card.effectId])}
                     compact
                   />
                 </div>
                 <div className="min-w-0">
                   <h2 className="font-semibold">{effectName(card.effectId)}</h2>
                   <p className="text-sm text-accent">{catalogCategoryLabel(card.effectId)}</p>
-                  <p className="text-xs text-muted">{card.copyCount} kopya</p>
-                  <p className="mt-2 text-sm text-muted">{CARD_DETAILS[card.effectId]}</p>
+                  <p className="text-xs text-muted">{t('{0} kopya', card.copyCount)}</p>
+                  <p className="mt-2 text-sm text-muted">{t(CARD_DETAILS[card.effectId])}</p>
                 </div>
               </li>
             ))}

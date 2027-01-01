@@ -35,6 +35,7 @@ export function roomView(
       timers: { ...room.settings.timers },
       evaluationMode: room.settings.evaluationMode === 'vote' ? 'vote' : 'host',
       startingComments: room.settings.startingComments ?? INITIAL_COMMENTS,
+      deckLanguage: room.settings.deckLanguage ?? 'tr',
     },
     members: [...room.members]
       .sort((a, b) => a.joinOrder - b.joinOrder)

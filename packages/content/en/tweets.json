@@ -1,0 +1,602 @@
+[
+  {
+    "id": "en_tweet_001",
+    "type": "tweet",
+    "text": "My landlord raised the rent and called it \"a journey we're on together.\"",
+    "tags": ["economy"]
+  },
+  {
+    "id": "en_tweet_002",
+    "type": "tweet",
+    "text": "I told my boss I'd circle back. I have moved to Portugal.",
+    "tags": ["work"]
+  },
+  {
+    "id": "en_tweet_003",
+    "type": "tweet",
+    "text": "Day 3 of ignoring the noise my car is making.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_tweet_004",
+    "type": "tweet",
+    "text": "My mom just replied \"k\" and I've never felt fear like this.",
+    "tags": ["family"]
+  },
+  {
+    "id": "en_tweet_005",
+    "type": "tweet",
+    "text": "I use my neighbor's Wi-Fi and they changed the password. Rude.",
+    "tags": ["absurd"]
+  },
+  {
+    "id": "en_tweet_006",
+    "type": "tweet",
+    "text": "Paid $19 for a salad and I'm still hungry and now also angry.",
+    "tags": ["economy"]
+  },
+  {
+    "id": "en_tweet_007",
+    "type": "tweet",
+    "text": "He said \"we need to talk\" and then fell asleep.",
+    "tags": ["relationship"]
+  },
+  {
+    "id": "en_tweet_008",
+    "type": "tweet",
+    "text": "My smartwatch congratulated me for standing up.",
+    "tags": ["absurd"]
+  },
+  {
+    "id": "en_tweet_009",
+    "type": "tweet",
+    "text": "Unpopular opinion: soup is just wet food.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_tweet_010",
+    "type": "tweet",
+    "text": "Left the family group chat. Grandma has called a lawyer.",
+    "tags": ["family"]
+  },
+  {
+    "id": "en_tweet_011",
+    "type": "tweet",
+    "text": "We're like a family here. Anyway, there are no raises this year.",
+    "tags": ["work"]
+  },
+  {
+    "id": "en_tweet_012",
+    "type": "tweet",
+    "text": "This meeting has been moved to a longer meeting.",
+    "tags": ["work"]
+  },
+  {
+    "id": "en_tweet_013",
+    "type": "tweet",
+    "text": "My coworker replied all to say \"please stop replying all.\"",
+    "tags": ["work"]
+  },
+  {
+    "id": "en_tweet_014",
+    "type": "tweet",
+    "text": "I put \"fluent in Excel\" on my résumé and now I'm in charge of the spreadsheet.",
+    "tags": ["work"]
+  },
+  {
+    "id": "en_tweet_015",
+    "type": "tweet",
+    "text": "Pizza party instead of a bonus. It was one slice each.",
+    "tags": ["work"]
+  },
+  {
+    "id": "en_tweet_016",
+    "type": "tweet",
+    "text": "My out-of-office reply has been on since March and nobody has noticed.",
+    "tags": ["work"]
+  },
+  {
+    "id": "en_tweet_017",
+    "type": "tweet",
+    "text": "The new guy asked what I actually do here. We both got quiet.",
+    "tags": ["work"]
+  },
+  {
+    "id": "en_tweet_018",
+    "type": "tweet",
+    "text": "First day working from home. I have already napped twice and been promoted.",
+    "tags": ["work"]
+  },
+  {
+    "id": "en_tweet_019",
+    "type": "tweet",
+    "text": "HR invited me to a \"quick chat\" at 4:55 on a Friday.",
+    "tags": ["work"]
+  },
+  {
+    "id": "en_tweet_020",
+    "type": "tweet",
+    "text": "My boss said \"think outside the box\" and then rejected everything outside the box.",
+    "tags": ["work"]
+  },
+  {
+    "id": "en_tweet_021",
+    "type": "tweet",
+    "text": "I've been muted for twenty minutes and it was my best presentation yet.",
+    "tags": ["work"]
+  },
+  {
+    "id": "en_tweet_022",
+    "type": "tweet",
+    "text": "Someone ate my clearly labeled yogurt. I have a list of suspects and it's everyone.",
+    "tags": ["work"]
+  },
+  {
+    "id": "en_tweet_023",
+    "type": "tweet",
+    "text": "LinkedIn told me to congratulate my enemy on five years at the company.",
+    "tags": ["work"]
+  },
+  {
+    "id": "en_tweet_024",
+    "type": "tweet",
+    "text": "Took a mental health day. My mental health asked for the rest of the week.",
+    "tags": ["work"]
+  },
+  {
+    "id": "en_tweet_025",
+    "type": "tweet",
+    "text": "Checked my bank account. We are no longer on speaking terms.",
+    "tags": ["economy"]
+  },
+  {
+    "id": "en_tweet_026",
+    "type": "tweet",
+    "text": "The self-checkout asked me for a tip.",
+    "tags": ["economy"]
+  },
+  {
+    "id": "en_tweet_027",
+    "type": "tweet",
+    "text": "I cancelled one subscription and found out I had eleven.",
+    "tags": ["economy"]
+  },
+  {
+    "id": "en_tweet_028",
+    "type": "tweet",
+    "text": "Eggs are an investment now. I'm diversified in brown and white.",
+    "tags": ["economy"]
+  },
+  {
+    "id": "en_tweet_029",
+    "type": "tweet",
+    "text": "They say money can't buy happiness, but neither can I.",
+    "tags": ["economy"]
+  },
+  {
+    "id": "en_tweet_030",
+    "type": "tweet",
+    "text": "My credit score and my blood pressure have switched places.",
+    "tags": ["economy"]
+  },
+  {
+    "id": "en_tweet_031",
+    "type": "tweet",
+    "text": "Free shipping if I spend $60 more. So I saved $5.",
+    "tags": ["economy"]
+  },
+  {
+    "id": "en_tweet_032",
+    "type": "tweet",
+    "text": "I budgeted carefully all month and then it was the 3rd.",
+    "tags": ["economy"]
+  },
+  {
+    "id": "en_tweet_033",
+    "type": "tweet",
+    "text": "Concert ticket: $40. Fee for the joy of paying the fee: $62.",
+    "tags": ["economy"]
+  },
+  {
+    "id": "en_tweet_034",
+    "type": "tweet",
+    "text": "Financial advisor told me to stop buying coffee. I stopped paying the financial advisor.",
+    "tags": ["economy"]
+  },
+  {
+    "id": "en_tweet_035",
+    "type": "tweet",
+    "text": "Sold my old phone for $30 and bought the new one for a kidney.",
+    "tags": ["economy"]
+  },
+  {
+    "id": "en_tweet_036",
+    "type": "tweet",
+    "text": "The apartment is 200 square feet and \"perfect for entertaining.\"",
+    "tags": ["economy"]
+  },
+  {
+    "id": "en_tweet_037",
+    "type": "tweet",
+    "text": "I bought something on sale that I didn't need and I'd like to be praised for it.",
+    "tags": ["economy"]
+  },
+  {
+    "id": "en_tweet_038",
+    "type": "tweet",
+    "text": "The bank charged me $35 for not having $35.",
+    "tags": ["economy"]
+  },
+  {
+    "id": "en_tweet_039",
+    "type": "tweet",
+    "text": "My dad found the thumbs-up emoji. All conversations are now over.",
+    "tags": ["family"]
+  },
+  {
+    "id": "en_tweet_040",
+    "type": "tweet",
+    "text": "My mother printed out an email to show me the email.",
+    "tags": ["family"]
+  },
+  {
+    "id": "en_tweet_041",
+    "type": "tweet",
+    "text": "My kid told the teacher what I said about the teacher.",
+    "tags": ["family"]
+  },
+  {
+    "id": "en_tweet_042",
+    "type": "tweet",
+    "text": "Dad has been \"just resting his eyes\" since 2009.",
+    "tags": ["family"]
+  },
+  {
+    "id": "en_tweet_043",
+    "type": "tweet",
+    "text": "My aunt shared a recipe and a conspiracy theory in the same post.",
+    "tags": ["family"]
+  },
+  {
+    "id": "en_tweet_044",
+    "type": "tweet",
+    "text": "My parents turned my room into a gym nobody uses.",
+    "tags": ["family"]
+  },
+  {
+    "id": "en_tweet_045",
+    "type": "tweet",
+    "text": "Mom said we have food at home. The food at home was mustard.",
+    "tags": ["family"]
+  },
+  {
+    "id": "en_tweet_046",
+    "type": "tweet",
+    "text": "My brother got a podcast. Please respect our privacy at this time.",
+    "tags": ["family"]
+  },
+  {
+    "id": "en_tweet_047",
+    "type": "tweet",
+    "text": "I told my parents I'm a content creator. They asked who died.",
+    "tags": ["family"]
+  },
+  {
+    "id": "en_tweet_048",
+    "type": "tweet",
+    "text": "Grandma beat me at cards and then asked when I'm getting married.",
+    "tags": ["family"]
+  },
+  {
+    "id": "en_tweet_049",
+    "type": "tweet",
+    "text": "My dad won't ask for directions. We live here now.",
+    "tags": ["family"]
+  },
+  {
+    "id": "en_tweet_050",
+    "type": "tweet",
+    "text": "My toddler looked at my cooking and said \"no thank you, stranger.\"",
+    "tags": ["family"]
+  },
+  {
+    "id": "en_tweet_051",
+    "type": "tweet",
+    "text": "My sister borrowed a sweater in 2016 and is now its legal owner.",
+    "tags": ["family"]
+  },
+  {
+    "id": "en_tweet_052",
+    "type": "tweet",
+    "text": "Thanksgiving was lovely until somebody said \"so, politics.\"",
+    "tags": ["family"]
+  },
+  {
+    "id": "en_tweet_053",
+    "type": "tweet",
+    "text": "My girlfriend stopped sharing her location, so I called her mom.",
+    "tags": ["relationship"]
+  },
+  {
+    "id": "en_tweet_054",
+    "type": "tweet",
+    "text": "First date went great. He brought his own ketchup.",
+    "tags": ["relationship"]
+  },
+  {
+    "id": "en_tweet_055",
+    "type": "tweet",
+    "text": "She said she's \"fine.\" I have packed a bag.",
+    "tags": ["relationship"]
+  },
+  {
+    "id": "en_tweet_056",
+    "type": "tweet",
+    "text": "My ex viewed my story in four seconds. Miss me?",
+    "tags": ["relationship"]
+  },
+  {
+    "id": "en_tweet_057",
+    "type": "tweet",
+    "text": "We broke up but he's still on my streaming account, so who really lost?",
+    "tags": ["relationship"]
+  },
+  {
+    "id": "en_tweet_058",
+    "type": "tweet",
+    "text": "He texted \"hey\" at 2 a.m. after eight months. Shakespeare could never.",
+    "tags": ["relationship"]
+  },
+  {
+    "id": "en_tweet_059",
+    "type": "tweet",
+    "text": "My boyfriend loads the dishwasher like a raccoon on a deadline.",
+    "tags": ["relationship"]
+  },
+  {
+    "id": "en_tweet_060",
+    "type": "tweet",
+    "text": "We've been picking a movie for so long that it's now a classic.",
+    "tags": ["relationship"]
+  },
+  {
+    "id": "en_tweet_061",
+    "type": "tweet",
+    "text": "My date said he's \"an entrepreneur.\" He sells one shoe.",
+    "tags": ["relationship"]
+  },
+  {
+    "id": "en_tweet_062",
+    "type": "tweet",
+    "text": "Told my wife I'd fix it this weekend. She didn't ask which year.",
+    "tags": ["relationship"]
+  },
+  {
+    "id": "en_tweet_063",
+    "type": "tweet",
+    "text": "He asked me to split the bill. He had the lobster.",
+    "tags": ["relationship"]
+  },
+  {
+    "id": "en_tweet_064",
+    "type": "tweet",
+    "text": "My situationship got engaged. Not to me, as it turns out.",
+    "tags": ["relationship"]
+  },
+  {
+    "id": "en_tweet_065",
+    "type": "tweet",
+    "text": "I said \"love you\" to the delivery guy and he said it back.",
+    "tags": ["relationship"]
+  },
+  {
+    "id": "en_tweet_066",
+    "type": "tweet",
+    "text": "Our couples therapist has started siding with the dog.",
+    "tags": ["relationship"]
+  },
+  {
+    "id": "en_tweet_067",
+    "type": "tweet",
+    "text": "She left me on read, so I sent a second text to explain the first.",
+    "tags": ["relationship"]
+  },
+  {
+    "id": "en_tweet_068",
+    "type": "tweet",
+    "text": "My husband has one cold and has already planned his funeral.",
+    "tags": ["relationship"]
+  },
+  {
+    "id": "en_tweet_069",
+    "type": "tweet",
+    "text": "A pigeon looked at me like I owed it money.",
+    "tags": ["absurd"]
+  },
+  {
+    "id": "en_tweet_070",
+    "type": "tweet",
+    "text": "My robot vacuum escaped. I hope it finds what it's looking for.",
+    "tags": ["absurd"]
+  },
+  {
+    "id": "en_tweet_071",
+    "type": "tweet",
+    "text": "I told my plant about my day and it died.",
+    "tags": ["absurd"]
+  },
+  {
+    "id": "en_tweet_072",
+    "type": "tweet",
+    "text": "The moon has been really quiet lately.",
+    "tags": ["absurd"]
+  },
+  {
+    "id": "en_tweet_073",
+    "type": "tweet",
+    "text": "My cat knocked over a glass while maintaining eye contact.",
+    "tags": ["absurd"]
+  },
+  {
+    "id": "en_tweet_074",
+    "type": "tweet",
+    "text": "I googled one symptom and apparently I've been dead since Tuesday.",
+    "tags": ["absurd"]
+  },
+  {
+    "id": "en_tweet_075",
+    "type": "tweet",
+    "text": "A goose has taken over the parking lot and honestly it's better run now.",
+    "tags": ["absurd"]
+  },
+  {
+    "id": "en_tweet_076",
+    "type": "tweet",
+    "text": "I waved back at someone who wasn't waving at me. I live in another city now.",
+    "tags": ["absurd"]
+  },
+  {
+    "id": "en_tweet_077",
+    "type": "tweet",
+    "text": "My GPS said \"make a U-turn\" and I think it meant in general.",
+    "tags": ["absurd"]
+  },
+  {
+    "id": "en_tweet_078",
+    "type": "tweet",
+    "text": "My horoscope just said \"yikes.\"",
+    "tags": ["absurd"]
+  },
+  {
+    "id": "en_tweet_079",
+    "type": "tweet",
+    "text": "I've named the spider in my bathroom so that it's a roommate and not a problem.",
+    "tags": ["absurd"]
+  },
+  {
+    "id": "en_tweet_080",
+    "type": "tweet",
+    "text": "My smart fridge has locked itself for my own good.",
+    "tags": ["absurd"]
+  },
+  {
+    "id": "en_tweet_081",
+    "type": "tweet",
+    "text": "Found a door in my apartment that I've never seen before. Not opening it.",
+    "tags": ["absurd"]
+  },
+  {
+    "id": "en_tweet_082",
+    "type": "tweet",
+    "text": "The dog next door has more followers than I do.",
+    "tags": ["absurd"]
+  },
+  {
+    "id": "en_tweet_083",
+    "type": "tweet",
+    "text": "Dreamed I was at work. I'd like to be paid for that.",
+    "tags": ["absurd"]
+  },
+  {
+    "id": "en_tweet_084",
+    "type": "tweet",
+    "text": "I trained for a marathon by watching all of it.",
+    "tags": ["absurd"]
+  },
+  {
+    "id": "en_tweet_085",
+    "type": "tweet",
+    "text": "The elevator and I have unresolved tension.",
+    "tags": ["absurd"]
+  },
+  {
+    "id": "en_tweet_086",
+    "type": "tweet",
+    "text": "Pineapple on pizza is fine. You're all just bored.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_tweet_087",
+    "type": "tweet",
+    "text": "I said \"you too\" when the waiter told me to enjoy my meal.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_tweet_088",
+    "type": "tweet",
+    "text": "Whoever invented small talk at the gym needs to be stopped.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_tweet_089",
+    "type": "tweet",
+    "text": "Just saw a man eat a kiwi with the skin on. I'm shaking.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_tweet_090",
+    "type": "tweet",
+    "text": "I've watched one video about it, so I'm basically a doctor.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_tweet_091",
+    "type": "tweet",
+    "text": "Autocorrect changed \"regards\" to \"regrets\" and I left it.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_tweet_092",
+    "type": "tweet",
+    "text": "People who clap when the plane lands: what did you expect to happen?",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_tweet_093",
+    "type": "tweet",
+    "text": "Milk before cereal. Come and get me.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_tweet_094",
+    "type": "tweet",
+    "text": "I have 47 tabs open and one of them is playing music.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_tweet_095",
+    "type": "tweet",
+    "text": "Rewatching the same show for the ninth time because new people stress me out.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_tweet_096",
+    "type": "tweet",
+    "text": "I left the party without saying goodbye. They found out today.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_tweet_097",
+    "type": "tweet",
+    "text": "The gym was closed today. That's three years in a row.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_tweet_098",
+    "type": "tweet",
+    "text": "Screenshotted the chat and sent it to the person in the chat.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_tweet_099",
+    "type": "tweet",
+    "text": "I don't have a sleep schedule. I have a sleep rumor.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_tweet_100",
+    "type": "tweet",
+    "text": "My phone fell on my face and honestly I deserved it.",
+    "tags": ["slang"]
+  }
+]

@@ -1,11 +1,13 @@
 import { INITIAL_COMMENTS, type TimerSettings } from '@son-yorum/engine';
-import type { BotDifficulty, BotSpeed } from '@son-yorum/shared';
+import type { BotDifficulty, BotSpeed, DeckLanguage } from '@son-yorum/shared';
 import { useState, type SubmitEvent } from 'react';
 import { useNavigate } from 'react-router';
+import { DeckLanguageField } from '../game/DeckLanguageField';
 import { StartingCommentsField } from '../game/StartingCommentsField';
 import { TimerFields } from '../game/TimerFields';
 import { useGame } from '../game/GameContext';
 import { FormFrame } from '../site/FormFrame';
+import { getLanguage, t } from '../i18n';
 
 const UNLIMITED: TimerSettings = {
   normalTurnMs: null,
@@ -34,25 +36,32 @@ export function SoloPage() {
   const [speed, setSpeed] = useState<BotSpeed>('normal');
   const [timers, setTimers] = useState<TimerSettings>(UNLIMITED);
   const [startingComments, setStartingComments] = useState(INITIAL_COMMENTS);
+  const [deckLanguage, setDeckLanguage] = useState<DeckLanguage>(getLanguage);
   const [pending, setPending] = useState(false);
 
   const submit = (event: SubmitEvent<HTMLFormElement>): void => {
     event.preventDefault();
     clearNotice();
     setPending(true);
-    void startSolo({ nickname, botCount, difficulty, speed, timers, startingComments }).then(
-      (session) => {
-        setPending(false);
-        if (session) void navigate(`/room/${session.roomCode}`);
-      },
-    );
+    void startSolo({
+      nickname,
+      botCount,
+      difficulty,
+      speed,
+      timers,
+      startingComments,
+      deckLanguage,
+    }).then((session) => {
+      setPending(false);
+      if (session) void navigate(`/room/${session.roomCode}`);
+    });
   };
 
   return (
-    <FormFrame title="Tek oyunculu" lede="Botlara karşı oyna.">
+    <FormFrame title={t('Tek oyunculu')} lede={t('Botlara karşı oyna.')}>
       <form onSubmit={submit} className="flex flex-col gap-4">
         <label className="flex flex-col gap-1 text-sm font-semibold" htmlFor="nickname">
-          Takma ad
+          {t('Takma ad')}
           <input
             id="nickname"
             className="field"
@@ -65,7 +74,7 @@ export function SoloPage() {
           />
         </label>
         <label className="flex flex-col gap-1 text-sm font-semibold" htmlFor="bot-count">
-          Bot sayısı
+          {t('Bot sayısı')}
           <select
             id="bot-count"
             className="field"
@@ -82,29 +91,30 @@ export function SoloPage() {
           </select>
         </label>
         <Segmented
-          legend="Zorluk"
+          legend={t('Zorluk')}
           name="difficulty"
           value={difficulty}
           options={DIFFICULTIES}
           onChange={setDifficulty}
         />
         <Segmented
-          legend="Bot hızı"
+          legend={t('Bot hızı')}
           name="speed"
           value={speed}
           options={SPEEDS}
           onChange={setSpeed}
         />
+        <DeckLanguageField value={deckLanguage} onChange={setDeckLanguage} />
         <StartingCommentsField value={startingComments} onChange={setStartingComments} />
         <details className="rounded-xl border border-border px-3">
-          <summary className="cursor-pointer py-3 text-sm font-semibold">Süreler</summary>
+          <summary className="cursor-pointer py-3 text-sm font-semibold">{t('Süreler')}</summary>
           <div className="pb-3">
             <TimerFields value={timers} onChange={setTimers} />
           </div>
         </details>
         {notice ? <p className="text-sm text-warning">{notice}</p> : null}
         <button className="btn-primary" type="submit" disabled={pending}>
-          {pending ? 'Başlatılıyor…' : 'Oyunu başlat'}
+          {pending ? t('Başlatılıyor…') : t('Oyunu başlat')}
         </button>
       </form>
     </FormFrame>
@@ -144,7 +154,7 @@ function Segmented<T extends string>({
                   onChange(option.id);
                 }}
               />
-              {option.label}
+              {t(option.label)}
             </label>
           );
         })}

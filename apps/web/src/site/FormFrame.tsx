@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import { SiteLayout } from './SiteLayout';
+import { t } from '../i18n';
 
 export function FormFrame({
   title,
@@ -15,7 +16,7 @@ export function FormFrame({
     <SiteLayout>
       <div className="mx-auto flex w-full max-w-md flex-col gap-4">
         <Link to="/" className="text-sm text-muted">
-          ← Ana sayfa
+          {t('← Ana sayfa')}
         </Link>
         <section className="flex flex-col gap-4 rounded-2xl border border-border bg-surface p-5">
           <header>

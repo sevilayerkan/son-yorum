@@ -4,6 +4,7 @@ import { trackBrowserAction } from '../analytics/browser';
 import { SERVER_URL, feedbackEndpoint } from '../game/serverEndpoint';
 import { ContributeNote } from '../site/ContributeNote';
 import { PageTitle, SiteLayout } from '../site/SiteLayout';
+import { t } from '../i18n';
 
 export const CONTACT_SUCCESS_MESSAGE =
   'Mesajınız başarıyla alındı. Geri bildiriminiz için teşekkür ederiz!';
@@ -40,13 +41,13 @@ export function ContactPage() {
           return;
         }
         if (response.status === 429) {
-          setResult('Çok sık denedin. Bir dakika sonra tekrar yaz.');
+          setResult(t('Çok sık denedin. Bir dakika sonra tekrar yaz.'));
           return;
         }
-        setResult('Mesaj kaydedilemedi. Metni ve e-postayı kontrol et.');
+        setResult(t('Mesaj kaydedilemedi. Metni ve e-postayı kontrol et.'));
       })
       .catch(() => {
-        setResult('Sunucuya ulaşılamadı.');
+        setResult(t('Sunucuya ulaşılamadı.'));
       })
       .finally(() => {
         setPending(false);
@@ -57,8 +58,10 @@ export function ContactPage() {
     <SiteLayout>
       <main>
         <PageTitle
-          title="İletişim"
-          lede="Bir hata mı buldun? Yeni bir kart veya özellik önerin mi var? Görüşlerini bizimle paylaşabilirsin."
+          title={t('İletişim')}
+          lede={t(
+            'Bir hata mı buldun? Yeni bir kart veya özellik önerin mi var? Görüşlerini bizimle paylaşabilirsin.',
+          )}
         />
         <div className="mb-6">
           <ContributeNote contactLink={false} />
@@ -69,12 +72,12 @@ export function ContactPage() {
           </a>
           {' · '}
           <a className="underline" href={DEVELOPER_SITE}>
-            Geliştirici sitesi
+            {t('Geliştirici sitesi')}
           </a>
         </p>
         <form onSubmit={submit} className="flex max-w-lg flex-col gap-3">
           <label className="text-sm text-muted" htmlFor="category">
-            Konu
+            {t('Konu')}
           </label>
           <select
             id="category"
@@ -87,12 +90,12 @@ export function ContactPage() {
           >
             {CATEGORIES.map((item) => (
               <option key={item.id} value={item.id}>
-                {item.label}
+                {t(item.label)}
               </option>
             ))}
           </select>
           <label className="text-sm text-muted" htmlFor="email">
-            E-posta (isteğe bağlı)
+            {t('E-posta (isteğe bağlı)')}
           </label>
           <input
             id="email"
@@ -106,7 +109,7 @@ export function ContactPage() {
             }}
           />
           <label className="text-sm text-muted" htmlFor="message">
-            Mesaj
+            {t('Mesaj')}
           </label>
           <textarea
             id="message"
@@ -119,9 +122,9 @@ export function ContactPage() {
               setMessage(event.target.value);
             }}
           />
-          {result ? <p role="status">{result}</p> : null}
+          {result ? <p role="status">{t(result)}</p> : null}
           <button className="btn-primary w-fit" type="submit" disabled={pending}>
-            {pending ? 'Gönderiliyor…' : 'Geri bildirim gönder'}
+            {pending ? t('Gönderiliyor…') : t('Geri bildirim gönder')}
           </button>
         </form>
       </main>

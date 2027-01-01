@@ -12,6 +12,7 @@ import { LONG_PRESS_MS, pointerDragSuppressesClick } from '../cardPress';
 import { cardFamily, cardMarkId, FAMILY_LABEL, type CardFamily } from './cardVisual';
 import { CardMark } from './CardMark';
 import { EmojiText } from './EmojiText';
+import { t } from '../../i18n';
 
 const FACE: Record<CardFamily, string> = {
   comment: 'bg-comment',
@@ -66,7 +67,7 @@ export function CardFace({
         className={`flex shrink-0 items-center justify-between font-semibold tracking-wide ${compact ? 'px-1.5 pt-1 text-[8px]' : 'px-2 pt-1.5 text-[10px]'}`}
       >
         <CardMark markId={cardMarkId(kind, effectId)} />
-        <span>{FAMILY_LABEL[family]}</span>
+        <span>{t(FAMILY_LABEL[family])}</span>
       </span>
       {comment ? null : (
         <span className={`grid min-h-0 flex-1 place-items-center ${compact ? 'py-0' : 'py-1'}`}>

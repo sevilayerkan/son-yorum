@@ -14,7 +14,8 @@ Bu depo mevcut bir projedir. Baştan yazma, çalışan davranışı koru ve değ
 
 ## Değişmez ürün kararları
 
-- Kullanıcıya görünen bütün metinler Türkçe, kod tanımlayıcıları İngilizce olmalıdır.
+- Kullanıcıya görünen bütün metinler Türkçe ve İngilizce sunulur; varsayılan dil Türkçedir. Türkçe metin kaynakta kalır ve `t('…')` ile çağrılır, İngilizcesi `apps/web/src/i18n/en.ts` içindedir. Yönetici ve geliştirici sayfaları yalnız Türkçedir. Kod tanımlayıcıları İngilizce olmalıdır.
+- Arayüz dili oyuncunun kendi tercihidir. Kart destesinin dili odaya aittir ve lobide oda sahibi seçer.
 - Oyun 2–16 oyuncuyu desteklemelidir.
 - Onaylı 17 özel kart türü ve katalog adetleri korunmalıdır.
 - Varsayılan bütün süreler sınırsızdır (`null`).
@@ -31,7 +32,7 @@ Bu depo mevcut bir projedir. Baştan yazma, çalışan davranışı koru ve değ
 - `apps/server`: Node/Socket.IO, oda yönetimi, güvenlik, PostgreSQL persistence ve HTTP uçları.
 - `packages/engine`: Saf ve deterministik oyun motoru. RNG ve saat dışarıdan enjekte edilir.
 - `packages/shared`: Socket sözleşmeleri ve Zod doğrulaması.
-- `packages/content`: 164 tweet, 472 yorum ve 17 özel kart türünden 60 kopya. Her maç 240 yorum örneği ile 60 özel kartı kullanır.
+- `packages/content`: Türkçe destede 164 tweet ve 472 yorum, İngilizce destede (`en/`) 100 tweet ve 288 yorum, iki deste için ortak 17 özel kart türünden 60 kopya. Her maç 240 yorum örneği ile 60 özel kartı kullanır.
 
 Motor değişikliklerinde giriş state'ini mutate etme. Reddedilen komut state'i değiştirmemeli. Fiziksel kart ve tweet korunumunu sürdür. Oda komutları seri, sürümlü ve `commandId` ile idempotent kalmalı. Snapshot, olaylar ve başarılı receipt aynı transaction içinde yazılmalı.
 

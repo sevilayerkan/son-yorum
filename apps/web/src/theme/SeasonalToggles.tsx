@@ -1,4 +1,5 @@
 import { useSeasonal } from './useSeasonal';
+import { t } from '../i18n';
 
 const TOGGLES = [
   { key: 'snow', label: 'Kar yağışı' },
@@ -10,7 +11,7 @@ export function SeasonalToggles() {
   const { prefs, update } = useSeasonal();
   return (
     <fieldset className="flex flex-col gap-1">
-      <legend className="px-1 text-sm font-semibold">Yılbaşı</legend>
+      <legend className="px-1 text-sm font-semibold">{t('Yılbaşı')}</legend>
       {TOGGLES.map((item) => (
         <label key={item.key} className="flex min-h-11 items-center gap-2 px-1 text-sm">
           <input
@@ -20,7 +21,7 @@ export function SeasonalToggles() {
               update({ [item.key]: event.target.checked });
             }}
           />
-          {item.label}
+          {t(item.label)}
         </label>
       ))}
     </fieldset>

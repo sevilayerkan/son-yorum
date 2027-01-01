@@ -1,22 +1,28 @@
 import type { EvaluationMode, TimerSettings } from '@son-yorum/engine';
+import type { DeckLanguage } from '@son-yorum/shared';
 import { useState } from 'react';
+import { DeckLanguageField } from '../game/DeckLanguageField';
 import { StartingCommentsField } from '../game/StartingCommentsField';
 import { timerLabel, TimerFields } from '../game/TimerFields';
 import { useGame } from '../game/GameContext';
 import { evaluationModeLabel } from '../game/voting';
 import { RoomCode } from '../site/RoomCode';
 import { SiteLayout } from '../site/SiteLayout';
+import { t } from '../i18n';
+import { LANGUAGE_NAMES } from '../i18n/LanguagePicker';
 
 export function LobbyPage() {
   const { room, notice, send, clearNotice } = useGame();
   const [timers, setTimers] = useState<TimerSettings | null>(null);
   const [mode, setMode] = useState<EvaluationMode | null>(null);
   const [comments, setComments] = useState<number | null>(null);
+  const [deckChoice, setDeckChoice] = useState<DeckLanguage | null>(null);
   const [copied, setCopied] = useState(false);
   if (room === null) return null;
   const settings = timers ?? room.settings.timers;
   const evaluationMode = mode ?? room.settings.evaluationMode;
   const startingComments = comments ?? room.settings.startingComments;
+  const deckLanguage = deckChoice ?? room.settings.deckLanguage;
   const me = room.selfId;
   const isOwner = room.ownerId === me;
   const players = room.members.filter((member) => member.role === 'player');
@@ -39,6 +45,12 @@ export function LobbyPage() {
     void send('room:updateSettings', { timers: settings, evaluationMode, startingComments: next });
   };
 
+  const saveDeckLanguage = (next: DeckLanguage): void => {
+    setDeckChoice(next);
+    clearNotice();
+    void send('room:updateSettings', { timers: settings, evaluationMode, deckLanguage: next });
+  };
+
   const copyLink = (): void => {
     const link = `${window.location.origin}/join?code=${room.code}`;
     void navigator.clipboard.writeText(link).then(
@@ -55,30 +67,34 @@ export function LobbyPage() {
     <SiteLayout>
       <main className="mx-auto flex w-full max-w-3xl flex-col gap-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h1 className="text-2xl font-bold">Bekleme odası</h1>
+          <h1 className="text-2xl font-bold">{t('Bekleme odası')}</h1>
           <button className="btn-ghost" type="button" onClick={() => void send('room:leave', {})}>
-            Ayrıl
+            {t('Ayrıl')}
           </button>
         </div>
 
         {notice ? <p className="text-sm text-warning">{notice}</p> : null}
 
         <section className="flex flex-col items-center gap-3 rounded-2xl border border-border bg-surface p-5 text-center">
-          <p className="text-[11px] font-extrabold tracking-[0.18em] text-accent">ODA KODU</p>
+          <p className="text-[11px] font-extrabold tracking-[0.18em] text-accent">
+            {t('ODA KODU')}
+          </p>
           <RoomCode code={room.code} className="text-4xl font-bold tracking-widest" revealable />
           <button className="btn-quiet" type="button" onClick={copyLink}>
-            Davet linkini kopyala
+            {t('Davet linkini kopyala')}
           </button>
           {copied ? (
             <p className="text-sm text-muted" role="status">
-              Davet linki kopyalandı.
+              {t('Davet linki kopyalandı.')}
             </p>
           ) : null}
         </section>
 
         <div className="grid gap-4 md:grid-cols-2">
           <section className="rounded-2xl border border-border bg-surface p-4">
-            <h2 className="mb-3 font-semibold">Oyuncular · {players.length}/16</h2>
+            <h2 className="mb-3 font-semibold">
+              {t('Oyuncular')} · {players.length}/16
+            </h2>
             <ul className="flex flex-col gap-2">
               {room.members.map((member) => (
                 <li
@@ -88,11 +104,11 @@ export function LobbyPage() {
                   <span>
                     <span className="font-semibold">{member.nickname}</span>
                     <span className="text-muted">
-                      {member.id === room.ownerId ? ' · Oda sahibi' : ''}
-                      {member.id === me ? ' · Sen' : ''}
-                      {member.bot ? ' · Bot' : ''}
-                      {member.role === 'pending' ? ' · Onay bekliyor' : ''}
-                      {member.connected ? ' · Bağlı' : ' · Kopuk'}
+                      {member.id === room.ownerId ? ` · ${t('Oda sahibi')}` : ''}
+                      {member.id === me ? ` · ${t('Sen')}` : ''}
+                      {member.bot ? ` · ${t('Bot')}` : ''}
+                      {member.role === 'pending' ? ` · ${t('Onay bekliyor')}` : ''}
+                      {member.connected ? ` · ${t('Bağlı')}` : ` · ${t('Kopuk')}`}
                     </span>
                   </span>
                   {isOwner && member.role === 'pending' ? (
@@ -102,14 +118,14 @@ export function LobbyPage() {
                         type="button"
                         onClick={() => void send('room:approve', { playerId: member.id })}
                       >
-                        Onayla
+                        {t('Onayla')}
                       </button>
                       <button
                         className="btn-ghost px-3"
                         type="button"
                         onClick={() => void send('room:reject', { playerId: member.id })}
                       >
-                        Reddet
+                        {t('Reddet')}
                       </button>
                     </span>
                   ) : null}
@@ -119,10 +135,10 @@ export function LobbyPage() {
           </section>
 
           <section className="rounded-2xl border border-border bg-surface p-4">
-            <h2 className="mb-3 font-semibold">Oyun ayarları</h2>
+            <h2 className="mb-3 font-semibold">{t('Oyun ayarları')}</h2>
             {isOwner ? (
               <fieldset className="mb-3 flex flex-col gap-2 text-sm">
-                <legend className="mb-1 font-semibold">Kazanan seçimi</legend>
+                <legend className="mb-1 font-semibold">{t('Kazanan seçimi')}</legend>
                 {(['host', 'vote'] as const).map((option) => (
                   <label key={option} className="flex items-center gap-2">
                     <input
@@ -139,24 +155,32 @@ export function LobbyPage() {
                 ))}
                 {evaluationMode === 'vote' ? (
                   <p className="text-muted">
-                    Oylama için oyun başlarken en az 3 bağlı oyuncu gerekir. Eşitlikte oda sahibi
-                    seçer.
+                    {t(
+                      'Oylama için oyun başlarken en az 3 bağlı oyuncu gerekir. Eşitlikte oda sahibi seçer.',
+                    )}
                   </p>
                 ) : null}
               </fieldset>
             ) : (
               <p className="mb-3 text-sm text-muted">
-                Kazanan seçimi: {evaluationModeLabel(evaluationMode)}
+                {t('Kazanan seçimi')}: {evaluationModeLabel(evaluationMode)}
               </p>
             )}
             {isOwner ? (
-              <div className="mb-3">
+              <div className="mb-3 grid gap-3">
+                <DeckLanguageField value={deckLanguage} onChange={saveDeckLanguage} />
                 <StartingCommentsField value={startingComments} onChange={saveComments} />
               </div>
-            ) : null}
+            ) : (
+              <p className="mb-3 text-sm text-muted">
+                {t('Kartların dili')}: {LANGUAGE_NAMES[deckLanguage]}
+              </p>
+            )}
             {isOwner ? (
               <details className="rounded-xl border border-border px-3">
-                <summary className="cursor-pointer py-3 text-sm font-semibold">Süreler</summary>
+                <summary className="cursor-pointer py-3 text-sm font-semibold">
+                  {t('Süreler')}
+                </summary>
                 <div className="pb-3">
                   <TimerFields
                     value={settings}
@@ -167,27 +191,35 @@ export function LobbyPage() {
               </details>
             ) : (
               <ul className="flex flex-col gap-2 text-sm text-muted">
-                <li>Normal sıra: {timerLabel(settings.normalTurnMs, 'normalTurnMs')}</li>
-                <li>Saldırı yanıtı: {timerLabel(settings.reactionMs)}</li>
-                <li>Değerlendirme: {timerLabel(settings.evaluationMs)}</li>
+                <li>
+                  {t('Normal sıra')}: {timerLabel(settings.normalTurnMs, 'normalTurnMs')}
+                </li>
+                <li>
+                  {t('Saldırı yanıtı')}: {timerLabel(settings.reactionMs)}
+                </li>
+                <li>
+                  {t('Değerlendirme')}: {timerLabel(settings.evaluationMs)}
+                </li>
                 {evaluationMode === 'vote' ? (
-                  <li>Oylama: {timerLabel(settings.voteMs ?? null)}</li>
+                  <li>
+                    {t('Oylama')}: {timerLabel(settings.voteMs ?? null)}
+                  </li>
                 ) : null}
               </ul>
             )}
             <p className="mt-3 text-sm text-muted">
-              Destede 17 çeşit özel kart vardır. Başlangıç eli {startingComments} yorum ve 1 özel
-              karttır.
+              {t('Destede 17 çeşit özel kart vardır. Başlangıç eli')} {startingComments}{' '}
+              {t('yorum ve 1 özel karttır.')}
             </p>
           </section>
         </div>
 
         {isOwner ? (
           <button className="btn-primary" type="button" onClick={() => void send('game:start', {})}>
-            Oyunu başlat
+            {t('Oyunu başlat')}
           </button>
         ) : (
-          <p className="text-sm text-muted">Oda sahibi başlatınca oyun açılır.</p>
+          <p className="text-sm text-muted">{t('Oda sahibi başlatınca oyun açılır.')}</p>
         )}
       </main>
     </SiteLayout>

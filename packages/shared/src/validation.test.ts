@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  createRoomSchema,
   createSoloSchema,
   envelopeSchema,
   joinRoomSchema,
@@ -134,5 +135,13 @@ describe('payloads', () => {
       schema.safeParse({ commandId: 'abcdefgh', expectedVersion: -1, payload: { targetId: 'p2' } })
         .success,
     ).toBe(false);
+  });
+});
+
+describe('deck language', () => {
+  it('is optional and accepts only the shipped decks', () => {
+    expect(createRoomSchema.safeParse({ nickname: 'Ada' }).success).toBe(true);
+    expect(createRoomSchema.safeParse({ nickname: 'Ada', deckLanguage: 'en' }).success).toBe(true);
+    expect(createRoomSchema.safeParse({ nickname: 'Ada', deckLanguage: 'de' }).success).toBe(false);
   });
 });

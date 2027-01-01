@@ -1,5 +1,5 @@
 export { chooseBotCommand } from './decide.js';
-export { botNicknames, BOT_NICKNAMES } from './names.js';
+export { botNicknames, BOT_NICKNAMES, ENGLISH_BOT_NICKNAMES } from './names.js';
 export { observeBot, type BotCard, type BotContent, type BotObservation } from './observe.js';
 export { pacedDelay, SPEED_MS } from './pace.js';
 export { hashSeed, mulberry32, type BotRng } from './rng.js';

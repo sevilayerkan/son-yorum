@@ -16,13 +16,15 @@ import {
   observeBot,
   pacedDelay,
   botNicknames,
+  BOT_NICKNAMES,
+  ENGLISH_BOT_NICKNAMES,
   armBotSlot,
   cancelBotSlot,
   botActionIsCurrent,
   type BotContent,
   type BotSlot,
 } from '@son-yorum/bots';
-import type { BotSpeed } from '@son-yorum/shared';
+import type { BotSpeed, DeckLanguage } from '@son-yorum/shared';
 import type {
   Ack,
   ErrorCode,
@@ -69,7 +71,7 @@ export interface ManagerDeps {
   store: RoomStore;
   channel: ClientChannel;
   config: ServerConfig;
-  catalog: ContentCatalog;
+  catalogs: Readonly<Record<DeckLanguage, ContentCatalog>>;
   metrics: OperationalMetrics;
   now?: () => number;
   seed?: () => number;
@@ -105,13 +107,13 @@ export class RoomManager {
   private readonly loading = new Map<string, Promise<Runtime | null>>();
   private readonly now: () => number;
   private readonly seed: () => number;
-  private readonly content: BotContent;
+  private readonly content: Readonly<Record<DeckLanguage, BotContent>>;
   private readonly paceBot: (speed: BotSpeed, deadlineMs: number | null, seed: number) => number;
 
   constructor(private readonly deps: ManagerDeps) {
     this.now = deps.now ?? Date.now;
     this.seed = deps.seed ?? generateSeed;
-    this.content = contentIndex(deps.catalog);
+    this.content = { tr: contentIndex(deps.catalogs.tr), en: contentIndex(deps.catalogs.en) };
     this.paceBot =
       deps.paceBot ??
       ((speed, deadlineMs, seed) => pacedDelay(speed, mulberry32(seed), deadlineMs));
@@ -122,6 +124,7 @@ export class RoomManager {
   async create(
     socketId: string,
     nickname: string,
+    deckLanguage?: DeckLanguage,
   ): Promise<{ ack: Ack<SessionInfo>; session?: Session }> {
     const memberId = generateId();
     const token = generateToken();
@@ -133,6 +136,7 @@ export class RoomManager {
         nickname,
         tokenHash: hashToken(token),
         now: this.now(),
+        deckLanguage,
       });
       if (!(await this.deps.store.insert(room))) continue;
       const runtime = this.register(room, false);
@@ -155,11 +159,17 @@ export class RoomManager {
       speed: logic.SoloBotInput['speed'];
       timers: RoomSnapshot['settings']['timers'];
       startingComments?: number | undefined;
+      deckLanguage?: DeckLanguage | undefined;
     },
   ): Promise<{ ack: Ack<SessionInfo>; session?: Session }> {
     const ownerId = generateId();
     const token = generateToken();
-    const names = botNicknames(input.nickname, input.botCount, mulberry32(this.seed()));
+    const names = botNicknames(
+      input.nickname,
+      input.botCount,
+      mulberry32(this.seed()),
+      input.deckLanguage === 'en' ? ENGLISH_BOT_NICKNAMES : BOT_NICKNAMES,
+    );
     const bots = names.map((nickname) => ({
       id: generateId(),
       nickname,
@@ -176,12 +186,20 @@ export class RoomManager {
         tokenHash: hashToken(token),
         now: this.now(),
         timers: input.timers,
+        startingComments: input.startingComments,
+        deckLanguage: input.deckLanguage,
         bots,
       });
       if (!(await this.deps.store.insert(lobby))) continue;
       const runtime = this.register(lobby, false);
       this.bind(runtime, ownerId, socketId);
-      const started = logic.startGame(lobby, ownerId, this.seed(), this.deps.catalog, this.now());
+      const started = logic.startGame(
+        lobby,
+        ownerId,
+        this.seed(),
+        this.deps.catalogs[deckLanguageOf(lobby)],
+        this.now(),
+      );
       if (!started.ok) {
         await this.closeRoom(runtime, 'removed');
         return { ack: { ok: false, errorCode: started.errorCode } };
@@ -351,13 +369,7 @@ export class RoomManager {
         return logic.leave(room, actorId, context);
       case 'room:updateSettings': {
         const settings = rawPayload as MutationPayload<'room:updateSettings'>;
-        return logic.updateSettings(
-          room,
-          actorId,
-          settings.timers,
-          settings.evaluationMode,
-          settings.startingComments,
-        );
+        return logic.updateSettings(room, actorId, settings.timers, settings);
       }
       case 'room:transferOwner':
         return logic.transferOwner(room, actorId, str('playerId'), now);
@@ -375,7 +387,7 @@ export class RoomManager {
           room,
           actorId,
           this.seed(),
-          this.deps.catalog,
+          this.deps.catalogs[deckLanguageOf(room)],
           now,
           context.connectedIds,
         );
@@ -384,7 +396,7 @@ export class RoomManager {
           room,
           actorId,
           this.seed(),
-          this.deps.catalog,
+          this.deps.catalogs[deckLanguageOf(room)],
           now,
           context.connectedIds,
         );
@@ -642,7 +654,12 @@ export class RoomManager {
       if (actorId === null) return;
       member = runtime.room.members.find((item) => item.id === actorId);
       if (member?.bot === undefined) return;
-      const observation = observeBot(game, actorId, this.content, connected);
+      const observation = observeBot(
+        game,
+        actorId,
+        this.content[deckLanguageOf(runtime.room)],
+        connected,
+      );
       const seed = hashSeed(`${runtime.room.id}:${String(runtime.room.version)}:${actorId}`);
       const chosen = chooseBotCommand(observation, member.bot.difficulty, mulberry32(seed));
       if (chosen === null || chosen.actorId !== actorId) {
@@ -710,7 +727,12 @@ export class RoomManager {
       const member = runtime.room.members.find((item) => item.id === actorId);
       if (member?.bot === undefined) return;
       const version = runtime.room.version;
-      const observation = observeBot(game, actorId, this.content, connected);
+      const observation = observeBot(
+        game,
+        actorId,
+        this.content[deckLanguageOf(runtime.room)],
+        connected,
+      );
       const seed = hashSeed(`${runtime.room.id}:${String(version)}:${actorId}`);
       const command = chooseBotCommand(observation, member.bot.difficulty, mulberry32(seed));
       if (command === null || command.actorId !== actorId) {
@@ -1111,6 +1133,10 @@ function botDeadlineMs(game: GameState, command: GameCommand, now: number): numb
   );
   if (action === undefined || action.durationMs === null) return null;
   return action.startedAt + action.durationMs - now;
+}
+
+function deckLanguageOf(room: RoomSnapshot): DeckLanguage {
+  return room.settings.deckLanguage ?? 'tr';
 }
 
 function contentIndex(catalog: ContentCatalog): BotContent {

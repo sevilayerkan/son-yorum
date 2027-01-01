@@ -78,6 +78,8 @@ describe('single-player rematch', () => {
   it('deals a fresh game and keeps the human, bots, and timers', () => {
     const catalog = loadCatalog();
     const room = createSoloRoom({
+      startingComments: undefined,
+      deckLanguage: undefined,
       id: 'room-1',
       code: 'ABCDEF',
       ownerId: 'human',

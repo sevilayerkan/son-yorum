@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { MASKED_ROOM_CODE } from '../theme/streamer';
 import { useStreamerMode } from '../theme/useStreamerMode';
+import { t } from '../i18n';
 
 /**
  * The room code, hidden in streamer mode. `revealable` adds a Göster button for the
@@ -24,7 +25,7 @@ export function RoomCode({
       {visible ? (
         <span className={className}>{code}</span>
       ) : (
-        <span className={className} aria-label="Oda kodu gizli (yayıncı modu)">
+        <span className={className} aria-label={t('Oda kodu gizli (yayıncı modu)')}>
           <span aria-hidden="true">{MASKED_ROOM_CODE}</span>
         </span>
       )}
@@ -37,7 +38,7 @@ export function RoomCode({
             setShown((current) => !current);
           }}
         >
-          {shown ? 'Kodu gizle' : 'Kodu göster'}
+          {shown ? t('Kodu gizle') : t('Kodu göster')}
         </button>
       ) : null}
     </>

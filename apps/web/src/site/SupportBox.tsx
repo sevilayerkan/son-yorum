@@ -1,4 +1,5 @@
 import { useId } from 'react';
+import { t } from '../i18n';
 
 export const SUPPORT_URL = 'https://buymeacoffee.com/notdepressedeveloper';
 
@@ -11,14 +12,14 @@ export function SupportBox() {
       className="flex w-full flex-col items-center gap-3 rounded-2xl border border-border bg-surface p-4 text-center"
     >
       <h2 id={titleId} className="font-semibold">
-        Oyunu beğendin mi?
+        {t('Oyunu beğendin mi?')}
       </h2>
       <p className="text-sm text-muted">
-        Devamının gelmesi için Son Yorum!'u desteklemek ister misin?
+        {t("Devamının gelmesi için Son Yorum!'u desteklemek ister misin?")}
       </p>
       <a href={SUPPORT_URL} target="_blank" rel="noopener noreferrer" className="btn-ghost">
-        <span aria-hidden="true">☕</span> Bir kahve ısmarla
-        <span className="sr-only"> (yeni sekmede açılır)</span>
+        <span aria-hidden="true">☕</span> {t('Bir kahve ısmarla')}
+        <span className="sr-only"> {t('(yeni sekmede açılır)')}</span>
       </a>
     </aside>
   );

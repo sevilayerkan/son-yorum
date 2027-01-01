@@ -1,6 +1,7 @@
 import type { GameEvent, Phase, SpecialEffectId } from '@son-yorum/engine';
 import type { ErrorCode } from '@son-yorum/shared';
 import { cardText } from './content';
+import { t } from '../i18n';
 
 const EFFECTS: Record<SpecialEffectId, string> = {
   attack_two: 'Linç',
@@ -23,7 +24,7 @@ const EFFECTS: Record<SpecialEffectId, string> = {
 };
 
 export function effectName(effect: SpecialEffectId): string {
-  return EFFECTS[effect];
+  return t(EFFECTS[effect]);
 }
 
 const PHASES: Record<Phase, string> = {
@@ -34,7 +35,7 @@ const PHASES: Record<Phase, string> = {
 };
 
 export function phaseName(phase: Phase): string {
-  return PHASES[phase];
+  return t(PHASES[phase]);
 }
 
 const ERRORS: Partial<Record<ErrorCode, string>> = {
@@ -91,113 +92,128 @@ const ERRORS: Partial<Record<ErrorCode, string>> = {
 };
 
 export function errorText(code: string): string {
-  return ERRORS[code as ErrorCode] ?? 'İşlem yapılamadı.';
+  return t(ERRORS[code as ErrorCode] ?? 'İşlem yapılamadı.');
 }
 
 export function describeEvent(event: GameEvent, nameOf: (id: string) => string): string {
   const name = nameOf;
   switch (event.type) {
     case 'gameStarted':
-      return 'Oyun başladı.';
+      return t('Oyun başladı.');
     case 'roundStarted':
-      return `Tur ${String(event.round)} başladı.`;
+      return t('Tur {0} başladı.', String(event.round));
     case 'phaseChanged':
-      return `Aşama: ${phaseName(event.phase)}.`;
+      return t('Aşama: {0}.', phaseName(event.phase));
     case 'turnChanged':
-      return `Sıra ${name(event.playerId)} oyuncusunda.`;
+      return t('Sıra {0} oyuncusunda.', name(event.playerId));
     case 'specialPassed':
-      return `${name(event.playerId)} pas geçti.`;
+      return t('{0} pas geçti.', name(event.playerId));
     case 'notePassed':
-      return `${name(event.playerId)} topluluk notu oynamadı.`;
+      return t('{0} topluluk notu oynamadı.', name(event.playerId));
     case 'cardsDrawn':
-      return `${name(event.playerId)} ${String(event.count)} kart çekti.`;
+      return t('{0} {1} kart çekti.', name(event.playerId), String(event.count));
     case 'drawShortfall':
-      return `${name(event.playerId)} için kart kalmadı (${String(event.drawn)}/${String(event.requested)}).`;
+      return t(
+        '{0} için kart kalmadı ({1}/{2}).',
+        name(event.playerId),
+        String(event.drawn),
+        String(event.requested),
+      );
     case 'discardReshuffled':
-      return 'Atık destesi karıştırıldı.';
+      return t('Atık destesi karıştırıldı.');
     case 'tweetDeckReshuffled':
-      return 'Tweet destesi yeniden karıştırıldı.';
+      return t('Tweet destesi yeniden karıştırıldı.');
     case 'specialExchanged':
-      return `${name(event.playerId)} bir özel kart takas etti.`;
+      return t('{0} bir özel kart takas etti.', name(event.playerId));
     case 'specialPlayed':
-      return `${name(event.playerId)} ${effectName(event.effectId)} oynadı${event.targetId ? ` → ${name(event.targetId)}` : ''}.`;
+      return t(
+        '{0} {1} oynadı{2}.',
+        name(event.playerId),
+        effectName(event.effectId),
+        event.targetId ? ` → ${name(event.targetId)}` : '',
+      );
     case 'attackChanged':
-      return `Saldırı ${name(event.targetId)} üzerinde, toplam +${String(event.total)}.`;
+      return t('Saldırı {0} üzerinde, toplam +{1}.', name(event.targetId), String(event.total));
     case 'attackAccepted':
-      return `${name(event.playerId)} saldırıyı kabul etti (+${String(event.total)}).`;
+      return t('{0} saldırıyı kabul etti (+{1}).', name(event.playerId), String(event.total));
     case 'attackShielded':
-      return `${name(event.playerId)} Linç Savar oynadı, zincir iptal.`;
+      return t('{0} Linç Savar oynadı, zincir iptal.', name(event.playerId));
     case 'statusApplied':
-      return `${name(event.playerId)} ${event.status === 'blocked' ? 'engellendi' : event.status === 'shadowBanned' ? 'gölge banlandı' : 'mavi tik aldı'}.`;
+      return `${name(event.playerId)} ${event.status === 'blocked' ? t('engellendi') : event.status === 'shadowBanned' ? t('gölge banlandı') : t('mavi tik aldı')}.`;
     case 'cardsMinted':
-      return 'Deste yeni kartlarla tamamlandı.';
+      return t('Deste yeni kartlarla tamamlandı.');
     case 'sonYorumOpened':
-      return `${name(event.playerId)} için Son Yorum süresi başladı.`;
+      return t('{0} için Son Yorum süresi başladı.', name(event.playerId));
     case 'handsSwapped':
-      return `${name(event.playerId)} ile ${name(event.targetId)} ellerini değiştirdi.`;
+      return t('{0} ile {1} ellerini değiştirdi.', name(event.playerId), name(event.targetId));
     case 'randomCardsSwapped':
-      return `${name(event.playerId)} ile ${name(event.targetId)} birer kart takas etti.`;
+      return t('{0} ile {1} birer kart takas etti.', name(event.playerId), name(event.targetId));
     case 'cardGiven':
-      return `${name(event.fromId)} bir kartı ${name(event.toId)} oyuncusuna verdi.`;
+      return t('{0} bir kartı {1} oyuncusuna verdi.', name(event.fromId), name(event.toId));
     case 'cardsEdited':
-      return `${name(event.playerId)} ${String(event.count)} kartını değiştirdi.`;
+      return t('{0} {1} kartını değiştirdi.', name(event.playerId), String(event.count));
     case 'tweetChanged':
-      return `Gündem değişti: ${cardText(event.tweetContentId)}`;
+      return t('Gündem değişti: {0}', cardText(event.tweetContentId));
     case 'directionChanged':
-      return event.direction === 1 ? 'Sıra yönü düzeltildi.' : 'Sıra yönü tersine döndü.';
+      return event.direction === 1 ? t('Sıra yönü düzeltildi.') : t('Sıra yönü tersine döndü.');
     case 'commentLocked':
-      return `${name(event.playerId)} yorumunu kilitledi.`;
+      return t('{0} yorumunu kilitledi.', name(event.playerId));
     case 'commentPassed':
-      return `${name(event.playerId)} yorum oynamadı.`;
+      return t('{0} yorum oynamadı.', name(event.playerId));
     case 'commentsRevealed':
-      return 'Yorumlar açıldı.';
+      return t('Yorumlar açıldı.');
     case 'commentReplaced':
-      return `${name(event.playerId)} yorumunu değiştirdi.`;
+      return t('{0} yorumunu değiştirdi.', name(event.playerId));
     case 'noteKept':
-      return `${name(event.playerId)} yorumunu değiştiremedi, eskisi kaldı.`;
+      return t('{0} yorumunu değiştiremedi, eskisi kaldı.', name(event.playerId));
     case 'winnerChosen':
       return event.via === 'auto'
-        ? `Tek yorum kendiliğinden kazandı: ${name(event.winnerId)}.`
+        ? t('Tek yorum kendiliğinden kazandı: {0}.', name(event.winnerId))
         : event.via === 'vote'
-          ? `Oylamayı ${name(event.winnerId)} kazandı.`
-          : `Kazanan: ${name(event.winnerId)}.`;
+          ? t('Oylamayı {0} kazandı.', name(event.winnerId))
+          : t('Kazanan: {0}.', name(event.winnerId));
     case 'votingOpened':
-      return 'Oylama açıldı.';
+      return t('Oylama açıldı.');
     case 'voteCast':
-      return `Oy veren: ${String(event.votedCount)}.`;
+      return t('Oy veren: {0}.', String(event.votedCount));
     case 'votingClosed':
       return event.result.closedBy === 'timeout'
-        ? 'Oylama süresi doldu. Verilen oylar sayıldı.'
-        : 'Herkes oy verdi. Oylama kapandı.';
+        ? t('Oylama süresi doldu. Verilen oylar sayıldı.')
+        : t('Herkes oy verdi. Oylama kapandı.');
     case 'voteTied':
-      return 'Oylar eşit. Oda sahibi seçecek.';
+      return t('Oylar eşit. Oda sahibi seçecek.');
     case 'noWinner':
-      return 'Bu turda kazanan yok.';
+      return t('Bu turda kazanan yok.');
     case 'pinDiscarded':
-      return `${name(event.playerId)} başa sabitle ile bir kart daha attı.`;
+      return t('{0} başa sabitle ile bir kart daha attı.', name(event.playerId));
     case 'lastCalled':
-      return `${name(event.playerId)} Son Yorum dedi.`;
+      return t('{0} Son Yorum dedi.', name(event.playerId));
     case 'lastReported':
       return event.correct
-        ? `${name(event.reporterId)}, ${name(event.targetId)} oyuncusunu yakaladı.`
-        : `${name(event.reporterId)} yanlış ihbar yaptı.`;
+        ? t('{0}, {1} oyuncusunu yakaladı.', name(event.reporterId), name(event.targetId))
+        : t('{0} yanlış ihbar yaptı.', name(event.reporterId));
     case 'playerFinished':
-      return `${name(event.playerId)} ${String(event.rank)}. oldu.`;
+      return t('{0} {1}. oldu.', name(event.playerId), String(event.rank));
     case 'placedByCards':
-      return `${name(event.playerId)} kalan ${String(event.handCount)} kartla ${String(event.rank)}. sırada.`;
+      return t(
+        '{0} kalan {1} kartla {2}. sırada.',
+        name(event.playerId),
+        String(event.handCount),
+        String(event.rank),
+      );
     case 'gameFinished':
-      return 'Oyun bitti.';
+      return t('Oyun bitti.');
     case 'joinQueued':
-      return `${event.nickname} sonraki turda katılacak.`;
+      return t('{0} sonraki turda katılacak.', event.nickname);
     case 'playerJoined':
-      return `${name(event.playerId)} oyuna katıldı.`;
+      return t('{0} oyuna katıldı.', name(event.playerId));
     case 'playerLeft':
-      return `${name(event.playerId)} oyundan ayrıldı.`;
+      return t('{0} oyundan ayrıldı.', name(event.playerId));
     case 'ownerChanged':
-      return `Oda sahibi artık ${name(event.ownerId)}.`;
+      return t('Oda sahibi artık {0}.', name(event.ownerId));
     case 'autoActed':
-      return `${name(event.playerId)} adına otomatik işlem yapıldı.`;
+      return t('{0} adına otomatik işlem yapıldı.', name(event.playerId));
     default:
-      return 'Bir şey oldu.';
+      return t('Bir şey oldu.');
   }
 }

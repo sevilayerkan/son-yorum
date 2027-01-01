@@ -1,0 +1,1730 @@
+[
+  {
+    "id": "en_comment_001",
+    "type": "comment",
+    "text": "Sir, this is a Wendy's.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_comment_002",
+    "type": "comment",
+    "text": "I ain't reading all that. Happy for you, or sorry that happened.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_comment_003",
+    "type": "comment",
+    "text": "And then everybody clapped.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_comment_004",
+    "type": "comment",
+    "text": "Delete this before your mom sees it.",
+    "tags": ["family"]
+  },
+  {
+    "id": "en_comment_005",
+    "type": "comment",
+    "text": "This could have been an email.",
+    "tags": ["work"]
+  },
+  {
+    "id": "en_comment_006",
+    "type": "comment",
+    "text": "New fear unlocked.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_comment_007",
+    "type": "comment",
+    "text": "The audacity is free, apparently.",
+    "tags": ["economy"]
+  },
+  {
+    "id": "en_comment_008",
+    "type": "comment",
+    "text": "My therapist is going to hear about this.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_comment_009",
+    "type": "comment",
+    "text": "Respectfully, log off.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_comment_010",
+    "type": "comment",
+    "text": "Did you keep the receipt?",
+    "tags": ["economy"]
+  },
+  {
+    "id": "en_comment_011",
+    "type": "comment",
+    "text": "Source: trust me, bro.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_comment_012",
+    "type": "comment",
+    "text": "I have read this four times and learned nothing.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_comment_013",
+    "type": "comment",
+    "text": "Who hurt you?",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_comment_014",
+    "type": "comment",
+    "text": "Big if true.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_comment_015",
+    "type": "comment",
+    "text": "Small if false.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_comment_016",
+    "type": "comment",
+    "text": "That's enough internet for today.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_comment_017",
+    "type": "comment",
+    "text": "I was not ready for the second half.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_comment_018",
+    "type": "comment",
+    "text": "You typed that with your whole chest.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_comment_019",
+    "type": "comment",
+    "text": "Bold of you to post this under your real name.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_comment_020",
+    "type": "comment",
+    "text": "Somewhere a lawyer just sat up in bed.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_comment_021",
+    "type": "comment",
+    "text": "This is why aliens don't visit.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_comment_022",
+    "type": "comment",
+    "text": "I'm telling everyone.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_comment_023",
+    "type": "comment",
+    "text": "No further questions, Your Honor.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_comment_024",
+    "type": "comment",
+    "text": "Say sike right now.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_comment_025",
+    "type": "comment",
+    "text": "The math is not mathing.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_comment_026",
+    "type": "comment",
+    "text": "And what did we learn?",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_comment_027",
+    "type": "comment",
+    "text": "I'd like to speak to your manager.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_comment_028",
+    "type": "comment",
+    "text": "Thank you for your bravery.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_comment_029",
+    "type": "comment",
+    "text": "This post has been sponsored by bad decisions.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_comment_030",
+    "type": "comment",
+    "text": "I felt that in my knees.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_comment_031",
+    "type": "comment",
+    "text": "Can we get a fact check over here?",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_comment_032",
+    "type": "comment",
+    "text": "You could have just said nothing.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_comment_033",
+    "type": "comment",
+    "text": "I came here for the comments.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_comment_034",
+    "type": "comment",
+    "text": "Let's not make this a thing.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_comment_035",
+    "type": "comment",
+    "text": "It's a thing now.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_comment_036",
+    "type": "comment",
+    "text": "Put this in a museum.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_comment_037",
+    "type": "comment",
+    "text": "Put this in the trash, gently.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_comment_038",
+    "type": "comment",
+    "text": "I respect it. From a distance.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_comment_039",
+    "type": "comment",
+    "text": "That's a you problem with an us budget.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_comment_040",
+    "type": "comment",
+    "text": "Not in this economy.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_comment_041",
+    "type": "comment",
+    "text": "Counterpoint: no.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_comment_042",
+    "type": "comment",
+    "text": "I have several questions and I don't want the answers.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_comment_043",
+    "type": "comment",
+    "text": "Tell me you're tired without telling me you're tired.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_comment_044",
+    "type": "comment",
+    "text": "This is my villain origin story.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_comment_045",
+    "type": "comment",
+    "text": "Ma'am, please step away from the keyboard.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_comment_046",
+    "type": "comment",
+    "text": "Okay, but who asked?",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_comment_047",
+    "type": "comment",
+    "text": "Nobody asked, but I'm glad I know.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_comment_048",
+    "type": "comment",
+    "text": "The prophecy was true.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_comment_049",
+    "type": "comment",
+    "text": "Screenshot taken.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_comment_050",
+    "type": "comment",
+    "text": "Blocked, reported, and added to my prayers.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_comment_051",
+    "type": "comment",
+    "text": "I'm going to need you to sit down.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_comment_052",
+    "type": "comment",
+    "text": "My last brain cell just clocked out.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_comment_053",
+    "type": "comment",
+    "text": "I laughed, then I looked in the mirror.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_comment_054",
+    "type": "comment",
+    "text": "This is either genius or a cry for help.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_comment_055",
+    "type": "comment",
+    "text": "Both. It's both.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_comment_056",
+    "type": "comment",
+    "text": "You had me until the punctuation.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_comment_057",
+    "type": "comment",
+    "text": "I'm not mad, I'm just typing loudly.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_comment_058",
+    "type": "comment",
+    "text": "Congratulations, I guess?",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_comment_059",
+    "type": "comment",
+    "text": "Ten out of ten, would panic again.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_comment_060",
+    "type": "comment",
+    "text": "Zero stars. Would not recommend.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_comment_061",
+    "type": "comment",
+    "text": "Adding this to my list of reasons to stay home.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_comment_062",
+    "type": "comment",
+    "text": "Is the chaos in the room with us right now?",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_comment_063",
+    "type": "comment",
+    "text": "Somebody take their phone away.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_comment_064",
+    "type": "comment",
+    "text": "Your honor, my client is an idiot.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_comment_065",
+    "type": "comment",
+    "text": "That's a lot of words for \"I was wrong.\"",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_comment_066",
+    "type": "comment",
+    "text": "I support you, but quietly.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_comment_067",
+    "type": "comment",
+    "text": "We're all thinking it. You typed it.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_comment_068",
+    "type": "comment",
+    "text": "Me, but louder.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_comment_069",
+    "type": "comment",
+    "text": "Literally me, except I'd never admit it.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_comment_070",
+    "type": "comment",
+    "text": "Instructions unclear, set the kitchen on fire.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_comment_071",
+    "type": "comment",
+    "text": "The plot thickens.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_comment_072",
+    "type": "comment",
+    "text": "The plot has left the building.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_comment_073",
+    "type": "comment",
+    "text": "This aged like milk.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_comment_074",
+    "type": "comment",
+    "text": "Give it a week.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_comment_075",
+    "type": "comment",
+    "text": "I give it three business days.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_comment_076",
+    "type": "comment",
+    "text": "Cool story. Shorter next time.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_comment_077",
+    "type": "comment",
+    "text": "Would it kill you to lie a little?",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_comment_078",
+    "type": "comment",
+    "text": "I'm sending this to the group chat.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_comment_079",
+    "type": "comment",
+    "text": "The group chat has voted. You're wrong.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_comment_080",
+    "type": "comment",
+    "text": "My popcorn is ready.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_comment_081",
+    "type": "comment",
+    "text": "Keep going, I'm almost entertained.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_comment_082",
+    "type": "comment",
+    "text": "Not the flex you think it is.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_comment_083",
+    "type": "comment",
+    "text": "Weird flex, but okay.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_comment_084",
+    "type": "comment",
+    "text": "That's not a red flag, that's a whole parade.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_comment_085",
+    "type": "comment",
+    "text": "Main character behavior, side character budget.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_comment_086",
+    "type": "comment",
+    "text": "You win. I don't know what, but you win.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_comment_087",
+    "type": "comment",
+    "text": "I want a refund on the last ten seconds.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_comment_088",
+    "type": "comment",
+    "text": "Is this a threat or an invitation?",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_comment_089",
+    "type": "comment",
+    "text": "Blink twice if you need help.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_comment_090",
+    "type": "comment",
+    "text": "They blinked once. What does that mean?",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_comment_091",
+    "type": "comment",
+    "text": "Mods, pin this.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_comment_092",
+    "type": "comment",
+    "text": "Mods, unpin this.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_comment_093",
+    "type": "comment",
+    "text": "Ratio incoming.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_comment_094",
+    "type": "comment",
+    "text": "The edit button exists for a reason.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_comment_095",
+    "type": "comment",
+    "text": "As an expert on this topic, I have no idea.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_comment_096",
+    "type": "comment",
+    "text": "I did my own research and I'm more confused.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_comment_097",
+    "type": "comment",
+    "text": "Did a chatbot write this?",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_comment_098",
+    "type": "comment",
+    "text": "Even the chatbot said no.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_comment_099",
+    "type": "comment",
+    "text": "Have you tried turning it off and leaving it off?",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_comment_100",
+    "type": "comment",
+    "text": "Have you tried crying? Works for me.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_comment_101",
+    "type": "comment",
+    "text": "Drink some water and delete this.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_comment_102",
+    "type": "comment",
+    "text": "Touch grass. Apologize to the grass.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_comment_103",
+    "type": "comment",
+    "text": "This is a cry for snacks.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_comment_104",
+    "type": "comment",
+    "text": "Okay, grandpa, let's get you to bed.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_comment_105",
+    "type": "comment",
+    "text": "Explain it to me like I'm five. And tired.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_comment_106",
+    "type": "comment",
+    "text": "Nope. Good night.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_comment_107",
+    "type": "comment",
+    "text": "I'd unsee this, but I already told my friends.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_comment_108",
+    "type": "comment",
+    "text": "In my defense, I was left unsupervised.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_comment_109",
+    "type": "comment",
+    "text": "Everything about this is illegal somewhere.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_comment_110",
+    "type": "comment",
+    "text": "Somewhere, a teacher just felt a chill.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_comment_111",
+    "type": "comment",
+    "text": "My disappointment is immeasurable but not surprised.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_comment_112",
+    "type": "comment",
+    "text": "You're either five or fifty. There's no in-between.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_comment_113",
+    "type": "comment",
+    "text": "This one goes on the fridge.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_comment_114",
+    "type": "comment",
+    "text": "Frame it, then hide the frame.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_comment_115",
+    "type": "comment",
+    "text": "I've connected the dots. They were not connected.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_comment_116",
+    "type": "comment",
+    "text": "Peak human achievement, unfortunately.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_comment_117",
+    "type": "comment",
+    "text": "We used to build cathedrals.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_comment_118",
+    "type": "comment",
+    "text": "History books will skip this part.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_comment_119",
+    "type": "comment",
+    "text": "Please don't teach this to children.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_comment_120",
+    "type": "comment",
+    "text": "Too late, the children know.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_comment_121",
+    "type": "comment",
+    "text": "I'm writing this on my tombstone.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_comment_122",
+    "type": "comment",
+    "text": "Legend. Menace. Same thing.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_comment_123",
+    "type": "comment",
+    "text": "Can confirm. I was the chair.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_comment_124",
+    "type": "comment",
+    "text": "I was there. It was worse.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_comment_125",
+    "type": "comment",
+    "text": "That's what they want you to think.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_comment_126",
+    "type": "comment",
+    "text": "Say that again, but slower and to a judge.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_comment_127",
+    "type": "comment",
+    "text": "Your autocorrect has given up on you.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_comment_128",
+    "type": "comment",
+    "text": "I need this on a mug.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_comment_129",
+    "type": "comment",
+    "text": "I had the mug. It broke. Coincidence?",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_comment_130",
+    "type": "comment",
+    "text": "Just when I thought it was safe to open the app.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_comment_131",
+    "type": "comment",
+    "text": "I'm closing the app. See you in four minutes.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_comment_132",
+    "type": "comment",
+    "text": "Breaking news: nobody is surprised.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_comment_133",
+    "type": "comment",
+    "text": "We regret to inform you that we saw this.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_comment_134",
+    "type": "comment",
+    "text": "There's a documentary coming out about this, isn't there?",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_comment_135",
+    "type": "comment",
+    "text": "Netflix is already casting it.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_comment_136",
+    "type": "comment",
+    "text": "Season two better explain this.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_comment_137",
+    "type": "comment",
+    "text": "The writers are getting lazy.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_comment_138",
+    "type": "comment",
+    "text": "Skip intro.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_comment_139",
+    "type": "comment",
+    "text": "I'd watch this on a plane.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_comment_140",
+    "type": "comment",
+    "text": "And that, kids, is why we read the manual.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_comment_141",
+    "type": "comment",
+    "text": "What in the terms and conditions is this?",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_comment_142",
+    "type": "comment",
+    "text": "I agreed to this without reading it.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_comment_143",
+    "type": "comment",
+    "text": "Do it for the plot.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_comment_144",
+    "type": "comment",
+    "text": "The plot did not ask for this.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_comment_145",
+    "type": "comment",
+    "text": "Pics or it didn't happen.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_comment_146",
+    "type": "comment",
+    "text": "Please, no pics.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_comment_147",
+    "type": "comment",
+    "text": "Who gave you the password?",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_comment_148",
+    "type": "comment",
+    "text": "Somebody check on their neighbors.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_comment_149",
+    "type": "comment",
+    "text": "I can hear this post.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_comment_150",
+    "type": "comment",
+    "text": "This smells like a Monday.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_comment_151",
+    "type": "comment",
+    "text": "You deserve a nap and a stern talking-to.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_comment_152",
+    "type": "comment",
+    "text": "I've never agreed with someone so reluctantly.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_comment_153",
+    "type": "comment",
+    "text": "Wrong, but with confidence. I admire that.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_comment_154",
+    "type": "comment",
+    "text": "Loud and incorrect. My favorite combination.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_comment_155",
+    "type": "comment",
+    "text": "Is there an adult I can talk to?",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_comment_156",
+    "type": "comment",
+    "text": "I'm the adult. I'm so sorry.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_comment_157",
+    "type": "comment",
+    "text": "Hard pass.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_comment_158",
+    "type": "comment",
+    "text": "Soft yes.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_comment_159",
+    "type": "comment",
+    "text": "Let me stop you right there.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_comment_160",
+    "type": "comment",
+    "text": "Don't stop now, it's getting worse.",
+    "tags": ["slang"]
+  },
+  {
+    "id": "en_comment_161",
+    "type": "comment",
+    "text": "Per my last email: no.",
+    "tags": ["work"]
+  },
+  {
+    "id": "en_comment_162",
+    "type": "comment",
+    "text": "Let's take this offline. Forever.",
+    "tags": ["work"]
+  },
+  {
+    "id": "en_comment_163",
+    "type": "comment",
+    "text": "Circling back to say I regret circling back.",
+    "tags": ["work"]
+  },
+  {
+    "id": "en_comment_164",
+    "type": "comment",
+    "text": "I'm adding this to my performance review.",
+    "tags": ["work"]
+  },
+  {
+    "id": "en_comment_165",
+    "type": "comment",
+    "text": "Please see HR on your way out.",
+    "tags": ["work"]
+  },
+  {
+    "id": "en_comment_166",
+    "type": "comment",
+    "text": "HR would like a word. Several, actually.",
+    "tags": ["work"]
+  },
+  {
+    "id": "en_comment_167",
+    "type": "comment",
+    "text": "I don't get paid enough to understand this.",
+    "tags": ["work"]
+  },
+  {
+    "id": "en_comment_168",
+    "type": "comment",
+    "text": "I don't get paid enough, period.",
+    "tags": ["work"]
+  },
+  {
+    "id": "en_comment_169",
+    "type": "comment",
+    "text": "Sounds like a Monday problem.",
+    "tags": ["work"]
+  },
+  {
+    "id": "en_comment_170",
+    "type": "comment",
+    "text": "Sounds like a problem for the intern.",
+    "tags": ["work"]
+  },
+  {
+    "id": "en_comment_171",
+    "type": "comment",
+    "text": "The intern has resigned.",
+    "tags": ["work"]
+  },
+  {
+    "id": "en_comment_172",
+    "type": "comment",
+    "text": "Happy to help! (I am not happy. I will not help.)",
+    "tags": ["work"]
+  },
+  {
+    "id": "en_comment_173",
+    "type": "comment",
+    "text": "Let's schedule a meeting about why this happened.",
+    "tags": ["work"]
+  },
+  {
+    "id": "en_comment_174",
+    "type": "comment",
+    "text": "Put it in the shared folder nobody opens.",
+    "tags": ["work"]
+  },
+  {
+    "id": "en_comment_175",
+    "type": "comment",
+    "text": "That's above my pay grade and below my dignity.",
+    "tags": ["work"]
+  },
+  {
+    "id": "en_comment_176",
+    "type": "comment",
+    "text": "You're on mute.",
+    "tags": ["work"]
+  },
+  {
+    "id": "en_comment_177",
+    "type": "comment",
+    "text": "Please go back on mute.",
+    "tags": ["work"]
+  },
+  {
+    "id": "en_comment_178",
+    "type": "comment",
+    "text": "I'll get to it by end of day. I didn't say which day.",
+    "tags": ["work"]
+  },
+  {
+    "id": "en_comment_179",
+    "type": "comment",
+    "text": "My résumé says \"team player.\" My résumé is fiction.",
+    "tags": ["work"]
+  },
+  {
+    "id": "en_comment_180",
+    "type": "comment",
+    "text": "Great teamwork, everyone. I did it alone.",
+    "tags": ["work"]
+  },
+  {
+    "id": "en_comment_181",
+    "type": "comment",
+    "text": "We don't do that here. We should, but we don't.",
+    "tags": ["work"]
+  },
+  {
+    "id": "en_comment_182",
+    "type": "comment",
+    "text": "Thoughts? No? Great, meeting adjourned.",
+    "tags": ["work"]
+  },
+  {
+    "id": "en_comment_183",
+    "type": "comment",
+    "text": "I'm taking my lunch break until Thursday.",
+    "tags": ["work"]
+  },
+  {
+    "id": "en_comment_184",
+    "type": "comment",
+    "text": "This has \"reply all\" energy.",
+    "tags": ["work"]
+  },
+  {
+    "id": "en_comment_185",
+    "type": "comment",
+    "text": "Please put this on a slide so I can ignore it properly.",
+    "tags": ["work"]
+  },
+  {
+    "id": "en_comment_186",
+    "type": "comment",
+    "text": "As per company policy, I saw nothing.",
+    "tags": ["work"]
+  },
+  {
+    "id": "en_comment_187",
+    "type": "comment",
+    "text": "Found the person who microwaves fish.",
+    "tags": ["work"]
+  },
+  {
+    "id": "en_comment_188",
+    "type": "comment",
+    "text": "Two weeks' notice, effective two weeks ago.",
+    "tags": ["work"]
+  },
+  {
+    "id": "en_comment_189",
+    "type": "comment",
+    "text": "In this economy?",
+    "tags": ["economy"]
+  },
+  {
+    "id": "en_comment_190",
+    "type": "comment",
+    "text": "That'll be $14.99 a month.",
+    "tags": ["economy"]
+  },
+  {
+    "id": "en_comment_191",
+    "type": "comment",
+    "text": "Is there a student discount on that?",
+    "tags": ["economy"]
+  },
+  {
+    "id": "en_comment_192",
+    "type": "comment",
+    "text": "My wallet left the chat.",
+    "tags": ["economy"]
+  },
+  {
+    "id": "en_comment_193",
+    "type": "comment",
+    "text": "I can't afford to have an opinion on this.",
+    "tags": ["economy"]
+  },
+  {
+    "id": "en_comment_194",
+    "type": "comment",
+    "text": "Put it on my tab. Lose the tab.",
+    "tags": ["economy"]
+  },
+  {
+    "id": "en_comment_195",
+    "type": "comment",
+    "text": "Does it come with free shipping?",
+    "tags": ["economy"]
+  },
+  {
+    "id": "en_comment_196",
+    "type": "comment",
+    "text": "I'd rather have the cash.",
+    "tags": ["economy"]
+  },
+  {
+    "id": "en_comment_197",
+    "type": "comment",
+    "text": "My bank just sent me a \"you okay?\" text.",
+    "tags": ["economy"]
+  },
+  {
+    "id": "en_comment_198",
+    "type": "comment",
+    "text": "This is why we can't have nice things. Also, money.",
+    "tags": ["economy"]
+  },
+  {
+    "id": "en_comment_199",
+    "type": "comment",
+    "text": "Rich people problems, budget edition.",
+    "tags": ["economy"]
+  },
+  {
+    "id": "en_comment_200",
+    "type": "comment",
+    "text": "Somebody is paying rent with this kind of confidence.",
+    "tags": ["economy"]
+  },
+  {
+    "id": "en_comment_201",
+    "type": "comment",
+    "text": "Would you like to add a tip? No.",
+    "tags": ["economy"]
+  },
+  {
+    "id": "en_comment_202",
+    "type": "comment",
+    "text": "And they want 20 percent for that.",
+    "tags": ["economy"]
+  },
+  {
+    "id": "en_comment_203",
+    "type": "comment",
+    "text": "Generic brand wisdom, full price.",
+    "tags": ["economy"]
+  },
+  {
+    "id": "en_comment_204",
+    "type": "comment",
+    "text": "I'll trade you half a sandwich for the rest of the story.",
+    "tags": ["economy"]
+  },
+  {
+    "id": "en_comment_205",
+    "type": "comment",
+    "text": "Investing in silence. Returns are excellent.",
+    "tags": ["economy"]
+  },
+  {
+    "id": "en_comment_206",
+    "type": "comment",
+    "text": "That's three coffees and a small emergency.",
+    "tags": ["economy"]
+  },
+  {
+    "id": "en_comment_207",
+    "type": "comment",
+    "text": "Cheaper than therapy, and it shows.",
+    "tags": ["economy"]
+  },
+  {
+    "id": "en_comment_208",
+    "type": "comment",
+    "text": "My accountant just fainted.",
+    "tags": ["economy"]
+  },
+  {
+    "id": "en_comment_209",
+    "type": "comment",
+    "text": "Sounds expensive.",
+    "tags": ["economy"]
+  },
+  {
+    "id": "en_comment_210",
+    "type": "comment",
+    "text": "Splitting this opinion four ways, please.",
+    "tags": ["economy"]
+  },
+  {
+    "id": "en_comment_211",
+    "type": "comment",
+    "text": "Do you accept coupons?",
+    "tags": ["economy"]
+  },
+  {
+    "id": "en_comment_212",
+    "type": "comment",
+    "text": "Buy one regret, get one free.",
+    "tags": ["economy"]
+  },
+  {
+    "id": "en_comment_213",
+    "type": "comment",
+    "text": "I'm broke, not blind.",
+    "tags": ["economy"]
+  },
+  {
+    "id": "en_comment_214",
+    "type": "comment",
+    "text": "You were raised better than this.",
+    "tags": ["family"]
+  },
+  {
+    "id": "en_comment_215",
+    "type": "comment",
+    "text": "You were raised exactly like this, weren't you?",
+    "tags": ["family"]
+  },
+  {
+    "id": "en_comment_216",
+    "type": "comment",
+    "text": "Your mother and I need to talk.",
+    "tags": ["family"]
+  },
+  {
+    "id": "en_comment_217",
+    "type": "comment",
+    "text": "Grandma would have slapped the phone out of your hand.",
+    "tags": ["family"]
+  },
+  {
+    "id": "en_comment_218",
+    "type": "comment",
+    "text": "Call your mother.",
+    "tags": ["family"]
+  },
+  {
+    "id": "en_comment_219",
+    "type": "comment",
+    "text": "I'm not mad, I'm disappointed. Signed, Dad.",
+    "tags": ["family"]
+  },
+  {
+    "id": "en_comment_220",
+    "type": "comment",
+    "text": "Because I said so, that's why.",
+    "tags": ["family"]
+  },
+  {
+    "id": "en_comment_221",
+    "type": "comment",
+    "text": "Ask your father.",
+    "tags": ["family"]
+  },
+  {
+    "id": "en_comment_222",
+    "type": "comment",
+    "text": "When I was your age, we kept this to ourselves.",
+    "tags": ["family"]
+  },
+  {
+    "id": "en_comment_223",
+    "type": "comment",
+    "text": "We have this at home.",
+    "tags": ["family"]
+  },
+  {
+    "id": "en_comment_224",
+    "type": "comment",
+    "text": "This is coming up at Thanksgiving.",
+    "tags": ["family"]
+  },
+  {
+    "id": "en_comment_225",
+    "type": "comment",
+    "text": "The family group chat must never know.",
+    "tags": ["family"]
+  },
+  {
+    "id": "en_comment_226",
+    "type": "comment",
+    "text": "The family group chat already knows.",
+    "tags": ["family"]
+  },
+  {
+    "id": "en_comment_227",
+    "type": "comment",
+    "text": "My uncle would share this with three flags on it.",
+    "tags": ["family"]
+  },
+  {
+    "id": "en_comment_228",
+    "type": "comment",
+    "text": "My kid draws better conclusions than this.",
+    "tags": ["family"]
+  },
+  {
+    "id": "en_comment_229",
+    "type": "comment",
+    "text": "This is why you weren't in the will.",
+    "tags": ["family"]
+  },
+  {
+    "id": "en_comment_230",
+    "type": "comment",
+    "text": "Go to your room. You're forty? Go anyway.",
+    "tags": ["family"]
+  },
+  {
+    "id": "en_comment_231",
+    "type": "comment",
+    "text": "Your siblings are the favorites now.",
+    "tags": ["family"]
+  },
+  {
+    "id": "en_comment_232",
+    "type": "comment",
+    "text": "Put a jacket on.",
+    "tags": ["family"]
+  },
+  {
+    "id": "en_comment_233",
+    "type": "comment",
+    "text": "Dinner's ready and we're going to discuss this.",
+    "tags": ["family"]
+  },
+  {
+    "id": "en_comment_234",
+    "type": "comment",
+    "text": "That's it, no dessert.",
+    "tags": ["family"]
+  },
+  {
+    "id": "en_comment_235",
+    "type": "comment",
+    "text": "Every family has one. It's you.",
+    "tags": ["family"]
+  },
+  {
+    "id": "en_comment_236",
+    "type": "comment",
+    "text": "And you wonder why you're single.",
+    "tags": ["relationship"]
+  },
+  {
+    "id": "en_comment_237",
+    "type": "comment",
+    "text": "Dump him.",
+    "tags": ["relationship"]
+  },
+  {
+    "id": "en_comment_238",
+    "type": "comment",
+    "text": "Dump her.",
+    "tags": ["relationship"]
+  },
+  {
+    "id": "en_comment_239",
+    "type": "comment",
+    "text": "Plot twist: you're the ex.",
+    "tags": ["relationship"]
+  },
+  {
+    "id": "en_comment_240",
+    "type": "comment",
+    "text": "My ex said the same thing, word for word.",
+    "tags": ["relationship"]
+  },
+  {
+    "id": "en_comment_241",
+    "type": "comment",
+    "text": "It's not you. Actually, hang on, it is you.",
+    "tags": ["relationship"]
+  },
+  {
+    "id": "en_comment_242",
+    "type": "comment",
+    "text": "I can fix this. I can't fix you.",
+    "tags": ["relationship"]
+  },
+  {
+    "id": "en_comment_243",
+    "type": "comment",
+    "text": "This is going straight into the wedding speech.",
+    "tags": ["relationship"]
+  },
+  {
+    "id": "en_comment_244",
+    "type": "comment",
+    "text": "That's the most romantic thing I've ever reported.",
+    "tags": ["relationship"]
+  },
+  {
+    "id": "en_comment_245",
+    "type": "comment",
+    "text": "We should see other posts.",
+    "tags": ["relationship"]
+  },
+  {
+    "id": "en_comment_246",
+    "type": "comment",
+    "text": "Left on read, where you belong.",
+    "tags": ["relationship"]
+  },
+  {
+    "id": "en_comment_247",
+    "type": "comment",
+    "text": "I'd swipe left on this post.",
+    "tags": ["relationship"]
+  },
+  {
+    "id": "en_comment_248",
+    "type": "comment",
+    "text": "Red flag? I thought it was a picnic blanket.",
+    "tags": ["relationship"]
+  },
+  {
+    "id": "en_comment_249",
+    "type": "comment",
+    "text": "Marry someone who talks about you like this.",
+    "tags": ["relationship"]
+  },
+  {
+    "id": "en_comment_250",
+    "type": "comment",
+    "text": "Run. Don't pack. Run.",
+    "tags": ["relationship"]
+  },
+  {
+    "id": "en_comment_251",
+    "type": "comment",
+    "text": "Communication is key, and you've lost the key.",
+    "tags": ["relationship"]
+  },
+  {
+    "id": "en_comment_252",
+    "type": "comment",
+    "text": "Love is blind. I am not.",
+    "tags": ["relationship"]
+  },
+  {
+    "id": "en_comment_253",
+    "type": "comment",
+    "text": "I'm texting your ex an apology.",
+    "tags": ["relationship"]
+  },
+  {
+    "id": "en_comment_254",
+    "type": "comment",
+    "text": "You two deserve each other, and I mean that badly.",
+    "tags": ["relationship"]
+  },
+  {
+    "id": "en_comment_255",
+    "type": "comment",
+    "text": "The couples therapist just retired.",
+    "tags": ["relationship"]
+  },
+  {
+    "id": "en_comment_256",
+    "type": "comment",
+    "text": "\"We need to talk\" would have been kinder.",
+    "tags": ["relationship"]
+  },
+  {
+    "id": "en_comment_257",
+    "type": "comment",
+    "text": "My standards are low, but there's a floor.",
+    "tags": ["relationship"]
+  },
+  {
+    "id": "en_comment_258",
+    "type": "comment",
+    "text": "New phone, who's this? Same phone, go away.",
+    "tags": ["relationship"]
+  },
+  {
+    "id": "en_comment_259",
+    "type": "comment",
+    "text": "Call me when you're emotionally available. Don't call me.",
+    "tags": ["relationship"]
+  },
+  {
+    "id": "en_comment_260",
+    "type": "comment",
+    "text": "I've ignored bigger red flags for less.",
+    "tags": ["relationship"]
+  },
+  {
+    "id": "en_comment_261",
+    "type": "comment",
+    "text": "The pigeons are going to hear about this.",
+    "tags": ["absurd"]
+  },
+  {
+    "id": "en_comment_262",
+    "type": "comment",
+    "text": "My cat read this and left the room.",
+    "tags": ["absurd"]
+  },
+  {
+    "id": "en_comment_263",
+    "type": "comment",
+    "text": "A goose would never.",
+    "tags": ["absurd"]
+  },
+  {
+    "id": "en_comment_264",
+    "type": "comment",
+    "text": "I asked the Magic 8 Ball and it sighed.",
+    "tags": ["absurd"]
+  },
+  {
+    "id": "en_comment_265",
+    "type": "comment",
+    "text": "This is what the moon landing was covering up.",
+    "tags": ["absurd"]
+  },
+  {
+    "id": "en_comment_266",
+    "type": "comment",
+    "text": "Somewhere, a raccoon is nodding.",
+    "tags": ["absurd"]
+  },
+  {
+    "id": "en_comment_267",
+    "type": "comment",
+    "text": "My houseplant just unfollowed you.",
+    "tags": ["absurd"]
+  },
+  {
+    "id": "en_comment_268",
+    "type": "comment",
+    "text": "I showed this to a fish. Nothing.",
+    "tags": ["absurd"]
+  },
+  {
+    "id": "en_comment_269",
+    "type": "comment",
+    "text": "The voices in my head asked for a break.",
+    "tags": ["absurd"]
+  },
+  {
+    "id": "en_comment_270",
+    "type": "comment",
+    "text": "Three raccoons in a trench coat wrote this.",
+    "tags": ["absurd"]
+  },
+  {
+    "id": "en_comment_271",
+    "type": "comment",
+    "text": "I'm legally a lamp, so I can't comment.",
+    "tags": ["absurd"]
+  },
+  {
+    "id": "en_comment_272",
+    "type": "comment",
+    "text": "The prophecy mentioned a fool, but not by name.",
+    "tags": ["absurd"]
+  },
+  {
+    "id": "en_comment_273",
+    "type": "comment",
+    "text": "My toaster has had better ideas.",
+    "tags": ["absurd"]
+  },
+  {
+    "id": "en_comment_274",
+    "type": "comment",
+    "text": "Release the bees.",
+    "tags": ["absurd"]
+  },
+  {
+    "id": "en_comment_275",
+    "type": "comment",
+    "text": "The bees have declined.",
+    "tags": ["absurd"]
+  },
+  {
+    "id": "en_comment_276",
+    "type": "comment",
+    "text": "I've alerted the wizard.",
+    "tags": ["absurd"]
+  },
+  {
+    "id": "en_comment_277",
+    "type": "comment",
+    "text": "The wizard is out to lunch.",
+    "tags": ["absurd"]
+  },
+  {
+    "id": "en_comment_278",
+    "type": "comment",
+    "text": "Time traveler here: it gets weirder.",
+    "tags": ["absurd"]
+  },
+  {
+    "id": "en_comment_279",
+    "type": "comment",
+    "text": "Somebody put this person back in the painting.",
+    "tags": ["absurd"]
+  },
+  {
+    "id": "en_comment_280",
+    "type": "comment",
+    "text": "My ghost is haunting a better house now.",
+    "tags": ["absurd"]
+  },
+  {
+    "id": "en_comment_281",
+    "type": "comment",
+    "text": "The floor is now lava. You did this.",
+    "tags": ["absurd"]
+  },
+  {
+    "id": "en_comment_282",
+    "type": "comment",
+    "text": "The council of dads has approved this message.",
+    "tags": ["absurd"]
+  },
+  {
+    "id": "en_comment_283",
+    "type": "comment",
+    "text": "Even my imaginary friend is embarrassed.",
+    "tags": ["absurd"]
+  },
+  {
+    "id": "en_comment_284",
+    "type": "comment",
+    "text": "I printed this out and the printer apologized.",
+    "tags": ["absurd"]
+  },
+  {
+    "id": "en_comment_285",
+    "type": "comment",
+    "text": "The dog understood it before I did.",
+    "tags": ["absurd"]
+  },
+  {
+    "id": "en_comment_286",
+    "type": "comment",
+    "text": "Every clock in my house just stopped.",
+    "tags": ["absurd"]
+  },
+  {
+    "id": "en_comment_287",
+    "type": "comment",
+    "text": "I'm moving to the sea. Tell the crabs.",
+    "tags": ["absurd"]
+  },
+  {
+    "id": "en_comment_288",
+    "type": "comment",
+    "text": "This has been approved by absolutely no one.",
+    "tags": ["absurd"]
+  }
+]

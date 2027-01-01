@@ -8,6 +8,7 @@ import { SiteLayout } from '../site/SiteLayout';
 import { RoomCode } from '../site/RoomCode';
 import { SupportBox } from '../site/SupportBox';
 import { FestiveBurst } from '../theme/SeasonalLayer';
+import { t } from '../i18n';
 
 function browserStore(read: () => Storage): Storage | null {
   try {
@@ -70,9 +71,9 @@ export function ResultsPage() {
         className={`mx-auto flex w-full max-w-xl flex-col items-center gap-5 text-center ${prefs.motionOn ? 'results-enter' : ''}`}
       >
         <p className="text-[11px] font-extrabold tracking-[0.18em] text-accent">
-          OYUN TAMAMLANDI · <RoomCode code={room.code} />
+          {t('OYUN TAMAMLANDI')} · <RoomCode code={room.code} />
         </p>
-        <h1 className="text-4xl font-bold">{winner ? nameOf(winner.id) : 'Sıralama'}</h1>
+        <h1 className="text-4xl font-bold">{winner ? nameOf(winner.id) : t('Sıralama')}</h1>
         {podium ? (
           <div className="flex w-full items-end justify-center gap-2">
             {podium.map((player, index) => {
@@ -90,23 +91,25 @@ export function ResultsPage() {
           </div>
         ) : null}
         <section className="w-full rounded-2xl border border-border bg-surface p-4 text-left">
-          <h2 className="mb-2 font-semibold">Final sıralaması</h2>
+          <h2 className="mb-2 font-semibold">{t('Final sıralaması')}</h2>
           <ol className="flex flex-col">
             {ordered.map((player) => {
               const bot = room.members.some((member) => member.id === player.id && member.bot);
               return (
                 <li key={player.id} className="border-b border-border py-2 text-sm last:border-b-0">
                   {player.rank ?? '—'}. {nameOf(player.id)}
-                  {player.id === room.selfId ? ' · sen' : ''}
-                  {bot ? ' · bot' : ''}
-                  {player.status === 'left' ? ' · ayrıldı' : ''}
-                  {player.placement === 'cards' ? ` · ${String(player.handCount)} kart kaldı` : ''}
+                  {player.id === room.selfId ? ` · ${t('sen')}` : ''}
+                  {bot ? ` · ${t('bot')}` : ''}
+                  {player.status === 'left' ? ` · ${t('ayrıldı')}` : ''}
+                  {player.placement === 'cards'
+                    ? ` · ${t('{0} kart kaldı', String(player.handCount))}`
+                    : ''}
                 </li>
               );
             })}
             {unrankedLeft.map((player) => (
               <li key={player.id} className="border-b border-border py-2 text-sm last:border-b-0">
-                {nameOf(player.id)} · ayrıldı
+                {nameOf(player.id)} · {t('ayrıldı')}
               </li>
             ))}
           </ol>
@@ -118,13 +121,13 @@ export function ResultsPage() {
               type="button"
               onClick={() => void send('game:rematch', {})}
             >
-              Tekrar oyna
+              {t('Tekrar oyna')}
             </button>
           ) : (
-            <p className="text-sm text-muted">Rövanşı oda sahibi başlatır.</p>
+            <p className="text-sm text-muted">{t('Rövanşı oda sahibi başlatır.')}</p>
           )}
           <Link to="/" className="btn-ghost">
-            Ana sayfa
+            {t('Ana sayfa')}
           </Link>
         </div>
         <SupportBox />

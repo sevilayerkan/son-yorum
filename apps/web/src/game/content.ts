@@ -1,14 +1,28 @@
 import { loadCatalog } from '@son-yorum/content';
-import { cardPoolStats } from './poolStats';
+import type { DeckLanguage } from '@son-yorum/shared';
+import { cardPoolStats, type CardPoolStats } from './poolStats';
 
-const catalog = loadCatalog();
+const catalog = loadCatalog('tr');
+const englishCatalog = loadCatalog('en');
 
 export const specialCards = catalog.specials;
 
-export const cardPool = cardPoolStats(catalog);
+/** Deck sizes by deck language. */
+export const cardPools: Record<DeckLanguage, CardPoolStats> = {
+  tr: cardPoolStats(catalog),
+  en: cardPoolStats(englishCatalog),
+};
+
+/** Both decks: a card shows in its room's language, whatever the interface language is. */
+const playable = [
+  ...catalog.tweets,
+  ...catalog.comments,
+  ...englishCatalog.tweets,
+  ...englishCatalog.comments,
+];
 
 const texts = new Map<string, string>(
-  [...catalog.tweets, ...catalog.comments, ...catalog.specials].map((card) => [card.id, card.text]),
+  [...playable, ...catalog.specials].map((card) => [card.id, card.text]),
 );
 
 export interface CardImage {
@@ -17,7 +31,7 @@ export interface CardImage {
 }
 
 const images = new Map<string, CardImage>();
-for (const card of [...catalog.tweets, ...catalog.comments]) {
+for (const card of playable) {
   if (card.image === undefined) continue;
   const alt = card.type === 'tweet' ? (card.imageAlt ?? '') : card.text;
   images.set(card.id, { src: `/media/${card.image}`, alt });

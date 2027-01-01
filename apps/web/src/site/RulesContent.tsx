@@ -1,3 +1,5 @@
+import { t } from '../i18n';
+
 export interface RuleSection {
   title: string;
   points: string[];
@@ -82,7 +84,7 @@ export function RulesAccordions() {
       {RULE_SECTIONS.map((section) => (
         <details key={section.title} className="group rounded-xl border border-border bg-surface">
           <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-xl px-4 py-3 font-semibold hover:bg-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
-            <span>{section.title}</span>
+            <span>{t(section.title)}</span>
             <span
               aria-hidden="true"
               className="text-xl leading-none text-muted transition-transform group-open:rotate-45 motion-reduce:transition-none"
@@ -92,7 +94,7 @@ export function RulesAccordions() {
           </summary>
           <ul className="list-disc space-y-2 pr-4 pb-4 pl-9 text-sm leading-6">
             {section.points.map((point) => (
-              <li key={point}>{point}</li>
+              <li key={point}>{t(point)}</li>
             ))}
           </ul>
         </details>

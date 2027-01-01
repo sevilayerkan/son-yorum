@@ -85,6 +85,10 @@ export const startingCommentsSchema = z
   .min(STARTING_COMMENTS_MIN)
   .max(STARTING_COMMENTS_MAX);
 
+/** Language of a room's tweets and comments. Each player picks their interface language separately. */
+export const deckLanguageSchema = z.enum(['tr', 'en']);
+export type DeckLanguage = z.infer<typeof deckLanguageSchema>;
+
 export const FEEDBACK_CATEGORIES = ['bug', 'card', 'feature', 'content', 'other'] as const;
 
 export const feedbackSchema = z.strictObject({

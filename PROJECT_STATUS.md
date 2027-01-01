@@ -1,5 +1,15 @@
 # Son Yorum! proje durum raporu
 
+## İngilizce arayüz ve İngilizce deste (1 Ocak 2027)
+
+`feat/playtest-feedback-3` dalında uygulandı. Mizah tonu, deste dilini kimin seçeceği ve kart adları kullanıcıyla netleştirildi.
+
+- **Arayüz.** Üstteki TR/EN düğmesi ve Ayarlar penceresi dili değiştirir; seçim tarayıcıda saklanır, varsayılan Türkçedir. Yeni bağımlılık yok. `i18n.test.ts` çevrilmemiş metni yakalar. Yönetici ve geliştirici sayfaları Türkçe kaldı.
+- **Deste.** 100 tweet ve 288 yorumluk yeni İngilizce deste (`CARD_CATALOG.md`). Dili oda sahibi lobide, tek oyunculuda oyuncu seçer (`GAME_DESIGN_V1.md` 24. karar). İngilizce odada bot adları da İngilizcedir. Eski oda kayıtları Türkçe sayılır; veritabanı geçişi gerekmez.
+- **Düzeltme.** Tek oyunculu kurulumda seçilen başlangıç kart sayısı maça aktarılmıyordu (`0e3f2de` ile gelen hata). Düzeltildi; `soloSettings.test.ts` bu yolu dener.
+
+Doğrulama: biçim, lint, tip denetimi, derleme, motor, içerik, paylaşılan, bot ve web testleri ile sunucunun PostgreSQL testleri dahil bütün testleri (139) geçti. Lobi, iki oyunculu tur ve 16 kişilik tek oyunculu masa tarayıcıda, geçici bellek içi depoyla çalışan gerçek oyun sunucusunda denendi.
+
 ## Playtest geri bildirimleri 3 (1 Ocak 2027)
 
 `feat/playtest-feedback-3` dalında, yayındaki `main` üzerinden uygulandı. Kararlar kullanıcıyla netleştirildi.
@@ -9,7 +19,7 @@
 - **Anasayfa.** Oyundaki kurallar penceresinin “Dört adımda oyunu öğren” ve “Örnek bir tur” bölümleri (`HowToSteps`, `ExampleRound`) anasayfada da görünür.
 - **Kaynak kodu ve iletişim.** İletişim üst menüde. Anasayfada ve İletişim sayfasında GitHub Issues bağlantısı ve pull request kabul edilmediği notu var (`ContributeNote`). Altta GitHub bağlantısı var. Form mesajları GitHub’a aktarılmaz. Depoda LICENSE dosyası yok; lisans kararı açık.
 - **Caps ve fotoğraflı gönderi.** Altyapı hazır (`CARD_CATALOG.md`), katalogda henüz görsel yok. Yalnız caps ile oynama seçeneği yeterli görsel gelince, kısa video sonraki adımda ele alınacak.
-- **İngilizce.** Arayüz ve İngilizce mizaha göre yazılmış ayrı deste kendi dalında yapılacak.
+- **İngilizce.** Aşağıdaki bölümde, aynı dalda yapıldı.
 - SSS ve sürüm notlarındaki eski katalog sayıları 164/472 olarak düzeltildi.
 
 Doğrulama: biçim, lint, tip denetimi, derleme, motor, içerik, paylaşılan, bot ve web testleri ile sunucunun veritabanı gerektirmeyen testleri geçti. Docker motoru bu makinede açılmadığı için sunucunun PostgreSQL testleri ve canlı masa denemesi yapılmadı. Anasayfa, İletişim ve tek oyunculu formu tarayıcıda, anasayfa 360 px’te denendi.

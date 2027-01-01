@@ -1,5 +1,6 @@
 import { STARTING_COMMENTS_MAX, STARTING_COMMENTS_MIN } from '@son-yorum/engine';
 import { useId } from 'react';
+import { t } from '../i18n';
 
 const OPTIONS = Array.from(
   { length: STARTING_COMMENTS_MAX - STARTING_COMMENTS_MIN + 1 },
@@ -17,7 +18,7 @@ export function StartingCommentsField({
   const id = useId();
   return (
     <label className="flex flex-col gap-1 text-sm font-semibold" htmlFor={id}>
-      Başlangıç kartları
+      {t('Başlangıç kartları')}
       <select
         id={id}
         className="field"
@@ -28,7 +29,7 @@ export function StartingCommentsField({
       >
         {OPTIONS.map((count) => (
           <option key={count} value={count}>
-            {count} yorum + 1 özel kart
+            {count} {t('yorum + 1 özel kart')}
           </option>
         ))}
       </select>

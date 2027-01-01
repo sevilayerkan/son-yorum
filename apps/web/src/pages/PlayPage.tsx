@@ -97,6 +97,7 @@ import { HowToPlayContent } from './RulesPage';
 import { CARD_DETAILS } from '../site/cardDetails';
 import { RoomCode } from '../site/RoomCode';
 import { CloseIcon } from '../theme/CloseIcon';
+import { t } from '../i18n';
 
 function elementBox(el: HTMLElement | null): FlightBox | null {
   if (el === null) return null;
@@ -502,7 +503,7 @@ export function PlayPage() {
       if (!alive || !consumeDeal(room.code)) return;
       const id = `deal:${table.round}:${table.version}`;
       if (!markDealPlayed(id)) return;
-      setToast('Kartlar dağıtıldı.');
+      setToast(t('Kartlar dağıtıldı.'));
       if (soundOn) playCue('deal', volume, 'deal');
       if (!motionOn) return;
       const localIndex = Math.max(
@@ -727,7 +728,7 @@ export function PlayPage() {
               kind: 'special',
               effectId: table.lastEffect,
               title: effectName(table.lastEffect),
-              body: CARD_BLURB[table.lastEffect],
+              body: t(CARD_BLURB[table.lastEffect]),
             },
             flipToBack: false,
             continueToDiscard: specialGoesToDiscard(table.discardPileCount > prev.discardCount),
@@ -808,14 +809,14 @@ export function PlayPage() {
       <main className="mx-auto flex min-h-screen max-w-lg flex-col justify-center gap-4 bg-table px-6 text-ink">
         <p>
           {waiting?.role === 'pending'
-            ? 'Onay bekliyorsun. Oda sahibi onaylarsa sonraki turda elin dağıtılır.'
+            ? t('Onay bekliyorsun. Oda sahibi onaylarsa sonraki turda elin dağıtılır.')
             : table !== null && hand === null
-              ? 'Sonraki turda katılırsın. Bu turda elin yok.'
-              : 'Masa hazırlanıyor…'}
+              ? t('Sonraki turda katılırsın. Bu turda elin yok.')
+              : t('Masa hazırlanıyor…')}
         </p>
         {room && table ? (
           <p className="text-sm text-muted">
-            <RoomCode code={room.code} /> · Tur {table.round} · {phaseName(table.phase)}
+            <RoomCode code={room.code} /> · {t('Tur')} {table.round} · {phaseName(table.phase)}
           </p>
         ) : null}
         {room ? (
@@ -830,7 +831,7 @@ export function PlayPage() {
               void send('room:leave', {});
             }}
           >
-            Ayrıl
+            {t('Ayrıl')}
           </button>
         ) : null}
         <LeaveMatchDialog
@@ -844,7 +845,7 @@ export function PlayPage() {
   }
 
   const nameOf = (id: string): string =>
-    table.players.find((player) => player.id === id)?.nickname ?? 'Oyuncu';
+    table.players.find((player) => player.id === id)?.nickname ?? t('Oyuncu');
   const allowed = new Set(hand.allowedActions);
   const me = room.selfId;
   const hiddenReserved = reservedHiddenIds(
@@ -895,7 +896,7 @@ export function PlayPage() {
               kind: 'special',
               effectId,
               title: effectName(effectId),
-              body: CARD_BLURB[effectId],
+              body: t(CARD_BLURB[effectId]),
             },
       toDiscard,
     };
@@ -1178,10 +1179,10 @@ export function PlayPage() {
             >
               <span>
                 <span aria-hidden="true">⏸ </span>
-                <span className="font-semibold">Oyun durduruldu.</span>{' '}
+                <span className="font-semibold">{t('Oyun durduruldu.')}</span>{' '}
                 {canPause
-                  ? 'Süreler donduruldu; devam edince kaldığı yerden sürer.'
-                  : 'Oda sahibi devam ettirince kaldığı yerden sürer.'}
+                  ? t('Süreler donduruldu; devam edince kaldığı yerden sürer.')
+                  : t('Oda sahibi devam ettirince kaldığı yerden sürer.')}
               </span>
               {canPause ? (
                 <button
@@ -1192,7 +1193,7 @@ export function PlayPage() {
                     setHostPause(false);
                   }}
                 >
-                  Devam et
+                  {t('Devam et')}
                 </button>
               ) : null}
             </div>
@@ -1214,7 +1215,9 @@ export function PlayPage() {
                     key={member.id}
                     className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-surface p-3 text-sm"
                   >
-                    <p>{member.nickname} sonraki tur için onay bekliyor.</p>
+                    <p>
+                      {member.nickname} {t('sonraki tur için onay bekliyor.')}
+                    </p>
                     <span className="flex gap-2">
                       <button
                         className="btn-play px-3 py-1"
@@ -1223,7 +1226,7 @@ export function PlayPage() {
                           void send('room:approve', { playerId: member.id });
                         }}
                       >
-                        Onayla
+                        {t('Onayla')}
                       </button>
                       <button
                         className="btn-quiet px-3 py-1"
@@ -1232,7 +1235,7 @@ export function PlayPage() {
                           void send('room:reject', { playerId: member.id });
                         }}
                       >
-                        Reddet
+                        {t('Reddet')}
                       </button>
                     </span>
                   </div>
@@ -1246,7 +1249,7 @@ export function PlayPage() {
               </p>
             ) : null}
             <TweetPost
-              text={table.tweetContentId ? cardText(table.tweetContentId) : 'Tweet yok'}
+              text={table.tweetContentId ? cardText(table.tweetContentId) : t('Tweet yok')}
               image={table.tweetContentId ? cardImage(table.tweetContentId) : undefined}
               round={table.round}
               entering={motionOn && tweetMotion}
@@ -1270,9 +1273,11 @@ export function PlayPage() {
                 {evaluationCopy}
               </p>
               {table.deadlineAt !== null && table.vote?.stage === 'voting' ? (
-                <p className="text-xs text-muted">Süre dolunca verilen oylar sayılır.</p>
+                <p className="text-xs text-muted">{t('Süre dolunca verilen oylar sayılır.')}</p>
               ) : table.deadlineAt !== null && winnerIds.size > 1 ? (
-                <p className="text-xs text-muted">Süre dolunca seçim kendiliğinden yapılmaz.</p>
+                <p className="text-xs text-muted">
+                  {t('Süre dolunca seçim kendiliğinden yapılmaz.')}
+                </p>
               ) : null}
             </div>
           ) : null}
@@ -1300,31 +1305,31 @@ export function PlayPage() {
               className="rounded-xl border border-attack bg-elevated p-3 text-center text-sm"
               role="status"
             >
-              Saldırı: {nameOf(table.pendingAttack.initiatorId)} →{' '}
+              {t('Saldırı')}: {nameOf(table.pendingAttack.initiatorId)} →{' '}
               {nameOf(table.pendingAttack.targetId)} ·{' '}
-              {table.pendingAttack.latestAttack === 'attack_four' ? 'Viral oldu' : 'Linç'} +
-              {table.pendingAttack.latestAttack === 'attack_four' ? 4 : 2} · zincir +
+              {table.pendingAttack.latestAttack === 'attack_four' ? t('Viral oldu') : t('Linç')} +
+              {table.pendingAttack.latestAttack === 'attack_four' ? 4 : 2} · {t('zincir')} +
               {table.pendingAttack.total}
             </p>
           ) : null}
 
           {table.noteTargetId ? (
             <p className="rounded-xl bg-surface p-3 text-sm">
-              {nameOf(table.noteTargetId)} yeni bir yorum seçecek.
+              {nameOf(table.noteTargetId)} {t('yeni bir yorum seçecek.')}
             </p>
           ) : null}
 
           {table.lastRoundResult ? (
             <p className={`text-center text-sm text-ink ${winnerFlash ? 'winner-line' : ''}`}>
-              Son tur:{' '}
+              {t('Son tur')}:{' '}
               {table.lastRoundResult.winnerId
-                ? `${nameOf(table.lastRoundResult.winnerId)} kazandı`
-                : 'kazanan yok'}
+                ? t('{0} kazandı', nameOf(table.lastRoundResult.winnerId))
+                : t('kazanan yok')}
             </p>
           ) : null}
           {!evaluating && table.lastVote ? (
             <p className="text-center text-xs text-muted">
-              Son oylama: {lastVoteLines(table.lastVote, nameOf).join(' · ')}
+              {t('Son oylama')}: {lastVoteLines(table.lastVote, nameOf).join(' · ')}
             </p>
           ) : null}
           {isOwner ? (
@@ -1340,15 +1345,15 @@ export function PlayPage() {
                     <p className="font-semibold">
                       {winnerSummary.playerName}
                       {winnerSummary.commentNumber !== null
-                        ? ` · Yorum ${String(winnerSummary.commentNumber)}`
+                        ? ` · ${t('Yorum {0}', String(winnerSummary.commentNumber))}`
                         : ''}
                     </p>
                     <p className="text-muted">{winnerSummary.text}</p>
                   </>
                 ) : (
-                  <p>{casting ? 'Oy vereceğin yorumu seç.' : 'Bir kazanan yorum seç.'}</p>
+                  <p>{casting ? t('Oy vereceğin yorumu seç.') : t('Bir kazanan yorum seç.')}</p>
                 )}
-                {casting ? <p className="text-xs text-muted">Oy değiştirilemez.</p> : null}
+                {casting ? <p className="text-xs text-muted">{t('Oy değiştirilemez.')}</p> : null}
               </div>
               <button
                 className={WINNER_CONTROL_CLASS}
@@ -1370,7 +1375,7 @@ export function PlayPage() {
                   });
                 }}
               >
-                {casting ? 'Oyumu ver' : 'Kazananı onayla'}
+                {casting ? t('Oyumu ver') : t('Kazananı onayla')}
               </button>
             </div>
           </div>
@@ -1394,7 +1399,7 @@ export function PlayPage() {
         {useKeyboard ||
         (table.openChoice?.playerId === me && table.openChoice.kind === 'keyboard') ? (
           <label className="mx-auto mb-3 flex w-full max-w-lg flex-col gap-1 text-center text-sm">
-            Klavye delikanlısı
+            {t('Klavye delikanlısı')}
             <textarea
               className="field min-h-20"
               maxLength={280}
@@ -1425,7 +1430,7 @@ export function PlayPage() {
                   );
                 }}
               >
-                Yorumu gönder
+                {t('Yorumu gönder')}
               </button>
             ) : null}
           </label>
@@ -1435,14 +1440,14 @@ export function PlayPage() {
             <p className="mb-2 font-semibold">{effectName(table.openChoice.effect)}</p>
             <p className="mb-2 text-muted">
               {table.openChoice.kind === 'edit'
-                ? 'Değiştireceğin kartlara bas. Hiç seçmeden de onaylayabilirsin.'
+                ? t('Değiştireceğin kartlara bas. Hiç seçmeden de onaylayabilirsin.')
                 : table.openChoice.kind === 'flood'
-                  ? 'İki yorum seç.'
+                  ? t('İki yorum seç.')
                   : table.openChoice.kind === 'pin'
-                    ? 'Bir yorum seç.'
+                    ? t('Bir yorum seç.')
                     : table.openChoice.kind === 'unfollow'
-                      ? 'Vereceğin karta ve hedefe bas.'
-                      : 'Bir hedef seç.'}
+                      ? t('Vereceğin karta ve hedefe bas.')
+                      : t('Bir hedef seç.')}
             </p>
             {table.openChoice.kind === 'target' || table.openChoice.kind === 'unfollow' ? (
               <div className="mb-2">
@@ -1500,7 +1505,7 @@ export function PlayPage() {
                   });
                 }}
               >
-                Onayla
+                {t('Onayla##seçim')}
               </button>
               <button
                 className="btn-quiet"
@@ -1512,28 +1517,30 @@ export function PlayPage() {
                   });
                 }}
               >
-                Vazgeç
+                {t('Vazgeç')}
               </button>
             </div>
           </div>
         ) : null}
         {floodId ? (
-          <p className="mb-2 text-center text-sm text-ink">Flood: iki yorum seç.</p>
+          <p className="mb-2 text-center text-sm text-ink">{t('Flood: iki yorum seç.')}</p>
         ) : null}
-        {pinId ? <p className="mb-2 text-center text-sm text-ink">Başa sabitle seçili.</p> : null}
+        {pinId ? (
+          <p className="mb-2 text-center text-sm text-ink">{t('Başa sabitle seçili.')}</p>
+        ) : null}
 
         <div className="hand-actions mb-1 flex flex-wrap items-center justify-center gap-2">
           <p className="text-sm">
             <span className="font-semibold">
               {evaluating
-                ? 'Değerlendirme'
+                ? t('Değerlendirme')
                 : table.currentPlayerId === me
-                  ? 'Sıra sende'
+                  ? t('Sıra sende')
                   : table.currentPlayerId
-                    ? `Sıra ${nameOf(table.currentPlayerId)}`
-                    : 'Sıra bekleniyor'}
+                    ? t('Sıra {0}', nameOf(table.currentPlayerId))
+                    : t('Sıra bekleniyor')}
             </span>
-            <span className="text-muted"> · {hand.hand.length} kart</span>
+            <span className="text-muted"> · {t('{0} kart', hand.hand.length)}</span>
           </p>
           <div className="flex flex-wrap justify-center gap-2">
             {allowed.has('drawCard') ? (
@@ -1549,7 +1556,7 @@ export function PlayPage() {
                   });
                 }}
               >
-                Çek
+                {t('Çek')}
               </button>
             ) : null}
             {allowed.has('keepDrawn') ? (
@@ -1560,7 +1567,7 @@ export function PlayPage() {
                   void send('game:keepDrawn', {});
                 }}
               >
-                Elde tut
+                {t('Elde tut')}
               </button>
             ) : null}
             {allowed.has('playDrawn') ? (
@@ -1571,7 +1578,7 @@ export function PlayPage() {
                   void send('game:playDrawn', {});
                 }}
               >
-                Çekilen kartı oyna
+                {t('Çekilen kartı oyna')}
               </button>
             ) : null}
             {allowed.has('playComment') &&
@@ -1583,7 +1590,7 @@ export function PlayPage() {
                   commitSelection(comments);
                 }}
               >
-                Yorumu oyna
+                {t('Yorumu oyna')}
               </button>
             ) : null}
             {allowed.has('callLast') ? (
@@ -1594,7 +1601,8 @@ export function PlayPage() {
                   void send('game:callLast', {});
                 }}
               >
-                Son Yorum!{callSeconds ? ` · ${callSeconds}` : ''}
+                {t('Son Yorum!')}
+                {callSeconds ? ` · ${callSeconds}` : ''}
               </button>
             ) : null}
             {allowed.has('reportLast') ? (
@@ -1605,7 +1613,7 @@ export function PlayPage() {
                   setReporting((value) => !value);
                 }}
               >
-                Son Yorum ihbarı
+                {t('Son Yorum ihbarı')}
               </button>
             ) : null}
             {allowed.has('respondAttack') ? (
@@ -1616,7 +1624,7 @@ export function PlayPage() {
                   void send('game:attackRespond', { action: 'accept' });
                 }}
               >
-                Saldırıyı kabul et
+                {t('Saldırıyı kabul et')}
               </button>
             ) : null}
           </div>
@@ -1625,7 +1633,7 @@ export function PlayPage() {
         {reporting ? (
           <div className="mb-3 rounded-xl bg-elevated p-3 text-sm">
             <p className="mb-2">
-              Geçerli ihbar hedefe 2 kart çektirir. Geçersiz ihbarın cezası yoktur.
+              {t('Geçerli ihbar hedefe 2 kart çektirir. Geçersiz ihbarın cezası yoktur.')}
             </p>
             <div className="flex flex-wrap gap-2">
               {table.players
@@ -1651,7 +1659,9 @@ export function PlayPage() {
 
         {evaluating ? (
           <div className="mb-2 flex items-center justify-between gap-2">
-            <p className="text-sm font-semibold">Elin · {fanCards.length} kart</p>
+            <p className="text-sm font-semibold">
+              {t('Elin')} · {t('{0} kart', fanCards.length)}
+            </p>
             <button
               className="btn-quiet min-h-11 px-3"
               type="button"
@@ -1660,14 +1670,14 @@ export function PlayPage() {
                 setHandOpenKey((current) => (current === evaluationKey ? null : evaluationKey));
               }}
             >
-              {handExpanded ? 'Eli gizle' : 'Eli göster'}
+              {handExpanded ? t('Eli gizle') : t('Eli göster')}
             </button>
           </div>
         ) : null}
         {!evaluating || handExpanded ? (
           <>
             {geometry.scroll ? (
-              <p className="mb-1 text-center text-xs text-muted">Kartları yana kaydır.</p>
+              <p className="mb-1 text-center text-xs text-muted">{t('Kartları yana kaydır.')}</p>
             ) : null}
             <div
               ref={fanRef}
@@ -1712,11 +1722,11 @@ export function PlayPage() {
                     : effectName(card.effectId ?? 'retweet');
                 const spoken =
                   card.kind === 'special' && card.effectId !== undefined
-                    ? `${title}. ${CARD_DETAILS[card.effectId]}`
+                    ? `${title}. ${t(CARD_DETAILS[card.effectId])}`
                     : title;
                 const body =
                   card.kind === 'special' && card.effectId !== undefined
-                    ? CARD_BLURB[card.effectId]
+                    ? t(CARD_BLURB[card.effectId])
                     : '';
                 const selectionTool =
                   allowed.has('playComment') &&
@@ -1844,7 +1854,7 @@ export function PlayPage() {
                           return;
                         case 'redirect':
                           if (table.legalTargetIds.length === 0) {
-                            setHint('Saldırıyı yönlendirecek geçerli hedef yok.');
+                            setHint(t('Saldırıyı yönlendirecek geçerli hedef yok.'));
                             return;
                           }
                           setRedirectId(card.instanceId);
@@ -1879,22 +1889,23 @@ export function PlayPage() {
                           toggleComment(card.instanceId);
                           return;
                         case 'ignore': {
-                          let message = 'Bu kart şu anda oynanamaz.';
+                          let message = t('Bu kart şu anda oynanamaz.');
                           if (action.because === 'comment-not-now') {
                             const mine = table.players.find((player) => player.id === me);
                             message =
                               mine?.selectionStatus === 'locked'
-                                ? 'Yorumun kilitli.'
-                                : 'Yorum kartı bu aşamada oynanmaz.';
+                                ? t('Yorumun kilitli.')
+                                : t('Yorum kartı bu aşamada oynanmaz.');
                           } else if (action.because === 'keyboard-on') {
-                            message = 'Klavye açıkken yorum kartı seçilmez.';
+                            message = t('Klavye açıkken yorum kartı seçilmez.');
                           } else if (
                             card.effectId === 'retweet' &&
                             table.retweetMemory === null &&
                             !table.pendingAttack
                           ) {
-                            message =
-                              'Kopyalanacak bir etki yok. Son kartınsa yine de bitirebilirsin.';
+                            message = t(
+                              'Kopyalanacak bir etki yok. Son kartınsa yine de bitirebilirsin.',
+                            );
                           }
                           setHint(message);
                           return;
@@ -1913,7 +1924,7 @@ export function PlayPage() {
         {redirectId ? (
           <div className="mt-2 text-sm">
             <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-              <p>Saldırıyı yönlendir:</p>
+              <p>{t('Saldırıyı yönlendir')}:</p>
               <button
                 className="btn-quiet min-h-9 px-3 text-sm"
                 type="button"
@@ -1921,7 +1932,7 @@ export function PlayPage() {
                   setRedirectId(null);
                 }}
               >
-                Vazgeç
+                {t('Vazgeç')}
               </button>
             </div>
             <TargetPicker
@@ -1953,7 +1964,7 @@ export function PlayPage() {
           </div>
         ) : null}
         {allowed.has('pinDiscard') ? (
-          <p className="mt-2 text-sm">Başa sabitle kazandın: atacağın karta bas.</p>
+          <p className="mt-2 text-sm">{t('Başa sabitle kazandın: atacağın karta bas.')}</p>
         ) : null}
       </section>
       {motionOn && flyer
@@ -2006,12 +2017,12 @@ export function PlayPage() {
           method="dialog"
           className="sticky -top-4 z-10 -mx-4 -mt-4 mb-4 flex items-center justify-between gap-3 border-b border-border bg-table px-4 py-3 sm:-top-6 sm:-mx-6 sm:-mt-6 sm:px-6"
         >
-          <span className="font-semibold text-muted">Kurallar</span>
+          <span className="font-semibold text-muted">{t('Kurallar')}</span>
           <button
             className="toolbar-control toolbar-control-icon btn-quiet"
             type="submit"
-            aria-label="Kapat"
-            title="Kapat"
+            aria-label={t('Kapat')}
+            title={t('Kapat')}
           >
             <CloseIcon />
           </button>
@@ -2021,7 +2032,7 @@ export function PlayPage() {
         </div>
         <form method="dialog" className="mt-6">
           <button className="btn-play" type="submit">
-            Kapat
+            {t('Kapat')}
           </button>
         </form>
       </dialog>
@@ -2041,14 +2052,14 @@ function LeaveMatchDialog({
       ref={dialogRef}
       className="w-[min(28rem,calc(100%-2rem))] rounded-2xl border border-border bg-table p-6 text-ink"
     >
-      <h2 className="text-xl font-bold">Maçtan ayrıl</h2>
+      <h2 className="text-xl font-bold">{t('Maçtan ayrıl')}</h2>
       <p className="mt-3 text-sm text-muted">
-        Bu tek oyunculu maç kapanır. Ayrıldıktan sonra botlar oynamaz.
+        {t('Bu tek oyunculu maç kapanır. Ayrıldıktan sonra botlar oynamaz.')}
       </p>
       <div className="mt-6 flex flex-wrap gap-3">
         <form method="dialog">
           <button className="btn-ghost" type="submit">
-            Vazgeç
+            {t('Vazgeç')}
           </button>
         </form>
         <button
@@ -2059,7 +2070,7 @@ function LeaveMatchDialog({
             onConfirm();
           }}
         >
-          Ayrıl
+          {t('Ayrıl')}
         </button>
       </div>
     </dialog>

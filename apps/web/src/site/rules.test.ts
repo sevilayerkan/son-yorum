@@ -145,7 +145,7 @@ describe('how to play page', () => {
       expect(page).toContain(`title: '${title}'`);
     }
     expect(page).toContain('Oda sahibi seçer');
-    expect(page).toContain('>Oylama<');
+    expect(page).toContain("{t('Oylama')}<");
     expect(page).toContain('Yalnızca tek yorum varsa');
     expect(page).toContain('Dört adımda oyunu öğren');
     expect(page).toContain('Tek kartın mı kaldı? “Son Yorum!” de');

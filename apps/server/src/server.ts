@@ -42,7 +42,10 @@ export async function startServer(options: StartOptions): Promise<RunningServer>
   const now = options.now ?? Date.now;
   const feedbackLimiter = new KeyedRateLimiter(5, 5 / 60, now);
   const loginLimiter = new KeyedRateLimiter(5, 5 / 60, now);
-  const catalog = options.catalog ?? loadCatalog();
+  const catalogs = {
+    tr: options.catalog ?? loadCatalog('tr'),
+    en: options.catalog ?? loadCatalog('en'),
+  };
   let readPresence = (): PresenceGauges => ({
     connectedHumanPlayers: 0,
     connectedPendingHumans: 0,
@@ -67,7 +70,7 @@ export async function startServer(options: StartOptions): Promise<RunningServer>
       sessions: new AdminSessions(now),
       trustedProxies: config.trustedProxies,
       analytics,
-      catalog,
+      catalogs: [catalogs.tr, catalogs.en],
       snapshot: () => metrics.snapshot(pool, readPresence()),
       listFeedback: (query) => listFeedback(pool, query),
     }),
@@ -84,7 +87,7 @@ export async function startServer(options: StartOptions): Promise<RunningServer>
     channel,
     config,
     metrics,
-    catalog,
+    catalogs,
     ...(options.now ? { now: options.now } : {}),
     ...(options.paceBot ? { paceBot: options.paceBot } : {}),
   });

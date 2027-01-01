@@ -111,7 +111,7 @@ describe('hand presentation', () => {
     expect(page).toContain('evaluationCopyFor(');
     expect(voting).toContain('Yorumlar açıldı. Kazanan yorumu seç.');
     expect(board).toContain('Flood · 2 yorum');
-    expect(board).toContain('Yorum ${String(index + 1)}');
+    expect(board).toContain("t('Yorum {0}', String(index + 1))");
     expect(board).toContain('Seçildi');
     expect(snow).toContain('•');
   });

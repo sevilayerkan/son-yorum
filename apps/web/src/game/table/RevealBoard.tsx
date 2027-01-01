@@ -4,6 +4,7 @@ import { cardImage, type CardImage } from '../content';
 import { CardBack } from './CardBack';
 import { EVALUATION_CLASS } from './handLayout';
 import { CardFace } from './PlayingCard';
+import { t } from '../../i18n';
 
 function staggerDelays(entries: readonly RevealedCommentEntry[]): Map<string, number> {
   const delays = new Map<string, number>();
@@ -111,7 +112,7 @@ function SelectableComment({
           {selected ? (
             <>
               <span aria-hidden="true">✓ </span>
-              Seçildi
+              {t('Seçildi')}
             </>
           ) : (
             chooseLabel
@@ -170,7 +171,7 @@ export function RevealBoard({
         >
           <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
             <p className="text-sm font-semibold">{nameOf(entry.playerId)}</p>
-            {entry.flood ? <p className="text-xs text-muted">Flood · 2 yorum</p> : null}
+            {entry.flood ? <p className="text-xs text-muted">{t('Flood · 2 yorum')}</p> : null}
           </div>
           <div
             className={
@@ -182,7 +183,7 @@ export function RevealBoard({
                 selected={picked === entry.keyboardId}
                 canChoose={canPick(entry.keyboardId)}
                 label={null}
-                chooseLabel={voting ? 'Bu yazıya oy ver' : 'Bu yazıyı seç'}
+                chooseLabel={voting ? t('Bu yazıya oy ver') : t('Bu yazıyı seç')}
                 votes={votesOf(entry.keyboardId)}
                 onSelect={() => {
                   if (entry.keyboardId !== null) onSelect(entry.keyboardId);
@@ -194,7 +195,7 @@ export function RevealBoard({
                   kind="special"
                   effectId="keyboard"
                   title={entry.keyboardText}
-                  body="Klavye delikanlısı"
+                  body={t('Klavye delikanlısı')}
                   expanded
                   written
                 />
@@ -205,8 +206,8 @@ export function RevealBoard({
                 key={card.instanceId}
                 selected={picked === card.instanceId}
                 canChoose={canPick(card.instanceId)}
-                label={entry.flood ? `Yorum ${String(index + 1)}` : null}
-                chooseLabel={voting ? 'Bu yoruma oy ver' : 'Bu yorumu seç'}
+                label={entry.flood ? t('Yorum {0}', String(index + 1)) : null}
+                chooseLabel={voting ? t('Bu yoruma oy ver') : t('Bu yorumu seç')}
                 votes={votesOf(card.instanceId)}
                 onSelect={() => {
                   onSelect(card.instanceId);
@@ -224,7 +225,7 @@ export function RevealBoard({
               </SelectableComment>
             ))}
           </div>
-          {entry.pinned ? <p className="mt-2 text-xs text-muted">Sabitlendi</p> : null}
+          {entry.pinned ? <p className="mt-2 text-xs text-muted">{t('Sabitlendi')}</p> : null}
         </article>
       ))}
     </div>

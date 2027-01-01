@@ -1,6 +1,7 @@
 import { BrandMark } from '../../site/BrandMark';
 import type { CardImage } from '../content';
 import { EmojiText } from './EmojiText';
+import { t } from '../../i18n';
 
 export function TweetPost({
   text,
@@ -19,8 +20,10 @@ export function TweetPost({
       <header className="mb-1.5 flex items-center gap-2">
         <BrandMark size={32} />
         <span>
-          <span className="block text-sm font-semibold text-ink">Ortak gönderi</span>
-          <span className="block text-xs text-muted">Tur {round}</span>
+          <span className="block text-sm font-semibold text-ink">{t('Ortak gönderi')}</span>
+          <span className="block text-xs text-muted">
+            {t('Tur')} {round}
+          </span>
         </span>
       </header>
       {image ? (

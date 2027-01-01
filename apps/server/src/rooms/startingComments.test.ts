@@ -34,18 +34,18 @@ describe('starting comments setting', () => {
   it('defaults to five, keeps the saved number when omitted and survives a rematch', () => {
     const room = lobby();
     expect(roomView(room, 'p1', new Set()).settings.startingComments).toBe(5);
-    expect(updateSettings(room, 'p2', TIMERS, undefined, 3)).toMatchObject({
+    expect(updateSettings(room, 'p2', TIMERS, { startingComments: 3 })).toMatchObject({
       ok: false,
       errorCode: 'NOT_OWNER',
     });
-    const chosen = must(updateSettings(room, 'p1', TIMERS, undefined, 8));
+    const chosen = must(updateSettings(room, 'p1', TIMERS, { startingComments: 8 }));
     expect(room.settings.startingComments).toBeUndefined();
-    const kept = must(updateSettings(chosen, 'p1', TIMERS, 'host'));
+    const kept = must(updateSettings(chosen, 'p1', TIMERS, { evaluationMode: 'host' }));
     expect(roomView(kept, 'p2', new Set()).settings.startingComments).toBe(8);
 
     const playing = must(startGame(kept, 'p1', 7, loadCatalog(), 0));
     expect([comments(playing, 'p1'), comments(playing, 'p2')]).toEqual([8, 8]);
-    expect(updateSettings(playing, 'p1', TIMERS, undefined, 3)).toMatchObject({
+    expect(updateSettings(playing, 'p1', TIMERS, { startingComments: 3 })).toMatchObject({
       ok: false,
       errorCode: 'NOT_IN_LOBBY',
     });
@@ -60,7 +60,13 @@ describe('starting comments setting', () => {
       [3, 3],
       [undefined, 5],
     ] as const) {
-      const room = createSoloRoom({ ...BASE, timers: TIMERS, startingComments, bots: [BOT] });
+      const room = createSoloRoom({
+        ...BASE,
+        timers: TIMERS,
+        startingComments,
+        deckLanguage: undefined,
+        bots: [BOT],
+      });
       const playing = must(startGame(room, 'p1', 7, loadCatalog(), 0));
       expect([comments(playing, 'p1'), comments(playing, 'p2')]).toEqual([expected, expected]);
     }
