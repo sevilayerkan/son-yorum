@@ -1,6 +1,6 @@
 import { DEVELOPER_SITE, GAME_STORY_URL } from '@son-yorum/shared';
 import { PageTitle, SiteLayout } from '../site/SiteLayout';
-import { t } from '../i18n';
+import { getLanguage, t } from '../i18n';
 
 export function AboutPage() {
   return (
@@ -24,7 +24,7 @@ export function AboutPage() {
           )}
         </p>
         <p>
-          <a className="underline" href={GAME_STORY_URL}>
+          <a className="underline" href={GAME_STORY_URL[getLanguage()]}>
             {t('Bu oyunun hikâyesi')}
           </a>
         </p>
