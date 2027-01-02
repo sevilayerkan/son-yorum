@@ -24,12 +24,17 @@ export function AboutPage() {
           )}
         </p>
         <p>
-          <a className="underline" href={GAME_STORY_URL[getLanguage()]}>
+          <a
+            className="underline"
+            href={GAME_STORY_URL[getLanguage()]}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
             {t('Bu oyunun hikâyesi')}
           </a>
         </p>
         <p>
-          <a className="underline" href={DEVELOPER_SITE}>
+          <a className="underline" href={DEVELOPER_SITE} target="_blank" rel="noopener noreferrer">
             {t('Geliştirici sitesi')}
           </a>
         </p>

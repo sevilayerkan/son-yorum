@@ -1,5 +1,21 @@
 # Son Yorum! proje durum raporu
 
+## itch.io paketi (2 Ocak 2027)
+
+`pnpm --filter @son-yorum/web build:itch` arayüzü `apps/web/itch/dist/game` klasörüne derler (Git dışında). ZIP için `index.html` arşivin kökünde olmalı; `apps/web/itch/dist/game` içinde çalıştır:
+
+```text
+C:\Windows\System32\tar.exe -a -c -f ../son-yorum-itch.zip *
+```
+
+- Paket canlı sunucuya bağlanır. Siteden ve itch.io'dan girenler aynı odada oynar. Davet bağlantısı siteyi açar.
+- Yalnız bu paket İngilizce açılır ve yeni odada İngilizce desteyle başlar (kullanıcı kararı). Site Türkçe açılmaya devam eder; oyuncunun seçtiği dil saklanır.
+- Dosya yolları görelidir, sayfa yolu bellekte tutulur. Yenileyen oyuncu odasına döner. Analitik ve yönetici sayfası pakette yoktur.
+- Sunucu sözleşmesini değiştiren her yayından sonra ZIP yeniden yüklenmelidir; yoksa eski istemci yeni sunucuya bağlanır.
+- **Açık iş.** WebSocket `CORS_ORIGINS` olmadan da bağlanır. Uzun yoklama yedeği ve iletişim formu için itch.io'nun oyun adresi canlı `CORS_ORIGINS` değerine eklenmelidir. Adres ilk taslak yüklemede doğrulanacak.
+
+Doğrulama: paket, başka sitenin çerçevesinde ve alt klasörden, yerel sunucuya bağlı kopyayla denendi. Tek oyunculu tur, yenileme, caps görselleri ve davet kopyalama çalıştı. itch.io'nun kendisinde henüz denenmedi.
+
 ## Masa görünüm düzeltmeleri (2 Ocak 2027)
 
 Kullanıcı onayıyla uygulandı. Oyun kuralı değişmedi.

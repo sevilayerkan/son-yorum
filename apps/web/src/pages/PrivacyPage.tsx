@@ -32,7 +32,7 @@ export function PrivacyPage() {
             {DEVELOPER_EMAIL}
           </a>{' '}
           {t('ve')}{' '}
-          <a className="underline" href={DEVELOPER_SITE}>
+          <a className="underline" href={DEVELOPER_SITE} target="_blank" rel="noopener noreferrer">
             {t('geliştirici sitesi')}
           </a>{' '}
           {t('kullanılır.')}

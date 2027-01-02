@@ -8,6 +8,8 @@ import { StartingCommentsField } from '../game/StartingCommentsField';
 import { timerLabel, TimerFields } from '../game/TimerFields';
 import { useGame } from '../game/GameContext';
 import { evaluationModeLabel } from '../game/voting';
+import { inviteLink } from '../site/build';
+import { copyText } from '../site/copyText';
 import { RoomCode } from '../site/RoomCode';
 import { SiteLayout } from '../site/SiteLayout';
 import { t } from '../i18n';
@@ -70,15 +72,7 @@ export function LobbyPage() {
   };
 
   const copyLink = (): void => {
-    const link = `${window.location.origin}/join?code=${room.code}`;
-    void navigator.clipboard.writeText(link).then(
-      () => {
-        setCopied(true);
-      },
-      () => {
-        setCopied(false);
-      },
-    );
+    void copyText(inviteLink(room.code)).then(setCopied);
   };
 
   return (

@@ -2,17 +2,9 @@ import { lazy, Suspense, useEffect, type ReactNode } from 'react';
 import { AnalyticsHost } from './analytics/AnalyticsConsent';
 import { ThemeSync } from './theme/ThemePicker';
 import { SeasonalLayer } from './theme/SeasonalLayer';
-import {
-  BrowserRouter,
-  Link,
-  Outlet,
-  Route,
-  Routes,
-  useLocation,
-  useNavigate,
-  useParams,
-} from 'react-router';
+import { Link, Outlet, Route, Routes, useLocation, useNavigate, useParams } from 'react-router';
 import { GameProvider, LEFT_ROOM_MESSAGE, useGame } from './game/GameContext';
+import { AppRouter } from './site/AppRouter';
 import { PageMeta } from './site/PageMeta';
 import { SupportBox } from './site/SupportBox';
 import { observeRoom } from './game/table/dealWitness';
@@ -35,9 +27,11 @@ import { SoloPage } from './pages/SoloPage';
 import { TermsPage } from './pages/TermsPage';
 import { t, useLanguage } from './i18n';
 
-const AdminApp = lazy(() =>
-  import('./admin/AdminApp').then((module) => ({ default: module.AdminApp })),
-);
+// Compared in place so the bundler drops the admin chunk from the itch.io package.
+const AdminApp =
+  import.meta.env.MODE === 'itch'
+    ? null
+    : lazy(() => import('./admin/AdminApp').then((module) => ({ default: module.AdminApp })));
 
 const SoundLabPage = import.meta.env.DEV
   ? lazy(() =>
@@ -124,7 +118,7 @@ export function App() {
   // A language change re-renders the whole tree, so plain t() calls stay current.
   useLanguage();
   return (
-    <BrowserRouter>
+    <AppRouter>
       <PageMeta />
       <ThemeSync />
       <SeasonalLayer />
@@ -155,14 +149,18 @@ export function App() {
             }
           />
         ) : null}
-        <Route
-          path="/admin"
-          element={
-            <Suspense fallback={<main className="p-8 text-muted">{t('Rapor hazırlanıyor…')}</main>}>
-              <AdminApp />
-            </Suspense>
-          }
-        />
+        {AdminApp ? (
+          <Route
+            path="/admin"
+            element={
+              <Suspense
+                fallback={<main className="p-8 text-muted">{t('Rapor hazırlanıyor…')}</main>}
+              >
+                <AdminApp />
+              </Suspense>
+            }
+          />
+        ) : null}
         <Route
           element={
             <ConnectedApp>
@@ -190,6 +188,6 @@ export function App() {
           <Route path="*" element={<NotFoundPage />} />
         </Route>
       </Routes>
-    </BrowserRouter>
+    </AppRouter>
   );
 }
