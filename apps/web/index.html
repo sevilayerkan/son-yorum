@@ -3,13 +3,14 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Son Yorum!</title>
+    <title>Son Yorum! – Arkadaşlarınla online parti ve kart oyunu</title>
+    <link rel="canonical" href="https://sonyorum.notdepressed.dev/" />
     <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta
       name="description"
-      content="Herkesin bir fikri var. Senin bir de kartların var. 2–16 kişilik parti oyunu."
+      content="Son Yorum!, arkadaşlarınla tarayıcıda oynadığın ücretsiz, 2–16 kişilik parti oyunu. Gönderiye en iyi yorumu yap, özel kartlarla masayı karıştır. Üyelik yok."
     />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Son Yorum!" />
@@ -39,6 +40,34 @@
       name="twitter:image:alt"
       content="Son Yorum! logosu ve “Herkesin bir fikri var. Senin bir de kartların var.” yazısı"
     />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "WebSite",
+            "name": "Son Yorum!",
+            "alternateName": ["Son Yorum", "Son Yorum oyunu"],
+            "url": "https://sonyorum.notdepressed.dev/"
+          },
+          {
+            "@type": ["VideoGame", "WebApplication"],
+            "name": "Son Yorum!",
+            "url": "https://sonyorum.notdepressed.dev/",
+            "image": "https://sonyorum.notdepressed.dev/og-image.png",
+            "description": "Arkadaşlarınla tarayıcıda oynadığın ücretsiz, 2–16 kişilik parti ve kart oyunu.",
+            "inLanguage": ["tr", "en"],
+            "genre": ["Parti oyunu", "Kart oyunu"],
+            "gamePlatform": "Web browser",
+            "applicationCategory": "GameApplication",
+            "operatingSystem": "Any",
+            "playMode": ["MultiPlayer", "SinglePlayer"],
+            "numberOfPlayers": { "@type": "QuantitativeValue", "minValue": 1, "maxValue": 16 },
+            "offers": { "@type": "Offer", "price": "0", "priceCurrency": "TRY" }
+          }
+        ]
+      }
+    </script>
     <script>
       try {
         var theme = localStorage.getItem('son-yorum:theme');
