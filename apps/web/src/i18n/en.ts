@@ -832,4 +832,35 @@ export const EN: Readonly<Record<string, string>> = {
   'Videoyu oynat': 'Play video',
   'Sesi aç': 'Turn sound on',
   'Sesi kapat': 'Turn sound off',
+  'Son Yorum! – Arkadaşlarınla online parti ve kart oyunu':
+    'Son Yorum! – Online party and card game with friends',
+  'Son Yorum!, arkadaşlarınla tarayıcıda oynadığın ücretsiz, 2–16 kişilik parti oyunu. Gönderiye en iyi yorumu yap, özel kartlarla masayı karıştır. Üyelik yok.':
+    'Son Yorum! is a free party game for 2–16 players that runs in your browser. Write the best comment on the post and stir up the table with special cards. No sign-up.',
+  'Nasıl oynanır? – Son Yorum!': 'How to play – Son Yorum!',
+  'Son Yorum! kart oyununun kuralları: sıra nasıl işler, yorum ve özel kartlar nasıl oynanır, kazanan yorum nasıl seçilir ve oyun nasıl biter.':
+    'The rules of the Son Yorum! card game: how turns work, how comment and special cards are played, how the winning comment is picked and how the game ends.',
+  'Kartlar ve özel kart etkileri – Son Yorum!': 'Cards and special effects – Son Yorum!',
+  'Son Yorum! destesindeki 17 özel kart türünü tanı: saldırı, savunma ve yardımcı kartlar ne işe yarar, ne zaman oynanır?':
+    'Meet the 17 special card types in the Son Yorum! deck: what attack, defense and utility cards do and when to play them.',
+  'Botlara karşı tek başına oyna – Son Yorum!': 'Play solo against bots – Son Yorum!',
+  'Son Yorum! oyununu tek başına, botlara karşı oyna. Bot sayısını, zorluğu ve hızı seç, üye olmadan hemen başla.':
+    'Play Son Yorum! on your own against bots. Pick the number of bots, the difficulty and the speed, and start right away without signing up.',
+  'Sık sorulan sorular – Son Yorum!': 'Frequently asked questions – Son Yorum!',
+  'Son Yorum! kaç kişiyle oynanır, hesap gerekir mi, bağlantı koparsa ne olur? Oyun, odalar ve kartlar hakkında sık sorulan sorular.':
+    'How many people can play Son Yorum!, do you need an account, what if you lose connection? Common questions about the game, rooms and cards.',
+  'Hakkında – Son Yorum!': 'About – Son Yorum!',
+  'Son Yorum!, Türk internet kültüründen ilham alan bir kart oyunu. Oyunun amacını ve ortaya çıkış hikâyesini öğren.':
+    'Son Yorum! is a card game inspired by Turkish internet culture. Learn the goal of the game and the story behind it.',
+  'İletişim – Son Yorum!': 'Contact – Son Yorum!',
+  'Son Yorum! için hata bildir, öneri gönder ya da yeni tweet ve yorum fikri paylaş.':
+    'Report a bug in Son Yorum!, send a suggestion or share an idea for a new tweet or comment.',
+  'Yenilikler – Son Yorum!': 'What’s new – Son Yorum!',
+  'Son Yorum! oyununa eklenen özellikler, yeni kartlar ve düzeltmeler.':
+    'Features, new cards and fixes added to Son Yorum!',
+  'Gizlilik – Son Yorum!': 'Privacy – Son Yorum!',
+  'Son Yorum! hangi verileri tutar, neden tutar ve tercihlerini nasıl değiştirirsin?':
+    'What data Son Yorum! keeps, why it keeps it and how to change your choices.',
+  'Kullanım koşulları – Son Yorum!': 'Terms of use – Son Yorum!',
+  'Son Yorum! oyununu kullanırken geçerli olan koşullar.':
+    'The terms that apply when you use Son Yorum!',
 };

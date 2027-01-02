@@ -1,5 +1,12 @@
 # Son Yorum! proje durum raporu
 
+## Arama motoru görünürlüğü (2 Ocak 2027)
+
+- Derleme, `apps/web/src/site/seo.ts` listesindeki her herkese açık sayfa için ayrı `index.html` ve `sitemap.xml` yazar. Başlık, açıklama ve kanonik adres JavaScript çalışmadan okunur. Yeni bir herkese açık sayfa bu listeye eklenmelidir.
+- Nginx bu sayfaları sonunda `/` olan adreste sunar; `/rules` isteği `/rules/` adresine 301 ile gider. Nginx ayarı değişmedi.
+- Oda, yönetici, geliştirici ve bilinmeyen adresler tarayıcıda `noindex` alır. Oda oluşturma ve katılma sayfaları ana sayfayı kanonik gösterir.
+- Arama sonuçları yalnız Türkçedir, çünkü dil tarayıcı tercihidir ve ayrı adresi yoktur.
+
 ## Lisans, caps modu ve videolu gönderi (1 Ocak 2027)
 
 `feat/caps-video-license` dalında uygulandı. Lisans, tekrar kuralı ve videonun yeri kullanıcıyla netleştirildi.

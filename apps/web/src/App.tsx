@@ -13,6 +13,7 @@ import {
   useParams,
 } from 'react-router';
 import { GameProvider, LEFT_ROOM_MESSAGE, useGame } from './game/GameContext';
+import { PageMeta } from './site/PageMeta';
 import { SupportBox } from './site/SupportBox';
 import { observeRoom } from './game/table/dealWitness';
 import { loadSession } from './game/session';
@@ -124,6 +125,7 @@ export function App() {
   useLanguage();
   return (
     <BrowserRouter>
+      <PageMeta />
       <ThemeSync />
       <SeasonalLayer />
       <Routes>
