@@ -71,7 +71,7 @@ export function ContactPage() {
             {DEVELOPER_EMAIL}
           </a>
           {' · '}
-          <a className="underline" href={DEVELOPER_SITE}>
+          <a className="underline" href={DEVELOPER_SITE} target="_blank" rel="noopener noreferrer">
             {t('Geliştirici sitesi')}
           </a>
         </p>

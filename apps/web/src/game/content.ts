@@ -1,6 +1,7 @@
 import { loadCatalog } from '@son-yorum/content';
 import { CAPS_ONLY_MIN, capsComments } from '@son-yorum/engine';
 import type { DeckLanguage } from '@son-yorum/shared';
+import { publicFile } from '../site/build';
 import { cardPoolStats, type CardPoolStats } from './poolStats';
 
 const catalog = loadCatalog('tr');
@@ -45,7 +46,7 @@ const images = new Map<string, CardImage>();
 for (const card of playable) {
   if (card.image === undefined) continue;
   const alt = card.type === 'tweet' ? (card.imageAlt ?? '') : card.text;
-  images.set(card.id, { src: `/media/${card.image}`, alt });
+  images.set(card.id, { src: publicFile(`media/${card.image}`), alt });
 }
 
 /** The picture of a caps comment or a photo post. Text-only cards have none. */
@@ -64,9 +65,9 @@ export function cardVideo(contentId: string): CardVideo | undefined {
   const tweet = tweets.get(contentId);
   if (tweet?.video === undefined) return undefined;
   return {
-    src: `/media/${tweet.video}`,
+    src: publicFile(`media/${tweet.video}`),
     alt: tweet.imageAlt ?? '',
-    ...(tweet.image === undefined ? {} : { poster: `/media/${tweet.image}` }),
+    ...(tweet.image === undefined ? {} : { poster: publicFile(`media/${tweet.image}`) }),
   };
 }
 

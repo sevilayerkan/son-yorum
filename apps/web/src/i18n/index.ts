@@ -1,15 +1,24 @@
 import { useSyncExternalStore } from 'react';
+import { ITCH_BUILD } from '../site/build';
 import { EN } from './en';
 
 export type Language = 'tr' | 'en';
 
 export const LANGUAGE_STORAGE_KEY = 'son-yorum:language';
 
+/** Turkish on the site. The itch.io package meets mostly foreign players, so it starts in English. */
+const DEFAULT_LANGUAGE: Language = ITCH_BUILD ? 'en' : 'tr';
+
+/** The player's own choice wins over the default. */
+export function startLanguage(saved: string | null, fallback: Language): Language {
+  return saved === 'tr' || saved === 'en' ? saved : fallback;
+}
+
 function stored(): Language {
   try {
-    return localStorage.getItem(LANGUAGE_STORAGE_KEY) === 'en' ? 'en' : 'tr';
+    return startLanguage(localStorage.getItem(LANGUAGE_STORAGE_KEY), DEFAULT_LANGUAGE);
   } catch {
-    return 'tr';
+    return DEFAULT_LANGUAGE;
   }
 }
 

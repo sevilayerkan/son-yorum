@@ -14,7 +14,7 @@ Bu depo mevcut bir projedir. Baştan yazma, çalışan davranışı koru ve değ
 
 ## Değişmez ürün kararları
 
-- Kullanıcıya görünen bütün metinler Türkçe ve İngilizce sunulur; varsayılan dil Türkçedir. Türkçe metin kaynakta kalır ve `t('…')` ile çağrılır, İngilizcesi `apps/web/src/i18n/en.ts` içindedir. Yönetici ve geliştirici sayfaları yalnız Türkçedir. Kod tanımlayıcıları İngilizce olmalıdır.
+- Kullanıcıya görünen bütün metinler Türkçe ve İngilizce sunulur; varsayılan dil Türkçedir (yalnız itch.io paketi İngilizce açılır). Türkçe metin kaynakta kalır ve `t('…')` ile çağrılır, İngilizcesi `apps/web/src/i18n/en.ts` içindedir. Yönetici ve geliştirici sayfaları yalnız Türkçedir. Kod tanımlayıcıları İngilizce olmalıdır.
 - Arayüz dili oyuncunun kendi tercihidir. Kart destesinin dili odaya aittir ve lobide oda sahibi seçer.
 - Oyun 2–16 oyuncuyu desteklemelidir.
 - Onaylı 17 özel kart türü ve katalog adetleri korunmalıdır.
