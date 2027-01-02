@@ -325,6 +325,7 @@ export const EN: Readonly<Record<string, string>> = {
     'Your goal is simple: get rid of your cards before everyone else.',
   'Arkadaşlarınla özel bir oda oluşturabilir veya tek oyunculu modda botlara karşı oynayabilirsin. Oynamak için hesap oluşturman gerekmez.':
     'Open a private room for your friends, or play against bots in solo mode. You don’t need an account.',
+  'Bu oyunun hikâyesi': 'The story behind this game (in Turkish)',
   'Geliştirici sitesi': 'Developer site',
   'Tüm kart türleri': 'All card types',
   'Kartları tanı': 'Meet the cards',

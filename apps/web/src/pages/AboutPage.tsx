@@ -1,4 +1,4 @@
-import { DEVELOPER_SITE } from '@son-yorum/shared';
+import { DEVELOPER_SITE, GAME_STORY_URL } from '@son-yorum/shared';
 import { PageTitle, SiteLayout } from '../site/SiteLayout';
 import { t } from '../i18n';
 
@@ -22,6 +22,11 @@ export function AboutPage() {
           {t(
             'Arkadaşlarınla özel bir oda oluşturabilir veya tek oyunculu modda botlara karşı oynayabilirsin. Oynamak için hesap oluşturman gerekmez.',
           )}
+        </p>
+        <p>
+          <a className="underline" href={GAME_STORY_URL}>
+            {t('Bu oyunun hikâyesi')}
+          </a>
         </p>
         <p>
           <a className="underline" href={DEVELOPER_SITE}>

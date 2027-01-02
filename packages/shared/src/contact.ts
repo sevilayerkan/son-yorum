@@ -3,6 +3,15 @@ export const DEVELOPER_EMAIL = 'notdepressedeveloper@gmail.com';
 
 export const DEVELOPER_SITE = 'https://notdepressedeveloper.github.io/tr/';
 
+/** The developer's blog, by interface language. */
+export const BLOG_URL = {
+  tr: 'https://notdepressed.dev/tr/blog/',
+  en: 'https://notdepressed.dev/en/blog/',
+} as const;
+
+/** How the game was made. Written in Turkish only. */
+export const GAME_STORY_URL = 'https://notdepressed.dev/tr/blog/vibe-coding-deneyimim/';
+
 /** Public source code and issue list. Pull requests are not accepted for now. */
 export const SOURCE_URL = 'https://github.com/sevilayerkan/son-yorum';
 export const ISSUES_URL = `${SOURCE_URL}/issues`;

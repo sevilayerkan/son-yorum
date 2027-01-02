@@ -1,10 +1,10 @@
-import { SOURCE_URL } from '@son-yorum/shared';
+import { BLOG_URL, SOURCE_URL } from '@son-yorum/shared';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, NavLink } from 'react-router';
 import { LanguageSwitch } from '../i18n/LanguagePicker';
 import { SettingsButton } from '../theme/SettingsButton';
 import { BrandMark } from './BrandMark';
-import { t } from '../i18n';
+import { getLanguage, t } from '../i18n';
 
 const NAV = [
   { to: '/rules', label: 'Nasıl oynanır?' },
@@ -138,6 +138,15 @@ export function SiteLayout({ children }: { children: ReactNode }) {
               {t(item.label)}
             </Link>
           ))}
+          <a
+            href={BLOG_URL[getLanguage()]}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="hover:text-ink"
+          >
+            Blog
+            <span className="sr-only"> {t('(yeni sekmede açılır)')}</span>
+          </a>
           <a href={SOURCE_URL} target="_blank" rel="noopener noreferrer" className="hover:text-ink">
             GitHub
             <span className="sr-only"> {t('(yeni sekmede açılır)')}</span>
