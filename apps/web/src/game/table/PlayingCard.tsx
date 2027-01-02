@@ -64,7 +64,7 @@ export function CardFace({
     >
       <span className="pointer-events-none absolute inset-1 rounded-lg border border-white/25" />
       <span
-        className={`flex shrink-0 items-center justify-between font-semibold tracking-wide ${compact ? 'px-1.5 pt-1 text-[8px]' : 'px-2 pt-1.5 text-[10px]'}`}
+        className={`flex shrink-0 items-center justify-between font-semibold tracking-wide ${compact ? 'px-2 pt-2 text-[8px]' : 'px-2 pt-1.5 text-[10px]'}`}
       >
         <CardMark markId={cardMarkId(kind, effectId)} />
         <span>{t(FAMILY_LABEL[family])}</span>
@@ -77,7 +77,7 @@ export function CardFace({
         </span>
       )}
       <span
-        className={`flex min-h-0 shrink-0 flex-col ${compact ? 'px-1.5 pb-1' : 'px-2 pb-2'} ${comment ? 'flex-1 justify-center' : ''}`}
+        className={`flex min-h-0 shrink-0 flex-col px-2 pb-2 ${comment ? 'flex-1 justify-center' : ''}`}
       >
         <span
           className={`block font-semibold leading-snug ${

@@ -304,9 +304,31 @@
 
   .phase-guide {
     display: -webkit-box;
+    flex-shrink: 0;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
     overflow: hidden;
+  }
+}
+
+/* Content that runs under the hand fades out instead of being cut mid-line. At the end of the
+   scroll the strip lies over the bottom padding, so nothing stays covered. */
+@media (min-width: 768px) {
+  .play-scroll {
+    padding-bottom: 1.5rem;
+  }
+
+  .play-scroll::after {
+    content: '';
+    position: sticky;
+    bottom: -1.5rem;
+    z-index: 11;
+    flex: none;
+    height: 1.5rem;
+    margin-top: -0.5rem;
+    margin-bottom: -1.5rem;
+    pointer-events: none;
+    background: linear-gradient(to bottom, transparent, var(--color-table));
   }
 }
 

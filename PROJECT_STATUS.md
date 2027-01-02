@@ -1,5 +1,14 @@
 # Son Yorum! proje durum raporu
 
+## Masa görünüm düzeltmeleri (2 Ocak 2027)
+
+Kullanıcı onayıyla uygulandı. Oyun kuralı değişmedi.
+
+- Küçük kart yüzünde yazılar iç çerçevenin içinde kalır.
+- 768 px altında eldeki kartlar yan yana durur ve kaydırılır; kart komşusunun yorumunu örtmez (`READABLE_STEP_PX` 148).
+- Özel kart seçim paneli masaüstünde tek satıra indi. Elin altına giren masa içeriği kesilmek yerine solar.
+- Kısa ekranda sıra ipucu artık ezilip boş çizgiye dönüşmez.
+
 ## Arama motoru görünürlüğü (2 Ocak 2027)
 
 - Derleme, `apps/web/src/site/seo.ts` listesindeki her herkese açık sayfa için ayrı `index.html` ve `sitemap.xml` yazar. Başlık, açıklama ve kanonik adres JavaScript çalışmadan okunur. Yeni bir herkese açık sayfa bu listeye eklenmelidir.
