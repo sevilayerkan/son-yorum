@@ -1439,8 +1439,9 @@ export function PlayPage() {
         ) : null}
         {table.openChoice?.playerId === me ? (
           <div className="mb-3 rounded-xl bg-elevated p-3 text-sm">
-            <p className="mb-2 font-semibold">{effectName(table.openChoice.effect)}</p>
             <p className="mb-2 text-muted">
+              <span className="font-semibold text-ink">{effectName(table.openChoice.effect)}</span>
+              {' · '}
               {table.openChoice.kind === 'edit'
                 ? t('Değiştireceğin kartlara bas. Hiç seçmeden de onaylayabilirsin.')
                 : table.openChoice.kind === 'flood'
@@ -1451,76 +1452,78 @@ export function PlayPage() {
                       ? t('Vereceğin karta ve hedefe bas.')
                       : t('Bir hedef seç.')}
             </p>
-            {table.openChoice.kind === 'target' || table.openChoice.kind === 'unfollow' ? (
-              <div className="mb-2">
-                <TargetPicker
-                  players={table.players.map((player) => ({
-                    id: player.id,
-                    nickname: player.nickname,
-                    status: player.status,
-                    handCount: player.handCount,
-                    selectionStatus: player.selectionStatus,
-                    disconnected: table.disconnectedPlayerIds.includes(player.id),
-                  }))}
-                  legalIds={table.legalTargetIds}
-                  statuses={table.statuses}
-                  effect={table.openChoice.effect}
-                  selfId={me}
-                  selectedId={choiceTarget}
-                  onSelect={setChoiceTarget}
-                />
-              </div>
-            ) : null}
-            <div className="flex gap-2">
-              <button
-                className="btn-play"
-                type="button"
-                onClick={() => {
-                  const needsTarget =
-                    table.openChoice?.kind === 'target' || table.openChoice?.kind === 'unfollow';
-                  if (
-                    needsTarget &&
-                    (choiceTarget === null || !table.legalTargetIds.includes(choiceTarget))
-                  ) {
-                    return;
-                  }
-                  const payload: { targetId?: string; cardIds?: string[] } = {};
-                  if (choiceTarget) payload.targetId = choiceTarget;
-                  if (choiceCards.length > 0) payload.cardIds = choiceCards;
-                  const choiceKind = table.openChoice?.kind;
-                  const choiceEffect = table.openChoice?.effect;
-                  const target = choiceTarget;
-                  const edited = choiceKind === 'edit' ? [...choiceCards] : [];
-                  void send('game:confirmChoice', payload).then((ok) => {
-                    if (!ok) return;
-                    setChoiceTarget(null);
-                    setChoiceCards([]);
-                    if (choiceKind === 'edit') launchEditLeaves(edited);
+            <div className="flex flex-col gap-2 md:flex-row md:items-end md:justify-between">
+              {table.openChoice.kind === 'target' || table.openChoice.kind === 'unfollow' ? (
+                <div className="min-w-0">
+                  <TargetPicker
+                    players={table.players.map((player) => ({
+                      id: player.id,
+                      nickname: player.nickname,
+                      status: player.status,
+                      handCount: player.handCount,
+                      selectionStatus: player.selectionStatus,
+                      disconnected: table.disconnectedPlayerIds.includes(player.id),
+                    }))}
+                    legalIds={table.legalTargetIds}
+                    statuses={table.statuses}
+                    effect={table.openChoice.effect}
+                    selfId={me}
+                    selectedId={choiceTarget}
+                    onSelect={setChoiceTarget}
+                  />
+                </div>
+              ) : null}
+              <div className="flex shrink-0 gap-2">
+                <button
+                  className="btn-play"
+                  type="button"
+                  onClick={() => {
+                    const needsTarget =
+                      table.openChoice?.kind === 'target' || table.openChoice?.kind === 'unfollow';
                     if (
-                      target !== null &&
-                      (choiceEffect === 'dm' ||
-                        choiceEffect === 'hacked' ||
-                        choiceEffect === 'unfollow')
+                      needsTarget &&
+                      (choiceTarget === null || !table.legalTargetIds.includes(choiceTarget))
                     ) {
-                      launchTransfer(me, target, choiceEffect !== 'unfollow');
+                      return;
                     }
-                  });
-                }}
-              >
-                {t('Onayla##seçim')}
-              </button>
-              <button
-                className="btn-quiet"
-                type="button"
-                onClick={() => {
-                  void send('game:cancelChoice', {}).then(() => {
-                    setChoiceTarget(null);
-                    setChoiceCards([]);
-                  });
-                }}
-              >
-                {t('Vazgeç')}
-              </button>
+                    const payload: { targetId?: string; cardIds?: string[] } = {};
+                    if (choiceTarget) payload.targetId = choiceTarget;
+                    if (choiceCards.length > 0) payload.cardIds = choiceCards;
+                    const choiceKind = table.openChoice?.kind;
+                    const choiceEffect = table.openChoice?.effect;
+                    const target = choiceTarget;
+                    const edited = choiceKind === 'edit' ? [...choiceCards] : [];
+                    void send('game:confirmChoice', payload).then((ok) => {
+                      if (!ok) return;
+                      setChoiceTarget(null);
+                      setChoiceCards([]);
+                      if (choiceKind === 'edit') launchEditLeaves(edited);
+                      if (
+                        target !== null &&
+                        (choiceEffect === 'dm' ||
+                          choiceEffect === 'hacked' ||
+                          choiceEffect === 'unfollow')
+                      ) {
+                        launchTransfer(me, target, choiceEffect !== 'unfollow');
+                      }
+                    });
+                  }}
+                >
+                  {t('Onayla##seçim')}
+                </button>
+                <button
+                  className="btn-quiet"
+                  type="button"
+                  onClick={() => {
+                    void send('game:cancelChoice', {}).then(() => {
+                      setChoiceTarget(null);
+                      setChoiceCards([]);
+                    });
+                  }}
+                >
+                  {t('Vazgeç')}
+                </button>
+              </div>
             </div>
           </div>
         ) : null}

@@ -7,6 +7,7 @@ import {
   HAND_DOCK_CLASS,
   handGeometry,
   MIN_STEP_PX,
+  NARROW_HAND_PX,
   NATURAL_STEP_PX,
   READABLE_STEP_PX,
   WINNER_CONTROL_CLASS,
@@ -23,7 +24,9 @@ describe('handGeometry', () => {
       expect(layout.stepPx).toBeGreaterThanOrEqual(MIN_STEP_PX);
       expect(layout.stepPx).toBeLessThanOrEqual(NATURAL_STEP_PX);
       expect(layout.liftPx).toBeGreaterThan(0);
-      if (layout.stepPx >= CARD_WIDTH_PX) expect(layout.scroll).toBe(false);
+      if (width >= NARROW_HAND_PX && layout.stepPx >= CARD_WIDTH_PX) {
+        expect(layout.scroll).toBe(false);
+      }
     }
   });
 
@@ -58,7 +61,8 @@ describe('handGeometry', () => {
     const crowd = handGeometry(30, 360);
     expect(crowd.scroll).toBe(true);
     expect(crowd.stepPx).toBe(READABLE_STEP_PX);
-    expect(READABLE_STEP_PX).toBeGreaterThan(MIN_STEP_PX);
+    expect(READABLE_STEP_PX).toBeGreaterThanOrEqual(CARD_WIDTH_PX);
+    expect(phone.edgeAngle).toBe(2);
   });
 
   it('fans around the middle and lifts a focused card', () => {
@@ -93,6 +97,14 @@ describe('hand presentation', () => {
     expect(page).not.toContain('46vh');
     expect(css).toContain('--hand-scale');
     expect(css).toMatch(/max-width:\s*767px[\s\S]*overflow-y:\s*visible/);
+  });
+
+  it('fades content under the hand and keeps the turn hint readable on short screens', () => {
+    const css = readFileSync(new URL('../../index.css', import.meta.url), 'utf8');
+    expect(css).toMatch(
+      /\.play-scroll::after\s*\{[^}]*position:\s*sticky[^}]*pointer-events:\s*none/,
+    );
+    expect(css).toMatch(/\.phase-guide\s*\{[^}]*flex-shrink:\s*0/);
   });
 
   it('keeps players and the winner bar outside the scrolling comments', () => {

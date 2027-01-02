@@ -13,8 +13,8 @@ export const NATURAL_STEP_PX = CARD_WIDTH_PX + CARD_GAP_PX;
  */
 export const MIN_STEP_PX = 96;
 
-/** Phone and narrow tablet hands scroll instead of covering the comment. */
-export const READABLE_STEP_PX = 128;
+/** Phone and narrow tablet hands scroll with the cards side by side, so no comment is covered. */
+export const READABLE_STEP_PX = CARD_WIDTH_PX + 4;
 
 export const NARROW_HAND_PX = 768;
 
@@ -49,13 +49,14 @@ export function handGeometry(count: number, containerWidth: number): HandGeometr
   const floor = containerWidth < NARROW_HAND_PX ? READABLE_STEP_PX : MIN_STEP_PX;
   const stepPx = Math.min(NATURAL_STEP_PX, Math.max(floor, fitStep));
   const total = CARD_WIDTH_PX + (cards - 1) * stepPx;
-  const crowded = stepPx < CARD_WIDTH_PX;
+  const scroll = total > available + 1;
+  const crowded = scroll || stepPx < CARD_WIDTH_PX;
   return {
     cardWidthPx: CARD_WIDTH_PX,
     stepPx,
     edgeAngle: crowded ? 2 : cards <= 8 ? 4 : 3,
     liftPx,
-    scroll: total > available + 1,
+    scroll,
   };
 }
 
